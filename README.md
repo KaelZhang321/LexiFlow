@@ -162,3 +162,10 @@ KAELTALK_CODESIGN_IDENTITY="kaelShot Local Signing" ./Scripts/build-preview-dmg.
 
 - **源代码**：MIT（见 [LICENSE](LICENSE)）。
 - **词典与语料数据**：遵循各来源许可，详见 [THIRD_PARTY_NOTICES.md](Resources/THIRD_PARTY_NOTICES.md) 与 `Resources/Licenses/`。第三方数据不适用 MIT 许可。
+
+## v1.0.3 更新
+
+- 新增「选择测试」学习模式（四选一，答错可重试），复习日志 schema 升级至 v3。
+- 单词详解新增「词源与记忆」卡片（构词记忆公式、语境例句、联想提示）。
+- 句子翻译结果新增「句子理解」卡片：重点词汇（可点击继续查词）、语法/句型结构提示、语气与长度说明。
+- 学习中心新增「学习视频与拓展」卡片：仅提供 BBC Learning English、VOA Learning English、TED、YouTube 官方外链，不内嵌、不抓取第三方内容。

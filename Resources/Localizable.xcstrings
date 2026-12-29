@@ -5820,6 +5820,536 @@
           }
         }
       }
+    },
+    "请选择与释义对应的英文单词": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "请选择与释义对应的英文单词"
+          }
+        }
+      }
+    },
+    "选择对应的英文单词": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "选择对应的英文单词"
+          }
+        }
+      }
+    },
+    "共 4 个选项 · 选出正确答案后查看释义与语境": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "共 4 个选项 · 选出正确答案后查看释义与语境"
+          }
+        }
+      }
+    },
+    "学习视频与拓展": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "学习视频与拓展"
+          }
+        }
+      }
+    },
+    "仅提供官方外链，不内嵌、不抓取第三方视频内容": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "仅提供官方外链，不内嵌、不抓取第三方视频内容"
+          }
+        }
+      }
+    },
+    "英语教学与新闻英语": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "英语教学与新闻英语"
+          }
+        }
+      }
+    },
+    "慢速英语与新闻英语": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "慢速英语与新闻英语"
+          }
+        }
+      }
+    },
+    "演讲与学术英语": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "演讲与学术英语"
+          }
+        }
+      }
+    },
+    "YouTube 英语学习": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "YouTube 英语学习"
+          }
+        }
+      }
+    },
+    "搜索单词讲解视频": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "搜索单词讲解视频"
+          }
+        }
+      }
+    },
+    "外链将在默认浏览器打开；LexiFlow 不在应用内下载或缓存第三方视频。": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "外链将在默认浏览器打开；LexiFlow 不在应用内下载或缓存第三方视频。"
+          }
+        }
+      }
+    },
+    "选择测试显示中文释义，从四个英文单词中选出正确项；答错可重试。": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "选择测试显示中文释义，从四个英文单词中选出正确项；答错可重试。"
+          }
+        }
+      }
+    },
+    "词源与记忆": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "词源与记忆"
+          }
+        }
+      }
+    },
+    "构词记忆": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "构词记忆"
+          }
+        }
+      }
+    },
+    "语境记忆": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "语境记忆"
+          }
+        }
+      }
+    },
+    "联想提示": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "联想提示"
+          }
+        }
+      }
+    },
+    "词源说明：当前本地词库尚未收录权威词源（Wiktionary 词源将在后续词库更新中导入）；以上构词分析基于现代构词提示，非历史词源结论。": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "词源说明：当前本地词库尚未收录权威词源（Wiktionary 词源将在后续词库更新中导入）；以上构词分析基于现代构词提示，非历史词源结论。"
+          }
+        }
+      }
+    },
+    "先掌握核心释义，再把单词放入例句中主动使用，比孤立背诵更牢固。": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "先掌握核心释义，再把单词放入例句中主动使用，比孤立背诵更牢固。"
+          }
+        }
+      }
+    },
+    "句子理解": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "句子理解"
+          }
+        }
+      }
+    },
+    "本地规则生成的结构提示，用于辅助理解；不构成权威语法结论。": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "本地规则生成的结构提示，用于辅助理解；不构成权威语法结论。"
+          }
+        }
+      }
+    },
+    "重点词汇": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "重点词汇"
+          }
+        }
+      }
+    },
+    "结构与语法": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "结构与语法"
+          }
+        }
+      }
+    },
+    "句式": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "句式"
+          }
+        }
+      }
+    },
+    "疑问句：句末问号；注意助动词/疑问词的位置与语序。": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "疑问句：句末问号；注意助动词/疑问词的位置与语序。"
+          }
+        }
+      }
+    },
+    "感叹/祈使句：句末感叹号；关注语气强弱与动词形式。": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "感叹/祈使句：句末感叹号；关注语气强弱与动词形式。"
+          }
+        }
+      }
+    },
+    "陈述句：主语 + 谓语 +（宾语/表语/状语）的常规语序。": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "陈述句：主语 + 谓语 +（宾语/表语/状语）的常规语序。"
+          }
+        }
+      }
+    },
+    "虚拟语气（过去）": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "虚拟语气（过去）"
+          }
+        }
+      }
+    },
+    "if 从句使用 had + 过去分词，主句使用 would/could/should have + 过去分词，表示与过去事实相反的假设。": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "if 从句使用 had + 过去分词，主句使用 would/could/should have + 过去分词，表示与过去事实相反的假设。"
+          }
+        }
+      }
+    },
+    "条件从句": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "条件从句"
+          }
+        }
+      }
+    },
+    "if 引导条件状语从句；注意主从句时态搭配（主将从现 / 虚拟语气）。": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "if 引导条件状语从句；注意主从句时态搭配（主将从现 / 虚拟语气）。"
+          }
+        }
+      }
+    },
+    "让步状语从句": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "让步状语从句"
+          }
+        }
+      }
+    },
+    "although / though / even though 引导让步状语从句，表示“虽然/尽管”，主句不再加 but。": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "although / though / even though 引导让步状语从句，表示“虽然/尽管”，主句不再加 but。"
+          }
+        }
+      }
+    },
+    "原因状语从句": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "原因状语从句"
+          }
+        }
+      }
+    },
+    "because / since / as 引导原因状语从句，说明主句动作或状态的原因。": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "because / since / as 引导原因状语从句，说明主句动作或状态的原因。"
+          }
+        }
+      }
+    },
+    "时间/伴随从句": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "时间/伴随从句"
+          }
+        }
+      }
+    },
+    "when / while / after / before / until 等引导时间状语从句或伴随结构，注意动作先后关系。": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "when / while / after / before / until 等引导时间状语从句或伴随结构，注意动作先后关系。"
+          }
+        }
+      }
+    },
+    "从句/修饰结构": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "从句/修饰结构"
+          }
+        }
+      }
+    },
+    "which / that / who 等可能引导定语从句，修饰前面的名词；阅读时先找到先行词。": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "which / that / who 等可能引导定语从句，修饰前面的名词；阅读时先找到先行词。"
+          }
+        }
+      }
+    },
+    "被动语态": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "被动语态"
+          }
+        }
+      }
+    },
+    "be + 过去分词结构，强调动作的承受者；可翻译为“被……”或根据中文习惯转为主动表达。": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "be + 过去分词结构，强调动作的承受者；可翻译为“被……”或根据中文习惯转为主动表达。"
+          }
+        }
+      }
+    },
+    "不定式结构": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "不定式结构"
+          }
+        }
+      }
+    },
+    "to + 动词原形可作主语、宾语、定语或目的状语；注意 to 在句中的功能。": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "to + 动词原形可作主语、宾语、定语或目的状语；注意 to 在句中的功能。"
+          }
+        }
+      }
+    },
+    "-ing 形式可能作动名词（作主语/宾语）或现在分词（作定语/状语/进行时）。": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "-ing 形式可能作动名词（作主语/宾语）或现在分词（作定语/状语/进行时）。"
+          }
+        }
+      }
+    },
+    "并列结构": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "并列结构"
+          }
+        }
+      }
+    },
+    "both…and / either…or / neither…nor / not only…but also 等并列结构，注意就近一致或对应搭配。": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "both…and / either…or / neither…nor / not only…but also 等并列结构，注意就近一致或对应搭配。"
+          }
+        }
+      }
+    },
+    "复合长句：包含多个逗号分隔成分，建议按连接词与标点先切分意群再整体理解。": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "复合长句：包含多个逗号分隔成分，建议按连接词与标点先切分意群再整体理解。"
+          }
+        }
+      }
+    },
+    "中等长度句子：先找主谓宾主干，再看修饰成分。": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "中等长度句子：先找主谓宾主干，再看修饰成分。"
+          }
+        }
+      }
+    },
+    "较短句子：结构相对简单，可直接按意群理解。": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "较短句子：结构相对简单，可直接按意群理解。"
+          }
+        }
+      }
+    },
+    "语气偏正式 / 商务或学术：翻译时保持书面、客观的措辞。": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "语气偏正式 / 商务或学术：翻译时保持书面、客观的措辞。"
+          }
+        }
+      }
+    },
+    "语气偏口语：翻译时可自然、简洁，不必过度书面化。": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "语气偏口语：翻译时可自然、简洁，不必过度书面化。"
+          }
+        }
+      }
+    },
+    "书面表达：句子较长，翻译时注意逻辑连接与中文断句。": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "书面表达：句子较长，翻译时注意逻辑连接与中文断句。"
+          }
+        }
+      }
+    },
+    "中性表达：适用于日常阅读与交流。": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "中性表达：适用于日常阅读与交流。"
+          }
+        }
+      }
+    },
+    "选择测试": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "选择测试"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

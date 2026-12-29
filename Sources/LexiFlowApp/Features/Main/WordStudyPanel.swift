@@ -59,6 +59,7 @@ struct WordStudyPanel: View {
             definitionsCard
             if !entry.collocations.isEmpty { collocationsCard }
             rootsCard
+        etymologyMemoryCard
             if !synonyms.isEmpty || !antonyms.isEmpty { relationsCard }
             if !formItems.isEmpty { formsCard }
             examplesCard
@@ -321,6 +322,72 @@ struct WordStudyPanel: View {
     }
 
     // MARK: Examples
+
+    // MARK: Etymology & memory
+
+    private var etymologyMemoryCard: some View {
+        studyCard(title: "词源与记忆", systemImage: "brain.head.profile") {
+            VStack(alignment: .leading, spacing: 10) {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("构词记忆")
+                        .font(.system(size: 11.5, weight: .semibold))
+                        .foregroundStyle(Theme.textSecondary)
+                    Text(memoryFormula)
+                        .font(.system(size: 13))
+                        .foregroundStyle(Theme.textPrimary)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .textSelection(.enabled)
+                }
+                if !entry.examples.isEmpty, let example = entry.examples.first {
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text("语境记忆")
+                            .font(.system(size: 11.5, weight: .semibold))
+                            .foregroundStyle(Theme.textSecondary)
+                        Text("在句子中回忆：“\(example.en)”")
+                            .font(.system(size: 13))
+                            .foregroundStyle(Theme.textPrimary)
+                            .fixedSize(horizontal: false, vertical: true)
+                        Text(example.zh)
+                            .font(.system(size: 12.5))
+                            .foregroundStyle(Theme.textSecondary)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                }
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("联想提示")
+                        .font(.system(size: 11.5, weight: .semibold))
+                        .foregroundStyle(Theme.textSecondary)
+                    Text(memoryTip)
+                        .font(.system(size: 13))
+                        .foregroundStyle(Theme.textPrimary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                Text("词源说明：当前本地词库尚未收录权威词源（Wiktionary 词源将在后续词库更新中导入）；以上构词分析基于现代构词提示，非历史词源结论。")
+                    .font(.system(size: 11))
+                    .foregroundStyle(Theme.textTertiary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+    }
+
+    private var memoryFormula: String {
+        let meaningful = roots.filter { $0.kind != .note }
+        guard !meaningful.isEmpty else { return "\(entry.word) 为整体记忆词，可结合读音与例句记忆。" }
+        let parts = meaningful.map { item in
+            "\(item.text)（\(item.meaning)）"
+        }
+        return "\(entry.word) = " + parts.joined(separator: " + ")
+    }
+
+    private var memoryTip: String {
+        if let firstExample = entry.examples.first, !firstExample.en.isEmpty {
+            return "把 \(entry.word) 和真实语境绑定：先回忆原句，再回忆词义。复习时尝试用 \(entry.word) 自己造一个句子。"
+        }
+        if let note = roots.first(where: { $0.kind == .note }) {
+            return note.meaning
+        }
+        return "先掌握核心释义，再把单词放入例句中主动使用，比孤立背诵更牢固。"
+    }
 
     private var examplesCard: some View {
         studyCard(title: "例句", systemImage: "quote.bubble") {

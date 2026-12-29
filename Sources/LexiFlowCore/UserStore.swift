@@ -95,7 +95,7 @@ public actor UserStore {
     private let connection: SQLiteConnection
     public let path: String
 
-    private static let schemaVersion = 2
+    private static let schemaVersion = 3
 
     public init(path: String) throws {
         self.path = path
@@ -156,8 +156,8 @@ public actor UserStore {
             }
             return
         }
-        if version == 1 {
-            // v1 → v2：扩展 review_logs.mode 以支持拼写 / 听写 / 口语。
+        if version < 3 {
+            // v1/v2 → v3：扩展 review_logs.mode 以支持拼写 / 听写 / 口语 / 选择测试。
             try conn.execute("PRAGMA foreign_keys=OFF")
             try conn.transaction {
                 try conn.execute("""
@@ -165,7 +165,7 @@ public actor UserStore {
                         id TEXT PRIMARY KEY,
                         vocab_id TEXT NOT NULL REFERENCES vocab_items(id) ON DELETE CASCADE,
                         rating INTEGER NOT NULL CHECK (rating BETWEEN 1 AND 4),
-                        mode TEXT NOT NULL CHECK (mode IN ('flashcard','cloze','spelling','listening','speaking')),
+                        mode TEXT NOT NULL CHECK (mode IN ('flashcard','cloze','spelling','listening','speaking','choice')),
                         duration_ms INTEGER,
                         was_new INTEGER NOT NULL DEFAULT 0,
                         scheduled_days_after INTEGER,
@@ -181,7 +181,7 @@ public actor UserStore {
                 try conn.execute("ALTER TABLE review_logs_v2 RENAME TO review_logs")
                 try conn.execute("CREATE INDEX IF NOT EXISTS idx_review_logs_time ON review_logs(reviewed_at)")
                 try conn.execute("CREATE INDEX IF NOT EXISTS idx_review_logs_vocab ON review_logs(vocab_id, reviewed_at DESC)")
-                try conn.execute("PRAGMA user_version = 2")
+                try conn.execute("PRAGMA user_version = 3")
             }
             try conn.execute("PRAGMA foreign_keys=ON")
         }
@@ -255,7 +255,7 @@ public actor UserStore {
             id TEXT PRIMARY KEY,
             vocab_id TEXT NOT NULL REFERENCES vocab_items(id) ON DELETE CASCADE,
             rating INTEGER NOT NULL CHECK (rating BETWEEN 1 AND 4),
-            mode TEXT NOT NULL CHECK (mode IN ('flashcard','cloze','spelling','listening','speaking')),
+            mode TEXT NOT NULL CHECK (mode IN ('flashcard','cloze','spelling','listening','speaking','choice')),
             duration_ms INTEGER,
             was_new INTEGER NOT NULL DEFAULT 0,
             scheduled_days_after INTEGER,

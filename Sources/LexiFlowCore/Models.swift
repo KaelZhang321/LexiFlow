@@ -286,6 +286,7 @@ public enum ReviewMode: String, Sendable, Codable, CaseIterable {
     case spelling
     case listening
     case speaking
+    case choice
 
     public var title: String {
         switch self {
@@ -294,6 +295,7 @@ public enum ReviewMode: String, Sendable, Codable, CaseIterable {
         case .spelling: return "拼写"
         case .listening: return "听写"
         case .speaking: return "口语"
+        case .choice: return "选择测试"
         }
     }
 
@@ -304,6 +306,7 @@ public enum ReviewMode: String, Sendable, Codable, CaseIterable {
         case .spelling: return "keyboard"
         case .listening: return "ear"
         case .speaking: return "mic"
+        case .choice: return "list.bullet.rectangle"
         }
     }
 

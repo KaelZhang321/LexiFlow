@@ -1,4 +1,5 @@
 import SwiftUI
+import AppKit
 import LexiFlowCore
 
 struct LearningView: View {
@@ -89,6 +90,8 @@ struct LearningView: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             .cardBackground()
 
+            learningMediaCard
+
             if appModel.stats.dueReview + appModel.stats.newAvailable == 0 {
                 HStack(spacing: 10) {
                     Image(systemName: "leaf.fill")
@@ -103,6 +106,60 @@ struct LearningView: View {
                 .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
             }
         }
+    }
+
+    @ViewBuilder
+    private var learningMediaCard: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            SectionTitle(title: "学习视频与拓展", subtitle: "仅提供官方外链，不内嵌、不抓取第三方视频内容")
+            LazyVGrid(columns: [GridItem(.adaptive(minimum: 200), spacing: 10)], spacing: 10) {
+                mediaLinkButton(title: "BBC Learning English", subtitle: "英语教学与新闻英语", systemImage: "play.tv", url: "https://www.bbc.co.uk/learningenglish/")
+                mediaLinkButton(title: "VOA Learning English", subtitle: "慢速英语与新闻英语", systemImage: "waveform", url: "https://learningenglish.voanews.com/")
+                mediaLinkButton(title: "TED Talks", subtitle: "演讲与学术英语", systemImage: "mic.fill", url: "https://www.ted.com/talks")
+                mediaLinkButton(title: "YouTube 英语学习", subtitle: "搜索单词讲解视频", systemImage: "play.rectangle", url: "https://www.youtube.com/results?search_query=english+learning")
+            }
+            Text("外链将在默认浏览器打开；LexiFlow 不在应用内下载或缓存第三方视频。")
+                .font(.system(size: 11))
+                .foregroundStyle(Theme.textTertiary)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .cardBackground()
+    }
+
+    private func mediaLinkButton(title: String, subtitle: String, systemImage: String, url: String) -> some View {
+        Button {
+            if let target = URL(string: url) {
+                NSWorkspace.shared.open(target)
+            }
+        } label: {
+            HStack(spacing: 10) {
+                Image(systemName: systemImage)
+                    .font(.system(size: 14, weight: .medium))
+                    .foregroundStyle(Theme.accent)
+                    .frame(width: 28, height: 28)
+                    .background(Theme.accentSoft)
+                    .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(title)
+                        .font(.system(size: 12.5, weight: .semibold))
+                        .foregroundStyle(Theme.textPrimary)
+                    Text(subtitle)
+                        .font(.system(size: 11))
+                        .foregroundStyle(Theme.textSecondary)
+                        .lineLimit(1)
+                }
+                Spacer(minLength: 0)
+                Image(systemName: "arrow.up.right")
+                    .font(.system(size: 10.5, weight: .semibold))
+                    .foregroundStyle(Theme.textTertiary)
+            }
+            .padding(10)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(Theme.fill.opacity(0.6))
+            .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(title)
     }
 
     @ViewBuilder
@@ -200,6 +257,29 @@ struct LearningView: View {
                                 .foregroundStyle(Theme.textSecondary)
                         }
                     }
+                    revealedContent(card)
+                }
+            } else if session.mode == .choice {
+                if !session.showAnswer {
+                    ChoiceRecallView(
+                        card: card,
+                        options: session.choiceOptions(for: card),
+                        onCorrect: { session.reveal() }
+                    )
+                    .id(card.id)
+                } else {
+                    VStack(alignment: .leading, spacing: 6) {
+                        Text(card.word)
+                            .font(.system(size: 32, weight: .semibold))
+                            .foregroundStyle(Theme.textPrimary)
+                            .textSelection(.enabled)
+                        if let phonetic = card.phonetic, !phonetic.isEmpty {
+                            Text(phonetic)
+                                .font(.system(size: 13.5, design: .monospaced))
+                                .foregroundStyle(Theme.textSecondary)
+                        }
+                    }
+                    Divider()
                     revealedContent(card)
                 }
             } else if session.mode.requiresTyping {
@@ -373,6 +453,8 @@ struct LearningView: View {
             return "听写模式播放单词发音，根据听到的声音输入单词；可重复播放。"
         case .speaking:
             return "口语模式展示单词与例句，跟读并尝试造句后自评。"
+        case .choice:
+            return "选择测试显示中文释义，从四个英文单词中选出正确项；答错可重试。"
         }
     }
 

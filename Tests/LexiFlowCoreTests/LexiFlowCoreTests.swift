@@ -573,8 +573,11 @@ final class LexiFlowCoreTests: XCTestCase {
         let collected = try await migrated.collect(CollectRequest(word: "migrate", lemma: "migrate"))
         let outcome = try await migrated.applyReview(vocabID: collected.vocabID, rating: .good, mode: .listening, now: Date())
         XCTAssertEqual(outcome.mode, .listening)
+        let choiceOutcome = try await migrated.applyReview(vocabID: collected.vocabID, rating: .good, mode: .choice, now: Date())
+        XCTAssertEqual(choiceOutcome.mode, .choice)
+        XCTAssertEqual(choiceOutcome.rating, .good)
         let versionRow = try conn.query("PRAGMA user_version").first
-        XCTAssertEqual(versionRow?.int("user_version"), 2)
+        XCTAssertEqual(versionRow?.int("user_version"), 3)
     }
 
     func testTranslationHistoryRoundTrip() async throws {

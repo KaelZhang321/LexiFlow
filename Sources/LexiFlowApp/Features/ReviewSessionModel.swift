@@ -144,6 +144,31 @@ final class ReviewSessionModel: ObservableObject {
     }
 
     /// 当前卡片用于填空模式的展示文本。
+    /// 选择测试模式：当前词的正确项 + 队列中其他词 + 内置常见词补足到 4 个并打乱。
+    func choiceOptions(for card: DueCard) -> [String] {
+        let correct = card.word
+        var options: [String] = [correct]
+        var seen: Set<String> = [correct.normalizedWordKey]
+        for other in queue.dropFirst() {
+            let word = other.word.trimmed
+            let key = word.normalizedWordKey
+            guard !word.isEmpty, !seen.contains(key) else { continue }
+            options.append(word)
+            seen.insert(key)
+            if options.count >= 4 { break }
+        }
+        let fallbackPool = ["analyze", "benefit", "complex", "develop", "efficient", "function",
+                            "generate", "impact", "maintain", "observe", "provide", "require",
+                            "structure", "theory", "vary", "adapt", "concept", "define"]
+        for word in fallbackPool where options.count < 4 {
+            let key = word.normalizedWordKey
+            guard !seen.contains(key) else { continue }
+            options.append(word)
+            seen.insert(key)
+        }
+        return options.shuffled()
+    }
+
     func clozeResult(for card: DueCard) -> ClozeResult? {
         guard mode == .cloze, let sentence = card.contexts.first?.sentence else { return nil }
         return ClozeBuilder.build(sentence: sentence, word: card.word)

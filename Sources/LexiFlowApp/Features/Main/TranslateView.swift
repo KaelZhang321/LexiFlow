@@ -384,6 +384,11 @@ struct TranslateView: View {
             .background(Theme.content)
             .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
             .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).stroke(Theme.separator, lineWidth: 0.8))
+        } else if !PanelViewModel.isWordLike(appModel.translateInput), !appModel.translateOutput.isEmpty, let analysis = appModel.sentenceAnalysis {
+            SentenceAnalysisCard(analysis: analysis, onSelectKeyword: { word in
+                appModel.translateInput = word
+                appModel.translateCurrent()
+            })
         }
     }
 

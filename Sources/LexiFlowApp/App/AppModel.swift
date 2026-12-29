@@ -95,6 +95,7 @@ final class AppModel: ObservableObject {
     @Published var translateCollected = false
     @Published var translateEnrichmentLoading = false
     @Published var showLessonPlayer = false
+    @Published var sentenceAnalysis: SentenceAnalysis?
     @Published var translateDocumentName: String?
     @Published var translationHistory: [TranslationHistoryItem] = []
     @Published var isImportingDocument = false
@@ -365,6 +366,7 @@ final class AppModel: ObservableObject {
         translateLookupInfo = nil
         translateCollected = false
         translateEnrichmentLoading = false
+        sentenceAnalysis = nil
         isTranslating = true
         let pair = translatePair
         if pair == .enToZh && PanelViewModel.isWordLike(text) {
@@ -389,6 +391,11 @@ final class AppModel: ObservableObject {
                 )
                 if Task.isCancelled { return }
                 self.translateOutput = result.text
+                if !PanelViewModel.isWordLike(text) {
+                    self.sentenceAnalysis = SentenceAnalyzer.analyze(sentence: cleaned.text)
+                } else {
+                    self.sentenceAnalysis = nil
+                }
                 await self.recordTranslation(
                     sourceText: cleaned.text,
                     resultText: result.text,

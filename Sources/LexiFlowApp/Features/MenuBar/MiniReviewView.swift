@@ -183,6 +183,22 @@ struct MiniReviewView: View {
                         .textSelection(.enabled)
                     revealedDetails(card)
                 }
+            } else if session.mode == .choice {
+                if !session.showAnswer {
+                    ChoiceRecallView(
+                        card: card,
+                        options: session.choiceOptions(for: card),
+                        compact: true,
+                        onCorrect: { session.reveal() }
+                    )
+                    .id(card.id)
+                } else {
+                    Text(card.word)
+                        .font(.system(size: 22, weight: .semibold))
+                        .foregroundStyle(Theme.textPrimary)
+                        .textSelection(.enabled)
+                    revealedDetails(card)
+                }
             } else if session.mode == .speaking {
                 HStack(alignment: .firstTextBaseline, spacing: 8) {
                     Text(card.word)
