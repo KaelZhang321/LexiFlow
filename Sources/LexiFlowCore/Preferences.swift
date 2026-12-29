@@ -14,6 +14,8 @@ public struct AppPreferences: Codable, Sendable, Equatable {
     public var hasCompletedFirstBackup: Bool = false
     public var appearance: String = "system"
     public var translateSourceRatio: Double = 0.24
+    public var doubleClickLookupEnabled: Bool = false
+    public var doubleClickExcludedBundleIDs: [String] = []
 
     public init() {}
 
@@ -30,6 +32,8 @@ public struct AppPreferences: Codable, Sendable, Equatable {
         hasCompletedFirstBackup = try c.decodeIfPresent(Bool.self, forKey: .hasCompletedFirstBackup) ?? false
         appearance = try c.decodeIfPresent(String.self, forKey: .appearance) ?? "system"
         translateSourceRatio = try c.decodeIfPresent(Double.self, forKey: .translateSourceRatio) ?? 0.24
+        doubleClickLookupEnabled = try c.decodeIfPresent(Bool.self, forKey: .doubleClickLookupEnabled) ?? false
+        doubleClickExcludedBundleIDs = try c.decodeIfPresent([String].self, forKey: .doubleClickExcludedBundleIDs) ?? []
     }
 
     public var schedulerConfig: SchedulerConfig {

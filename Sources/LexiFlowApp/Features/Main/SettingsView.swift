@@ -12,6 +12,7 @@ struct SettingsView: View {
 
                 appearanceSection
                 selectionSection
+                doubleClickSection
                 learningSection
                 dataSection
                 licenseSection
@@ -48,6 +49,89 @@ struct SettingsView: View {
                 .labelsHidden()
                 .pickerStyle(.segmented)
                 .frame(width: 260)
+            }
+        }
+        .cardBackground()
+    }
+
+    private var doubleClickSection: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            SectionTitle(title: "双击取词", subtitle: "开启后在任意应用中双击单词即可弹出翻译浮窗；快捷键 ⌥⇧W 随时开启/关闭")
+            HStack {
+                Text("启用双击取词")
+                    .font(.system(size: 13))
+                    .foregroundStyle(Theme.textPrimary)
+                Spacer()
+                Toggle("", isOn: Binding(
+                    get: { appModel.prefs.doubleClickLookupEnabled },
+                    set: { appModel.setDoubleClickLookup(enabled: $0) }
+                ))
+                .labelsHidden()
+                .accessibilityLabel("启用双击取词")
+            }
+            if appModel.prefs.doubleClickLookupEnabled && !appModel.settingsAccessibilityTrusted {
+                HStack(spacing: 8) {
+                    Image(systemName: "exclamationmark.triangle.fill")
+                        .foregroundStyle(Theme.warning)
+                    Text("需要辅助功能权限才能读取双击选中的文字")
+                        .font(.system(size: 12))
+                        .foregroundStyle(Theme.textSecondary)
+                    Spacer()
+                    Button("请求授权") {
+                        appModel.requestAccessibilityPermission()
+                    }
+                    .buttonStyle(GhostButtonStyle())
+                }
+            }
+            Divider().overlay(Theme.separator)
+            HStack(alignment: .top) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("排除的应用")
+                        .font(.system(size: 12, weight: .semibold))
+                        .foregroundStyle(Theme.textSecondary)
+                    Text("在这些应用中双击不会触发取词（密码管理器始终自动排除）")
+                        .font(.system(size: 11))
+                        .foregroundStyle(Theme.textTertiary)
+                }
+                Spacer()
+                Button("添加当前前台应用") {
+                    appModel.addFrontmostApplicationToDoubleClickExclusions()
+                }
+                .buttonStyle(GhostButtonStyle())
+                Button("添加应用…") {
+                    appModel.addApplicationToDoubleClickExclusions()
+                }
+                .buttonStyle(GhostButtonStyle())
+            }
+            if appModel.prefs.doubleClickExcludedBundleIDs.isEmpty {
+                Text("暂无排除应用")
+                    .font(.system(size: 12))
+                    .foregroundStyle(Theme.textTertiary)
+            } else {
+                VStack(spacing: 6) {
+                    ForEach(appModel.prefs.doubleClickExcludedBundleIDs, id: \.self) { bundleID in
+                        HStack(spacing: 8) {
+                            VStack(alignment: .leading, spacing: 1) {
+                                Text(appModel.displayName(for: bundleID))
+                                    .font(.system(size: 12.5, weight: .medium))
+                                    .foregroundStyle(Theme.textPrimary)
+                                Text(bundleID)
+                                    .font(.system(size: 10.5, design: .monospaced))
+                                    .foregroundStyle(Theme.textTertiary)
+                                    .lineLimit(1)
+                            }
+                            Spacer()
+                            Button("移除") {
+                                appModel.removeDoubleClickExclusion(bundleID)
+                            }
+                            .buttonStyle(GhostButtonStyle())
+                        }
+                        .padding(.horizontal, 10)
+                        .padding(.vertical, 6)
+                        .background(Theme.fill)
+                        .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+                    }
+                }
             }
         }
         .cardBackground()

@@ -234,10 +234,18 @@ struct FloatingCardView: View {
                 Button {
                     vm.collectCurrent()
                 } label: {
-                    Label(vm.isCollected ? "再存一个语境" : "收藏", systemImage: vm.isCollected ? "star.fill" : "star")
+                    Label(vm.isCollected ? "再存一个语境" : "收藏到生词本", systemImage: vm.isCollected ? "star.fill" : "star")
                 }
                 .buttonStyle(PrimaryButtonStyle())
                 .disabled(vm.isCollecting)
+
+                Button {
+                    vm.openInMainWindow()
+                } label: {
+                    Label("查看详情", systemImage: "arrow.up.forward.app")
+                }
+                .buttonStyle(SecondaryButtonStyle())
+                .accessibilityLabel("在翻译软件中查看详情")
 
                 Button {
                     vm.copyCurrent()

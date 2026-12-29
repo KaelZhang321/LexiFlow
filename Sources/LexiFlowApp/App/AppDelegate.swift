@@ -7,13 +7,30 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var floatingPanel: FloatingPanelController?
     private var menuBar: MenuBarController?
     private let screenshotController = ScreenshotController()
+    private var doubleClickMonitor: DoubleClickLookupMonitor?
+    private var prefsObserver: NSObjectProtocol?
+    private var activationObserver: NSObjectProtocol?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         NSApp.setActivationPolicy(.regular)
         let model = AppModel.shared
         floatingPanel = FloatingPanelController(appModel: model)
         menuBar = MenuBarController(appModel: model)
+        doubleClickMonitor = DoubleClickLookupMonitor(selectionCapture: model.selectionCapture) { [weak self] capture in
+            self?.floatingPanel?.show(capture: capture)
+        }
+        prefsObserver = NotificationCenter.default.addObserver(forName: .lexiflowPrefsChanged, object: nil, queue: .main) { [weak self] _ in
+            Task { @MainActor [weak self] in
+                self?.refreshDoubleClickMonitor()
+            }
+        }
+        activationObserver = NotificationCenter.default.addObserver(forName: NSApplication.didBecomeActiveNotification, object: nil, queue: .main) { [weak self] _ in
+            Task { @MainActor [weak self] in
+                self?.refreshDoubleClickMonitor()
+            }
+        }
         registerHotKeys()
+        refreshDoubleClickMonitor()
         Task { @MainActor in
             await model.bootstrap()
         }
@@ -30,7 +47,21 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationWillTerminate(_ notification: Notification) {
         AppModel.shared.speech.stop()
         AppModel.shared.translateTask?.cancel()
+        doubleClickMonitor?.stop()
+        if let prefsObserver { NotificationCenter.default.removeObserver(prefsObserver) }
+        if let activationObserver { NotificationCenter.default.removeObserver(activationObserver) }
         GlobalHotKeyManager.shared.unregisterAll()
+    }
+
+    private func refreshDoubleClickMonitor() {
+        let model = AppModel.shared
+        let enabled = model.prefs.doubleClickLookupEnabled && AccessibilityPermission.isTrusted
+        doubleClickMonitor?.update(enabled: enabled, excludedBundleIDs: model.prefs.doubleClickExcludedBundleIDs)
+    }
+
+    private func toggleDoubleClickLookup() {
+        let model = AppModel.shared
+        model.setDoubleClickLookup(enabled: !model.prefs.doubleClickLookupEnabled)
     }
 
     private func registerHotKeys() {
@@ -57,6 +88,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         // ⌥⇧D 截图翻译（OCR）
         manager.register(id: 5, keyCode: UInt32(kVK_ANSI_D), modifiers: option | shift) { [weak self] in
             self?.triggerScreenshotTranslation()
+        }
+
+        // ⌥⇧W 切换双击取词
+        manager.register(id: 6, keyCode: UInt32(kVK_ANSI_W), modifiers: option | shift) { [weak self] in
+            self?.toggleDoubleClickLookup()
         }
     }
 

@@ -6780,6 +6780,186 @@
           }
         }
       }
+    },
+    "双击取词已开启（⌥⇧W 可切换）": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "双击取词已开启（⌥⇧W 可切换）"
+          }
+        }
+      }
+    },
+    "双击取词已关闭": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "双击取词已关闭"
+          }
+        }
+      }
+    },
+    "无需排除 LexiFlow 自身": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无需排除 LexiFlow 自身"
+          }
+        }
+      }
+    },
+    "当前前台没有可排除的其他应用": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "当前前台没有可排除的其他应用"
+          }
+        }
+      }
+    },
+    "排除": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "排除"
+          }
+        }
+      }
+    },
+    "选择不希望双击取词生效的应用": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "选择不希望双击取词生效的应用"
+          }
+        }
+      }
+    },
+    "查看详情": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "查看详情"
+          }
+        }
+      }
+    },
+    "在翻译软件中查看详情": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在翻译软件中查看详情"
+          }
+        }
+      }
+    },
+    "双击取词": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "双击取词"
+          }
+        }
+      }
+    },
+    "开启后在任意应用中双击单词即可弹出翻译浮窗；快捷键 ⌥⇧W 随时开启/关闭": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "开启后在任意应用中双击单词即可弹出翻译浮窗；快捷键 ⌥⇧W 随时开启/关闭"
+          }
+        }
+      }
+    },
+    "启用双击取词": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "启用双击取词"
+          }
+        }
+      }
+    },
+    "需要辅助功能权限才能读取双击选中的文字": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "需要辅助功能权限才能读取双击选中的文字"
+          }
+        }
+      }
+    },
+    "排除的应用": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "排除的应用"
+          }
+        }
+      }
+    },
+    "在这些应用中双击不会触发取词（密码管理器始终自动排除）": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在这些应用中双击不会触发取词（密码管理器始终自动排除）"
+          }
+        }
+      }
+    },
+    "添加当前前台应用": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "添加当前前台应用"
+          }
+        }
+      }
+    },
+    "添加应用…": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "添加应用…"
+          }
+        }
+      }
+    },
+    "暂无排除应用": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "暂无排除应用"
+          }
+        }
+      }
+    },
+    "移除": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "移除"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

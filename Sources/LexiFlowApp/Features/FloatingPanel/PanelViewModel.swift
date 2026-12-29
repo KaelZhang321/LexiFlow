@@ -313,6 +313,16 @@ final class PanelViewModel: ObservableObject {
         }
     }
 
+    func openInMainWindow() {
+        let word = (wordEntry?.word ?? query).trimmed
+        guard !word.isEmpty else { return }
+        appModel.section = .translate
+        appModel.translateInput = word
+        appModel.translateCurrent()
+        NotificationCenter.default.post(name: .lexiflowClosePanel, object: nil)
+        appModel.openMainWindow(section: .translate)
+    }
+
     func copyCurrent() {
         let pasteboard = NSPasteboard.general
         pasteboard.clearContents()

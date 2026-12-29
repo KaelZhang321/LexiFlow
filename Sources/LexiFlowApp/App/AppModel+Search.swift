@@ -1,9 +1,12 @@
 import Foundation
+import AppKit
+import UniformTypeIdentifiers
 import SwiftUI
 import LexiFlowCore
 
 extension Notification.Name {
     static let lexiflowFocusGlobalSearch = Notification.Name("lexiflowFocusGlobalSearch")
+    static let lexiflowPrefsChanged = Notification.Name("lexiflowPrefsChanged")
 }
 
 struct TranslateNavigationSnapshot: Equatable {
@@ -106,6 +109,67 @@ extension AppModel {
             showToast("已收藏例句")
         } catch {
             showToast("收藏例句失败")
+        }
+    }
+
+    func setDoubleClickLookup(enabled: Bool) {
+        if enabled && !AccessibilityPermission.isTrusted {
+            requestAccessibilityPermission()
+        }
+        updatePrefs { $0.doubleClickLookupEnabled = enabled }
+        showToast(enabled ? "双击取词已开启（⌥⇧W 可切换）" : "双击取词已关闭")
+    }
+
+    func displayName(for bundleID: String) -> String {
+        if let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: bundleID),
+           let bundle = Bundle(url: url),
+           let name = bundle.object(forInfoDictionaryKey: "CFBundleName") as? String,
+           !name.isEmpty {
+            return name
+        }
+        return bundleID
+    }
+
+    func addDoubleClickExclusion(bundleID: String) {
+        let id = bundleID.trimmed
+        guard !id.isEmpty else { return }
+        if id == Bundle.main.bundleIdentifier {
+            showToast("无需排除 LexiFlow 自身")
+            return
+        }
+        if !prefs.doubleClickExcludedBundleIDs.contains(where: { $0.caseInsensitiveCompare(id) == .orderedSame }) {
+            updatePrefs { $0.doubleClickExcludedBundleIDs.append(id) }
+            showToast("已排除 \(displayName(for: id))")
+        }
+    }
+
+    func removeDoubleClickExclusion(_ bundleID: String) {
+        updatePrefs {
+            $0.doubleClickExcludedBundleIDs.removeAll { $0.caseInsensitiveCompare(bundleID) == .orderedSame }
+        }
+        showToast("已移除排除：\(displayName(for: bundleID))")
+    }
+
+    func addFrontmostApplicationToDoubleClickExclusions() {
+        guard let app = NSWorkspace.shared.frontmostApplication,
+              let bundleID = app.bundleIdentifier,
+              bundleID != Bundle.main.bundleIdentifier else {
+            showToast("当前前台没有可排除的其他应用")
+            return
+        }
+        addDoubleClickExclusion(bundleID: bundleID)
+    }
+
+    func addApplicationToDoubleClickExclusions() {
+        let panel = NSOpenPanel()
+        panel.allowedContentTypes = [.application]
+        panel.allowsMultipleSelection = false
+        panel.canChooseDirectories = false
+        panel.directoryURL = URL(fileURLWithPath: "/Applications")
+        panel.prompt = "排除"
+        panel.message = "选择不希望双击取词生效的应用"
+        if panel.runModal() == .OK, let url = panel.url, let bundleID = Bundle(url: url)?.bundleIdentifier {
+            addDoubleClickExclusion(bundleID: bundleID)
         }
     }
 

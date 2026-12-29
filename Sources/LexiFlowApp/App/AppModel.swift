@@ -169,11 +169,16 @@ final class AppModel: ObservableObject {
         UserDefaults(suiteName: prefsSuite)?.set(PreferencesCodec.encode(prefs), forKey: prefsKey)
     }
 
+    private func notifyPrefsChanged() {
+        NotificationCenter.default.post(name: .lexiflowPrefsChanged, object: nil)
+    }
+
     func updatePrefs(_ transform: (inout AppPreferences) -> Void) {
         var next = prefs
         transform(&next)
         prefs = next
         persistPrefs()
+        notifyPrefsChanged()
         refreshTrialState()
         showOnboarding = !next.onboardingCompleted
     }
