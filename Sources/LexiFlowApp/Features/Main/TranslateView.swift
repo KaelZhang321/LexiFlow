@@ -5,6 +5,8 @@ import LexiFlowCore
 
 struct TranslateView: View {
     @EnvironmentObject var appModel: AppModel
+    @State private var dragStartHeight: CGFloat?
+    @State private var liveSourceHeight: CGFloat?
     @State private var showDocumentImporter = false
 
     private var inputModeLabel: String {
@@ -39,10 +41,18 @@ struct TranslateView: View {
                 })
             }
             GeometryReader { proxy in
-                let topHeight = max(170, min(proxy.size.height * 0.34, 300))
-                VStack(spacing: 12) {
+                let totalHeight = proxy.size.height
+                let minSource: CGFloat = 96
+                let minTarget: CGFloat = 220
+                let handleHeight: CGFloat = 14
+                let maxSource = max(minSource, totalHeight - minTarget - handleHeight)
+                let persistedRatio = min(max(appModel.prefs.translateSourceRatio, 0.15), 0.55)
+                let baseHeight = min(max(totalHeight * persistedRatio, minSource), maxSource)
+                let topHeight = min(max(liveSourceHeight ?? baseHeight, minSource), maxSource)
+                VStack(spacing: 0) {
                     sourcePane
                         .frame(height: topHeight)
+                    splitHandle(totalHeight: totalHeight, currentHeight: topHeight)
                     targetPane
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
                 }
@@ -543,6 +553,50 @@ struct TranslateView: View {
         .background(Theme.content)
         .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
         .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).stroke(Theme.separator, lineWidth: 0.8))
+    }
+
+    private func splitHandle(totalHeight: CGFloat, currentHeight: CGFloat) -> some View {
+        let minSource: CGFloat = 96
+        let minTarget: CGFloat = 220
+        let handleHeight: CGFloat = 14
+        let maxSource = max(minSource, totalHeight - minTarget - handleHeight)
+        return ZStack {
+            Color.clear
+            Capsule()
+                .fill(Theme.textTertiary.opacity(0.35))
+                .frame(width: 44, height: 4)
+        }
+        .frame(height: handleHeight)
+        .contentShape(Rectangle())
+        .onHover { hovering in
+            if hovering {
+                NSCursor.resizeUpDown.push()
+            } else {
+                NSCursor.pop()
+            }
+        }
+        .gesture(
+            DragGesture(minimumDistance: 1)
+                .onChanged { value in
+                    let start = dragStartHeight ?? currentHeight
+                    if dragStartHeight == nil { dragStartHeight = start }
+                    liveSourceHeight = min(max(start + value.translation.height, minSource), maxSource)
+                }
+                .onEnded { _ in
+                    let final = min(max(liveSourceHeight ?? currentHeight, minSource), maxSource)
+                    liveSourceHeight = nil
+                    dragStartHeight = nil
+                    let ratio = totalHeight > 0 ? final / totalHeight : 0.24
+                    appModel.updatePrefs { $0.translateSourceRatio = min(max(ratio, 0.15), 0.55) }
+                }
+        )
+        .onTapGesture(count: 2) {
+            liveSourceHeight = nil
+            appModel.updatePrefs { $0.translateSourceRatio = 0.24 }
+            appModel.showToast("原文区高度已重置")
+        }
+        .accessibilityLabel("拖动调整原文区高度，双击重置")
+        .accessibilityHint("上下拖动调整上方原文输入区高度，松开后自动记住")
     }
 
     private var footer: some View {

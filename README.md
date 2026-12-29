@@ -207,3 +207,9 @@ KAELTALK_CODESIGN_IDENTITY="kaelShot Local Signing" ./Scripts/build-preview-dmg.
 - 学习会话 `start`/`rate` 增加并发保护与 `defer` 状态复位，`undo` 在忙碌时拒绝操作，避免快速点击导致的竞争。
 - 浮窗句子翻译在任务取消/被新查询替换时通过 `defer` 保证加载态复位。
 - 验证：swift test 40 通过；隐私审计通过；系统功能测试脚本 28 项全通过。
+
+## v1.1.2 原文区高度可调
+
+- 翻译页上方原文输入区默认缩小为窗口高度的 24%（原为 34%，最小 96pt、下方译文区最小 220pt）。
+- 原文/译文之间新增可拖拽分隔条：上下拖动实时调整原文区高度，松手后按比例持久化到 `AppPreferences.translateSourceRatio`，下次启动自动恢复；双击分隔条重置为默认 24%。
+- 拖拽期间高度限制在窗口高度的 15%–55%，避免原文或译文区域被完全压缩。

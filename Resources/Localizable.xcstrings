@@ -6630,6 +6630,36 @@
           }
         }
       }
+    },
+    "原文区高度已重置": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "原文区高度已重置"
+          }
+        }
+      }
+    },
+    "拖动调整原文区高度，双击重置": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "拖动调整原文区高度，双击重置"
+          }
+        }
+      }
+    },
+    "上下拖动调整上方原文输入区高度，松开后自动记住": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "上下拖动调整上方原文输入区高度，松开后自动记住"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

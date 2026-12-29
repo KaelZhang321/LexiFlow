@@ -13,6 +13,7 @@ public struct AppPreferences: Codable, Sendable, Equatable {
     public var trialStartedAt: Date?
     public var hasCompletedFirstBackup: Bool = false
     public var appearance: String = "system"
+    public var translateSourceRatio: Double = 0.24
 
     public init() {}
 
@@ -28,6 +29,7 @@ public struct AppPreferences: Codable, Sendable, Equatable {
         trialStartedAt = try c.decodeIfPresent(Date.self, forKey: .trialStartedAt)
         hasCompletedFirstBackup = try c.decodeIfPresent(Bool.self, forKey: .hasCompletedFirstBackup) ?? false
         appearance = try c.decodeIfPresent(String.self, forKey: .appearance) ?? "system"
+        translateSourceRatio = try c.decodeIfPresent(Double.self, forKey: .translateSourceRatio) ?? 0.24
     }
 
     public var schedulerConfig: SchedulerConfig {
