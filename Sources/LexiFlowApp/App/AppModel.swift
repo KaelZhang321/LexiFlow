@@ -52,6 +52,8 @@ final class AppModel: ObservableObject {
     @Published var trialState: TrialState = .trial(daysLeft: LicenseStateMachine.trialDays)
     @Published var licenseKeyInput = ""
     @Published var settingsAccessibilityTrusted = AccessibilityPermission.isTrusted
+    private var accessibilityPollTask: Task<Void, Never>?
+    private var activationObserver: NSObjectProtocol?
     @Published var translationAvailabilityText = "检查中…"
 
     // MARK: Services
@@ -110,6 +112,15 @@ final class AppModel: ObservableObject {
             prefs = PreferencesCodec.decode(data)
         } else {
             prefs = AppPreferences()
+        }
+        activationObserver = NotificationCenter.default.addObserver(
+            forName: NSApplication.didBecomeActiveNotification,
+            object: nil,
+            queue: .main
+        ) { [weak self] _ in
+            Task { @MainActor [weak self] in
+                self?.refreshAccessibilityStatus()
+            }
         }
     }
 
@@ -261,21 +272,62 @@ final class AppModel: ObservableObject {
 
     // MARK: Export / backup / import
 
-    /// 打开用户选择的本地备份文件恢复（覆盖当前用户库前先打开确认）。
-
     // MARK: Accessibility
 
     func requestAccessibilityPermission() {
         _ = AccessibilityPermission.requestPrompt()
-        settingsAccessibilityTrusted = AccessibilityPermission.isTrusted
+        let trusted = AccessibilityPermission.isTrusted
+        settingsAccessibilityTrusted = trusted
+        if trusted {
+            showToast("辅助功能已授权")
+            return
+        }
+        showToast("已发起授权请求；如未弹出系统窗口，将自动打开系统设置")
+        startAccessibilityPolling()
+        Task {
+            try? await Task.sleep(nanoseconds: 600_000_000)
+            if !AccessibilityPermission.isTrusted {
+                AccessibilityPermission.openSystemSettings()
+            }
+        }
+    }
+
+    private func startAccessibilityPolling() {
+        accessibilityPollTask?.cancel()
+        accessibilityPollTask = Task { [weak self] in
+            for _ in 0..<120 {
+                if Task.isCancelled { return }
+                try? await Task.sleep(nanoseconds: 500_000_000)
+                if Task.isCancelled { return }
+                guard let self else { return }
+                if AccessibilityPermission.isTrusted {
+                    self.settingsAccessibilityTrusted = true
+                    self.showToast("辅助功能授权已生效")
+                    self.accessibilityPollTask = nil
+                    return
+                }
+            }
+        }
     }
 
     func refreshAccessibilityStatus() {
-        settingsAccessibilityTrusted = AccessibilityPermission.isTrusted
+        let trusted = AccessibilityPermission.isTrusted
+        let wasTrusted = settingsAccessibilityTrusted
+        settingsAccessibilityTrusted = trusted
+        if trusted && !wasTrusted {
+            showToast("辅助功能授权已生效")
+        }
+        if trusted {
+            accessibilityPollTask?.cancel()
+            accessibilityPollTask = nil
+        }
     }
 
     func openAccessibilitySettings() {
         AccessibilityPermission.openSystemSettings()
+        if !AccessibilityPermission.isTrusted {
+            startAccessibilityPolling()
+        }
     }
 
     // MARK: Toast

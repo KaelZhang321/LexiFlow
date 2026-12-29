@@ -16,7 +16,13 @@ public enum AccessibilityPermission {
     }
 
     public static func openSystemSettings() {
-        if let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility") {
+        // macOS 13+ 使用新的“隐私与安全性”扩展锚点；若系统不识别则回退旧 URL。
+        let modern = "x-apple.systempreferences:com.apple.settings.PrivacySecurity.extension?Privacy_Accessibility"
+        let legacy = "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility"
+        if let url = URL(string: modern), NSWorkspace.shared.open(url) {
+            return
+        }
+        if let url = URL(string: legacy) {
             NSWorkspace.shared.open(url)
         }
     }
