@@ -1,6 +1,6 @@
 # LexiFlow Third-Party Data Notices
 
-Generated at: 2026-12-29T15:10:42Z  
+Generated at: 2026-12-29T15:47:03Z  
 Builder: 2.0.0  
 License audit: bundled=['ecdict-mini', 'tatoeba-cmn', 'wordnet', 'cmudict'] planned=['cc-cedict', 'kaikki-wiktionary', 'oewn', 'freedict', 'common-voice', 'macos-speech'] issues=0
 
@@ -112,7 +112,7 @@ CC BY-SA / GFDL 来源的数据与 LexiFlow 自有用户数据分层存储；详
 
 - ECDICT：44051 词条（英汉释义、音标、词频、词形、考试标签）
 - Tatoeba：12123 条中英例句，13703 条搭配
-- Princeton WordNet 3.1：67252 条同义/反义关系
+- Princeton WordNet 3.1：66834 条同义/反义关系
 - CMUdict / ECDICT 音标：65735 条发音记录（均非真人录音，朗读由系统 TTS 提供）
 - 词根词缀：174 条（LexiFlow 人工整理 + Wiktionary 交叉校对，仅作现代构词提示）
 - 词源（etymologies）与媒体资源（media_resources）：当前表结构已就绪，Kaikki/Wiktionary 词源与视频资源将在后续阶段导入；外部视频仅提供官方链接与元信息。

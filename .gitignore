@@ -12,3 +12,6 @@ DictionaryBuilder/.cache/
 .build/
 .ruff_cache/
 *.log
+
+__pycache__/
+*.pyc

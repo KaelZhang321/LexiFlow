@@ -73,10 +73,10 @@ def parse_ecdict(csv_path: Path, limit_rank: int = 30000) -> dict:
                 definitions.append((word_id, pos, zh, en, order))
             if exchange:
                 for form_key, form_value, form_type in parse_exchange(exchange):
-                    if form_key == "lemma":
-                        inflected, lemma = word, form_value
+                    if form_type == "lemma":
+                        inflected, lemma = word, form_key
                     else:
-                        inflected, lemma = form_value, word
+                        inflected, lemma = form_key, word
                     forms.append((inflected, normalize_word(inflected), lemma, normalize_word(lemma), form_type, 1))
     return {
         "entries": entries,

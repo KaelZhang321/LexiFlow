@@ -1,100 +1,149 @@
-"""Parser for Princeton WordNet 3.1 ``data.*`` files.
+"""Parse Princeton WordNet data.* files into (word, relation_type, related_word).
 
-Only synonyms/antonyms between words present in ``known_words`` are emitted, so
-the resulting dictionary stays focused on the set of entries that LexiFlow ships.
+Robust to header/comment lines and follows the classic WordNet pointer layout:
+- synset head:  offset lex_filenum ss_type w_cnt w1 lex_id1 w2 lex_id2 ... p_cnt ...
+- pointers:     4 tokens each: symbol target_offset target_pos source_target
+Only single-word alphabetic lemmas are kept (matching LexiFlow's English word
+dictionary). Antonym pointers (`!`) are resolved against the target synset's
+lemmas with the target_pos recorded by the pointer (including `s` satellite
+adjectives aliasing `a`), and emitted in both directions.
 """
 
 from __future__ import annotations
 
+import re
 from pathlib import Path
 
-_DATA_FILES = ("data.noun", "data.verb", "data.adj", "data.adv")
-_POS_BY_FILE = {"data.noun": "n", "data.verb": "v", "data.adj": "a", "data.adv": "r"}
+_DATA_FILES = (
+    ("data.noun", "n"),
+    ("data.verb", "v"),
+    ("data.adj", "a"),
+    ("data.adv", "r"),
+)
+
+_WORD_RE = re.compile(r"^[a-z]+$")
 
 
 def _clean_word(raw: str) -> str:
-    return raw.replace("_", " ").strip().lower()
+    return raw.lower()
 
 
-def parse_wordnet(
-    data_dir: Path, known_words: set[str], max_synonyms: int = 10
-) -> list[tuple[str, str, str]]:
-    """Return ``(word, relation_type, related_word)`` rows."""
-    synsets: dict[tuple[str, str], list[str]] = {}
-    offset_words: dict[str, list[str]] = {}
-    antonym_ptrs: list[tuple[str, str, str, int, int]] = []
-
-    for filename in _DATA_FILES:
-        path = data_dir / filename
-        if not path.exists():
-            continue
-        pos = _POS_BY_FILE[filename]
-        for line in path.read_text(encoding="latin-1").splitlines():
-            if not line or line.startswith(" "):
+def _parse_file(
+    path: Path, pos: str, synsets: dict, lemmas_by_key: dict, pointers_by_key: dict
+) -> None:
+    with path.open("r", encoding="latin-1") as fh:
+        for line in fh:
+            head = line.partition(" | ")[0].strip()
+            if not head:
                 continue
-            head, _, _ = line.partition(" | ")
             tokens = head.split()
-            if len(tokens) < 5:
+            if len(tokens) < 5 or not tokens[0].isdigit():
                 continue
-            offset = tokens[0]
             try:
                 w_cnt = int(tokens[3], 16)
             except ValueError:
                 continue
-            if len(tokens) < 4 + 2 * w_cnt + 1:
+            offset = tokens[0]
+
+            lemmas: list[str] = []
+            idx = 4
+            for _ in range(w_cnt):
+                if idx + 1 >= len(tokens):
+                    break
+                lemma = _clean_word(tokens[idx])
+                idx += 2
+                if _WORD_RE.match(lemma):
+                    lemmas.append(lemma)
+
+            # Skip pointer parsing when the line is truncated.
+            if idx >= len(tokens):
                 continue
-            words: list[str] = []
-            for i in range(w_cnt):
-                word = _clean_word(tokens[4 + 2 * i])
-                if word and word not in words:
-                    words.append(word)
-            synsets[(pos, offset)] = words
-            offset_words[offset] = words
-            idx = 4 + 2 * w_cnt
             try:
                 p_cnt = int(tokens[idx], 16)
             except ValueError:
                 continue
             idx += 1
+
+            pointers: list[tuple[str, int]] = []
             for _ in range(p_cnt):
                 if idx + 3 >= len(tokens):
                     break
                 symbol = tokens[idx]
                 target_offset = tokens[idx + 1]
-                src_tgt = tokens[idx + 3]
+                target_pos = tokens[idx + 2]
                 idx += 4
-                if symbol != "!" or len(src_tgt) != 4:
-                    continue
-                try:
-                    src_i = int(src_tgt[0:2], 16)
-                    tgt_i = int(src_tgt[2:4], 16)
-                except ValueError:
-                    continue
-                antonym_ptrs.append((pos, offset, target_offset, src_i, tgt_i))
+                if symbol == "!" and target_offset.isdigit():
+                    pointers.append((target_pos, target_offset))
+
+            key = (pos, offset)
+            unique = list(dict.fromkeys(lemmas))
+            synsets[key] = unique
+            lemmas_by_key[key] = unique
+            pointers_by_key[key] = pointers
+
+    # WordNet uses "s" for satellite adjectives; they live in data.adj and
+    # must also be reachable when a pointer's target_pos is "s".
+    if pos == "a":
+        for (p, off), lemmas in list(synsets.items()):
+            if p == "a":
+                lemmas_by_key[("s", off)] = lemmas
+
+
+def parse_wordnet(
+    data_dir: Path, known_words: set[str], max_synonyms: int = 10, max_antonyms: int = 4
+) -> list[tuple[str, str, str]]:
+    synsets: dict[tuple[str, str], list[str]] = {}
+    lemmas_by_key: dict[tuple[str, str], list[str]] = {}
+    pointers_by_key: dict[tuple[str, str], list[tuple[str, int]]] = {}
+
+    for filename, pos in _DATA_FILES:
+        path = data_dir / filename
+        if path.exists():
+            _parse_file(path, pos, synsets, lemmas_by_key, pointers_by_key)
 
     relations: set[tuple[str, str, str]] = set()
-    for words in synsets.values():
-        present = [w for w in words if w in known_words]
+    synonym_counts: dict[str, int] = {}
+
+    for lemmas in synsets.values():
+        present = [l for l in lemmas if l in known_words]
         if len(present) < 2:
             continue
-        for word in present:
-            for other in [w for w in present if w != word][:max_synonyms]:
-                relations.add((word, "synonym", other))
+        for a in present:
+            for b in present:
+                if a == b:
+                    continue
+                if synonym_counts.get(a, 0) >= max_synonyms:
+                    break
+                rel = (a, "synonym", b)
+                if rel not in relations:
+                    relations.add(rel)
+                    synonym_counts[a] = synonym_counts.get(a, 0) + 1
 
-    for pos, offset, target_offset, src_i, tgt_i in antonym_ptrs:
-        src_words = synsets.get((pos, offset), [])
-        tgt_words = offset_words.get(target_offset, [])
-        if not src_words or not tgt_words:
+    antonym_counts: dict[str, int] = {}
+    for key, lemmas in synsets.items():
+        present = [l for l in lemmas if l in known_words]
+        if not present:
             continue
-        src_word = src_words[src_i] if src_i < len(src_words) else None
-        tgt_word = tgt_words[tgt_i] if tgt_i < len(tgt_words) else None
-        if (
-            src_word
-            and tgt_word
-            and src_word in known_words
-            and tgt_word in known_words
-            and src_word != tgt_word
-        ):
-            relations.add((src_word, "antonym", tgt_word))
+        for target_pos, target_offset in pointers_by_key.get(key, []):
+            targets = lemmas_by_key.get((target_pos, target_offset))
+            if not targets and target_pos == "s":
+                targets = lemmas_by_key.get(("a", target_offset))
+            if not targets:
+                continue
+            target_present = [
+                l for l in targets if l in known_words and l not in present
+            ]
+            for a in present:
+                for b in target_present:
+                    if antonym_counts.get(a, 0) < max_antonyms:
+                        rel = (a, "antonym", b)
+                        if rel not in relations:
+                            relations.add(rel)
+                            antonym_counts[a] = antonym_counts.get(a, 0) + 1
+                    if antonym_counts.get(b, 0) < max_antonyms:
+                        rel = (b, "antonym", a)
+                        if rel not in relations:
+                            relations.add(rel)
+                            antonym_counts[b] = antonym_counts.get(b, 0) + 1
 
     return sorted(relations)
