@@ -1,0 +1,323 @@
+<!DOCTYPE html>
+<html lang="zh-Hans">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>LexiFlow — 原生 macOS 语言学习工作台</title>
+  <meta name="description" content="LexiFlow 是一款以翻译为入口的原生 macOS 英语学习工作台：全局划词翻译、专业词典详解、语境收藏、FSRS 间隔复习与多来源离线词库。">
+  <meta property="og:title" content="LexiFlow — Understand words. Master language.">
+  <meta property="og:description" content="以翻译为入口、词汇积累为核心、长期语言能力提升为目标的 macOS 原生语言学习工具。">
+  <meta property="og:type" content="website">
+  <meta name="theme-color" content="#6875E5">
+  <link rel="icon" type="image/svg+xml" href="./assets/icon.svg">
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <div class="bg-orb bg-orb-a" aria-hidden="true"></div>
+  <div class="bg-orb bg-orb-b" aria-hidden="true"></div>
+
+  <header class="site-header" id="top">
+    <div class="container nav-wrap">
+      <a class="brand" href="#top" aria-label="LexiFlow 首页">
+        <img src="./assets/icon.svg" alt="" width="36" height="36">
+        <span class="brand-text">LexiFlow</span>
+      </a>
+      <nav class="nav-links" aria-label="主导航">
+        <a href="#features">功能</a>
+        <a href="#workflow">学习闭环</a>
+        <a href="#dictionary">词库数据</a>
+        <a href="#shortcuts">快捷键</a>
+        <a href="#download">下载</a>
+      </nav>
+      <div class="nav-actions">
+        <button class="icon-btn" id="themeToggle" type="button" aria-label="切换深浅色主题" title="切换主题">
+          <svg class="icon-sun" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.2M12 19.3v2.2M4.6 4.6l1.6 1.6M17.8 17.8l1.6 1.6M2.5 12h2.2M19.3 12h2.2M4.6 19.4l1.6-1.6M17.8 6.2l1.6-1.6"/></svg>
+          <svg class="icon-moon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 14.5A8.2 8.2 0 1 1 9.5 4a6.6 6.6 0 0 0 10.5 10.5z"/></svg>
+        </button>
+        <a class="btn btn-ghost btn-sm" href="https://github.com/KaelZhang321/LexiFlow" target="_blank" rel="noopener">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 .7a11.3 11.3 0 0 0-3.57 22.02c.57.1.78-.25.78-.55v-2.13c-3.15.69-3.82-1.34-3.82-1.34-.51-1.31-1.26-1.66-1.26-1.66-1.03-.7.08-.69.08-.69 1.14.08 1.74 1.17 1.74 1.17 1.01 1.74 2.66 1.24 3.31.95.1-.73.4-1.24.72-1.53-2.52-.29-5.16-1.26-5.16-5.6 0-1.24.44-2.25 1.17-3.04-.12-.29-.51-1.44.11-3 0 0 .95-.3 3.11 1.16a10.8 10.8 0 0 1 5.66 0c2.16-1.46 3.1-1.16 3.1-1.16.62 1.56.23 2.71.12 3 .73.79 1.16 1.8 1.16 3.04 0 4.35-2.64 5.3-5.17 5.59.41.35.77 1.04.77 2.1v3.13c0 .3.21.66.79.55A11.3 11.3 0 0 0 12 .7z"/></svg>
+          GitHub
+        </a>
+        <a class="btn btn-primary btn-sm" href="https://github.com/KaelZhang321/LexiFlow/releases/latest" target="_blank" rel="noopener">下载</a>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <!-- Hero -->
+    <section class="hero container">
+      <div class="hero-copy reveal">
+        <div class="eyebrow">
+          <span class="dot"></span>
+          Native macOS · Offline First · No Telemetry
+        </div>
+        <h1>Understand words.<br><span class="grad-text">Master language.</span></h1>
+        <p class="hero-sub">
+          不只是翻译，而是让每一次查词都成为一次学习。<br>
+          LexiFlow 把 <strong>全局划词翻译</strong>、<strong>专业词典详解</strong>、<strong>语境收藏</strong> 与 <strong>FSRS 记忆</strong> 连成一个闭环。
+        </p>
+        <div class="hero-actions">
+          <a class="btn btn-primary btn-lg" href="https://github.com/KaelZhang321/LexiFlow/releases/latest" target="_blank" rel="noopener">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m0 0l-4.5-4.5M12 15l4.5-4.5M4 20h16"/></svg>
+            下载 macOS 版 · v1.0.0
+          </a>
+          <a class="btn btn-secondary btn-lg" href="https://github.com/KaelZhang321/LexiFlow" target="_blank" rel="noopener">
+            查看源码与文档
+          </a>
+        </div>
+        <ul class="hero-meta" aria-label="产品特性">
+          <li>macOS 15+</li>
+          <li>Apple Silicon</li>
+          <li>SwiftUI + AppKit</li>
+          <li>44,051 本地词条</li>
+          <li>零网络依赖核心闭环</li>
+        </ul>
+      </div>
+
+      <div class="hero-visual reveal">
+        <div class="preview-frame">
+          <img src="./assets/preview.svg" alt="LexiFlow 翻译与单词词典详解界面预览：architecture 的词义、英美发音、搭配、词根词缀与例句" width="1240" height="800">
+        </div>
+        <div class="floating-chip chip-a">⌥D 划词翻译</div>
+        <div class="floating-chip chip-b">⌥L 迷你复习</div>
+      </div>
+    </section>
+
+    <!-- Stats -->
+    <section class="stats container reveal" aria-label="词典数据统计">
+      <div class="stat"><strong data-count="44051">44,051</strong><span>本地词条</span></div>
+      <div class="stat"><strong data-count="128043">128,043</strong><span>结构化释义</span></div>
+      <div class="stat"><strong data-count="67252">67,252</strong><span>同义 / 反义关系</span></div>
+      <div class="stat"><strong data-count="12123">12,123</strong><span>双语例句</span></div>
+      <div class="stat"><strong data-count="13703">13,703</strong><span>常见搭配</span></div>
+      <div class="stat"><strong data-count="174">174</strong><span>词根词缀</span></div>
+    </section>
+
+    <!-- Features -->
+    <section class="section container" id="features">
+      <div class="section-head reveal">
+        <span class="kicker">FEATURES</span>
+        <h2>从一个单词，到真正掌握</h2>
+        <p>没有左侧菜单，没有堆叠的信息流。启动即翻译，所有学习能力在需要时自然出现。</p>
+      </div>
+      <div class="feature-grid">
+        <article class="feature-card reveal">
+          <div class="feature-icon">⌥</div>
+          <h3>全局划词翻译</h3>
+          <p>在 Safari、Chrome、PDF、GitHub 或任意 macOS 应用里选中文字，按 <kbd>⌥D</kbd> 即弹出浮窗：单词显示词典详情，句子进入翻译卡片。AX 优先，剪贴板临时回退并恢复，安全输入框与密码管理器直接阻止。</p>
+        </article>
+        <article class="feature-card reveal">
+          <div class="feature-icon">Aa</div>
+          <h3>专业词典详解</h3>
+          <p>音标与美式 / 英式朗读、词性与多义项、词根词缀、常见搭配、同义词与反义词、词形变化、双语例句、语法与用法——全部围绕单词组织，而不是只给一行中文释义。</p>
+        </article>
+        <article class="feature-card reveal">
+          <div class="feature-icon">▶</div>
+          <h3>单词微课视频</h3>
+          <p>英文单词可一键打开离线生成的五幕微课：读音、释义、词根词缀、例句、随堂小测，自动分镜播放并配语音朗读；也支持跳转外部讲解视频搜索。</p>
+        </article>
+        <article class="feature-card reveal">
+          <div class="feature-icon">✦</div>
+          <h3>语境收藏</h3>
+          <p>收藏单词时自动保存原句、译文、来源应用与时间；同一个词可以拥有多个语境快照，不覆盖旧记录。生词本支持搜索、标签、备注、归档与 CSV 导入导出。</p>
+        </article>
+        <article class="feature-card reveal">
+          <div class="feature-icon">↻</div>
+          <h3>FSRS 科学记忆</h3>
+          <p>基于记忆稳定度与难度的 FSRS 排程，支持闪卡、语境填空、拼写、听力与口语模式；查询越频繁的词越早进入复习，每日新词/复习限额，菜单栏随时迷你复习。</p>
+        </article>
+        <article class="feature-card reveal">
+          <div class="feature-icon">◈</div>
+          <h3>多来源离线词库</h3>
+          <p>ECDICT、Tatoeba、Princeton WordNet 与 CMUdict 经统一 ETL 构建为只读 SQLite + FTS5 词库；来源与许可逐条审计，词库更新独立于 App 版本。</p>
+        </article>
+      </div>
+    </section>
+
+    <!-- Workflow -->
+    <section class="section container" id="workflow">
+      <div class="section-head reveal">
+        <span class="kicker">THE LOOP</span>
+        <h2>翻译 → 理解 → 收藏 → 复习 → 掌握</h2>
+        <p>传统软件把翻译、收藏和背单词拆成三个动作。LexiFlow 把它们连接成一条连续流程。</p>
+      </div>
+      <ol class="loop reveal">
+        <li>
+          <span class="loop-num">01</span>
+          <h3>翻译</h3>
+          <p>划词、剪贴板、截图 OCR、文档导入或直接输入。</p>
+        </li>
+        <li>
+          <span class="loop-num">02</span>
+          <h3>理解</h3>
+          <p>词典、词性、英美读音、词根、搭配与例句。</p>
+        </li>
+        <li>
+          <span class="loop-num">03</span>
+          <h3>收藏</h3>
+          <p>一键入库，自动带入原句语境与来源。</p>
+        </li>
+        <li>
+          <span class="loop-num">04</span>
+          <h3>记忆</h3>
+          <p>FSRS 排程、五种训练模式与每日学习目标。</p>
+        </li>
+        <li>
+          <span class="loop-num">05</span>
+          <h3>掌握</h3>
+          <p>从“认识”到能在真实语境中使用。</p>
+        </li>
+      </ol>
+    </section>
+
+    <!-- Dictionary -->
+    <section class="section container" id="dictionary">
+      <div class="section-head reveal">
+        <span class="kicker">OPEN DICTIONARY DATA</span>
+        <h2>多来源、可审计的离线词库体系</h2>
+        <p>不依赖某一家免费词典 API。每个数据模块选择合适来源，统一进入本地 SQLite，并完整记录署名与许可。</p>
+      </div>
+      <div class="table-card reveal">
+        <table>
+          <thead>
+            <tr>
+              <th>数据源</th>
+              <th>提供内容</th>
+              <th>许可</th>
+              <th>状态</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>ECDICT</strong></td>
+              <td>英汉释义、音标、词频、词形、考试标签</td>
+              <td>MIT</td>
+              <td><span class="pill pill-on">已内置</span></td>
+            </tr>
+            <tr>
+              <td><strong>Tatoeba</strong></td>
+              <td>中英双语例句、搭配语料</td>
+              <td>CC BY 2.0 FR</td>
+              <td><span class="pill pill-on">已内置</span></td>
+            </tr>
+            <tr>
+              <td><strong>Princeton WordNet 3.1</strong></td>
+              <td>同义词、反义词、语义关系</td>
+              <td>WordNet License</td>
+              <td><span class="pill pill-on">已内置</span></td>
+            </tr>
+            <tr>
+              <td><strong>CMU Pronouncing Dictionary</strong></td>
+              <td>美式音素（ARPAbet）、IPA、音节</td>
+              <td>BSD-2-Clause</td>
+              <td><span class="pill pill-on">已内置</span></td>
+            </tr>
+            <tr>
+              <td><strong>macOS AVSpeechSynthesizer</strong></td>
+              <td>美式 / 英式朗读兜底（不标为真人）</td>
+              <td>系统框架</td>
+              <td><span class="pill pill-sys">系统内置</span></td>
+            </tr>
+            <tr>
+              <td><strong>Kaikki / Wiktionary · FreeDict · CC-CEDICT · OEWN · Common Voice</strong></td>
+              <td>英英释义与词源、多语种补充、语义网络、语音语料</td>
+              <td>逐源独立许可</td>
+              <td><span class="pill">规划中</span></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="dict-meta reveal">
+        <a href="https://github.com/KaelZhang321/LexiFlow/blob/main/docs/LexiFlow-Open-Dictionary-Data-Specification.md" target="_blank" rel="noopener">词库数据规范 →</a>
+        <a href="https://github.com/KaelZhang321/LexiFlow/blob/main/Resources/THIRD_PARTY_NOTICES.md" target="_blank" rel="noopener">第三方数据声明 →</a>
+        <a href="https://github.com/KaelZhang321/LexiFlow/tree/main/DictionaryBuilder" target="_blank" rel="noopener">DictionaryBuilder 工具 →</a>
+      </div>
+    </section>
+
+    <!-- Shortcuts -->
+    <section class="section container" id="shortcuts">
+      <div class="section-head reveal">
+        <span class="kicker">SHORTCUTS</span>
+        <h2>留在键盘与当前阅读场景里</h2>
+        <p>所有快捷键均在设置中可查；默认只监听你主动触发的动作，不做后台轮询。</p>
+      </div>
+      <div class="shortcut-grid reveal">
+        <div class="shortcut"><kbd>⌥</kbd><kbd>D</kbd><span>划词翻译</span></div>
+        <div class="shortcut"><kbd>⌥</kbd><kbd>⇧</kbd><kbd>D</kbd><span>截图 OCR 翻译</span></div>
+        <div class="shortcut"><kbd>⌥</kbd><kbd>V</kbd><span>翻译剪贴板</span></div>
+        <div class="shortcut"><kbd>⌥</kbd><kbd>B</kbd><span>打开生词本</span></div>
+        <div class="shortcut"><kbd>⌥</kbd><kbd>L</kbd><span>迷你复习面板</span></div>
+        <div class="shortcut"><kbd>⌘</kbd><kbd>⇧</kbd><kbd>F</kbd><span>主窗口搜索</span></div>
+      </div>
+    </section>
+
+    <!-- Download -->
+    <section class="section container" id="download">
+      <div class="download-card reveal">
+        <div>
+          <span class="kicker">DOWNLOAD</span>
+          <h2>在 Mac 上开始今天的阅读</h2>
+          <p>LexiFlow v1.0.0 · macOS 15+ · Apple Silicon（arm64）· 约 26 MB。无需账号，无遥测；下载即用。</p>
+          <div class="hero-actions">
+            <a class="btn btn-primary btn-lg" href="https://github.com/KaelZhang321/LexiFlow/releases/latest" target="_blank" rel="noopener">前往 GitHub Releases 下载 DMG</a>
+            <a class="btn btn-secondary btn-lg" href="https://github.com/KaelZhang321/LexiFlow/releases" target="_blank" rel="noopener">查看全部版本</a>
+          </div>
+          <p class="fineprint">
+            当前公开构建使用本地签名（非 Apple 公证）。首次打开若被 Gatekeeper 拦截，请在“系统设置 → 隐私与安全性”中允许，或右键点击应用选择“打开”。正式分发版本将使用 Developer ID 签名与公证。
+          </p>
+        </div>
+        <div class="checksum-card">
+          <div class="checksum-title">SHA-256</div>
+          <code id="shaText" class="checksum-code">41c08bf1f4a8b76aeccdcad3d49e8b4af22d8b21e1f92c13c69db473f3f4bf21</code>
+          <button class="btn btn-ghost btn-sm" id="copySha" type="button">复制校验值</button>
+          <div class="checksum-hint">在终端执行 <code>shasum -a 256 LexiFlow-1.0.0.dmg</code> 对比</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- FAQ / build -->
+    <section class="section container">
+      <div class="section-head reveal">
+        <span class="kicker">BUILD FROM SOURCE</span>
+        <h2>完全原生，可自行构建</h2>
+        <p>不需要 Electron、WebView 或 Python 运行时。词库 ETL 仅在构建阶段运行。</p>
+      </div>
+      <pre class="code-block reveal"><code><span class="c"># 运行核心测试</span>
+swift test
+
+<span class="c"># 生成 Xcode 工程并构建</span>
+USER=kael xcodegen generate
+xcodebuild build -project LexiFlow.xcodeproj -scheme LexiFlow -configuration Debug \
+  -destination 'platform=macOS,arch=arm64'
+
+<span class="c"># 重建离线词典（ECDICT + Tatoeba + WordNet + CMUdict）</span>
+python3 DictionaryBuilder/build_database.py
+
+<span class="c"># 隐私审计 + 打包预览 DMG</span>
+python3 Scripts/audit-privacy.py
+KAELTALK_CODESIGN_IDENTITY="kaelShot Local Signing" ./Scripts/build-preview-dmg.sh</code></pre>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-wrap">
+      <div class="footer-brand">
+        <img src="./assets/icon.svg" alt="" width="28" height="28">
+        <div>
+          <strong>LexiFlow</strong>
+          <p>Understand words. Master language.</p>
+        </div>
+      </div>
+      <div class="footer-links">
+        <a href="https://github.com/KaelZhang321/LexiFlow" target="_blank" rel="noopener">GitHub</a>
+        <a href="https://github.com/KaelZhang321/LexiFlow/releases" target="_blank" rel="noopener">Releases</a>
+        <a href="https://github.com/KaelZhang321/LexiFlow/blob/main/README.md" target="_blank" rel="noopener">README</a>
+        <a href="https://github.com/KaelZhang321/LexiFlow/blob/main/Resources/THIRD_PARTY_NOTICES.md" target="_blank" rel="noopener">第三方声明</a>
+      </div>
+      <p class="copyright">© 2026 LexiFlow. Built natively for macOS. 词典数据遵循各自开源许可。</p>
+    </div>
+  </footer>
+
+  <script src="./main.js"></script>
+</body>
+</html>
