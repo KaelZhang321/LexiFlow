@@ -177,3 +177,7 @@ KAELTALK_CODESIGN_IDENTITY="kaelShot Local Signing" ./Scripts/build-preview-dmg.
 - **清理死代码**：移除未使用的 `Theme` 设计 Token、`ReviewRating.symbolName`、`SQLiteConnection.lastInsertRowID`、`TranslationBridge.cancelAll`、`AppleTranslationService.prepareLanguagePack`、`GlobalHotKeyManager.unregister(id:)`、`KeychainStore.delete(account:)`、`AppPaths.backupsDirectory`、`UserStore` 备份/元数据等未接入方法，以及 `AppModel.restoreBackup` 占位实现。
 - **零警告构建**：修复 `Preferences` 多余 `try`、`TextProcessing` `var→let`、`DictionaryStore.loadSources` actor 隔离问题，`swift build` 零 error / 零 warning。
 - 门禁结果：`swift test` 40 tests 0 failures；`Scripts/audit-privacy.py` 通过（57 文件）。
+
+## 项目评估与持续优化复盘
+
+- 完整评估、风险清单与后续路线图见：[`docs/项目评估与持续优化复盘.md`](docs/项目评估与持续优化复盘.md)
