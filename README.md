@@ -185,3 +185,7 @@ KAELTALK_CODESIGN_IDENTITY="kaelShot Local Signing" ./Scripts/build-preview-dmg.
 ## 系统测试
 - 自动化冒烟测试：`./Scripts/system-functional-test.sh`（环境、单测/隐私审计、词库完整性与 FTS5、应用包结构与签名、用户库 v3、应用启动、DMG 校验，共 28 项检查）。
 - 详细测试手册：`docs/LexiFlow-系统使用与功能测试脚本.md`（自动化脚本 + 手工功能用例矩阵 + 兼容性/性能/发布检查清单）。
+
+## UI/UX 优化方案
+
+- 竞品调研与 LexiFlow UI/UX 诊断及分阶段优化方案见 `docs/LexiFlow-UI-UX优化方案.md`。
