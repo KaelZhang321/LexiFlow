@@ -169,3 +169,11 @@ KAELTALK_CODESIGN_IDENTITY="kaelShot Local Signing" ./Scripts/build-preview-dmg.
 - 单词详解新增「词源与记忆」卡片（构词记忆公式、语境例句、联想提示）。
 - 句子翻译结果新增「句子理解」卡片：重点词汇（可点击继续查词）、语法/句型结构提示、语气与长度说明。
 - 学习中心新增「学习视频与拓展」卡片：仅提供 BBC Learning English、VOA Learning English、TED、YouTube 官方外链，不内嵌、不抓取第三方内容。
+
+## 架构与工程质量优化（v1.0.4）
+
+- **AppModel 分层**：将 800+ 行的 `AppModel` 拆分为 `AppModel+Translation.swift`、`AppModel+Vocabulary.swift`、`AppModel+Data.swift` 三个领域扩展文件，主文件保留生命周期、偏好与许可等核心状态，减少补丁叠补丁。
+- **查询缓存**：`DictionaryStore`（actor）新增 `NSCache` 两级缓存——`outcomeCache`（300 条完整查询结果）与 `entryCache`（500 条词条），重复查词不重复访问 SQLite；缓存 key 规范化，超长文本不缓存。
+- **清理死代码**：移除未使用的 `Theme` 设计 Token、`ReviewRating.symbolName`、`SQLiteConnection.lastInsertRowID`、`TranslationBridge.cancelAll`、`AppleTranslationService.prepareLanguagePack`、`GlobalHotKeyManager.unregister(id:)`、`KeychainStore.delete(account:)`、`AppPaths.backupsDirectory`、`UserStore` 备份/元数据等未接入方法，以及 `AppModel.restoreBackup` 占位实现。
+- **零警告构建**：修复 `Preferences` 多余 `try`、`TextProcessing` `var→let`、`DictionaryStore.loadSources` actor 隔离问题，`swift build` 零 error / 零 warning。
+- 门禁结果：`swift test` 40 tests 0 failures；`Scripts/audit-privacy.py` 通过（57 文件）。

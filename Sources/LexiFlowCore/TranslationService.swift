@@ -95,16 +95,6 @@ public final class TranslationBridge: ObservableObject {
     }
 
     /// 取消所有在途请求（应用退出/用户取消）。
-    public func cancelAll() {
-        let pending = queue
-        queue.removeAll()
-        active = nil
-        lastConfiguration = nil
-        configuration = nil
-        for item in pending {
-            item.continuation.resume(throwing: LexiError.translationCancelled)
-        }
-    }
 }
 
 /// 常驻隐藏宿主视图，保持 `.translationTask` 生命周期。
@@ -188,13 +178,4 @@ public final class AppleTranslationService {
         return result
     }
 
-    public func prepareLanguagePack() async throws {
-        ensureHostWindow()
-        // prepareTranslation 需要有效 session；通过一次空翻译触发系统下载提示不是可靠路径，
-        // 因此这里打开系统翻译设置页，由用户确认下载语言包。
-        if let url = URL(string: "x-apple.systempreferences:com.apple.Localization-Settings.extension") {
-            NSWorkspace.shared.open(url)
-        }
-        throw LexiError.languagePackMissing(LanguagePair(source: "en", target: "zh-Hans"))
-    }
 }

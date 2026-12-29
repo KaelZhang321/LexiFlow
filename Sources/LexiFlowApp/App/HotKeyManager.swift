@@ -74,13 +74,6 @@ final class GlobalHotKeyManager {
         return true
     }
 
-    func unregister(id: UInt32) {
-        if let ref = hotKeyRefs[id] {
-            UnregisterEventHotKey(ref)
-            hotKeyRefs[id] = nil
-            actions[id] = nil
-        }
-    }
 
     func unregisterAll() {
         for (_, ref) in hotKeyRefs {

@@ -262,7 +262,7 @@ public enum DictionaryDefinitionFormatter {
     /// 解析 `DCSCopyTextDefinition` 返回的单行粘连文本为结构化分组，绝不裸显。
     public static func parseSystemDefinition(_ raw: String?) -> [DefinitionGroup] {
         guard let raw, !raw.trimmed.isEmpty else { return [] }
-        var text = raw.trimmed
+        let text = raw.trimmed
             .replacingOccurrences(of: "\r\n", with: "\n")
         // 主词条、音标与释义用 "|" / "•" / 换行分隔
         let segments = text

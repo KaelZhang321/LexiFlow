@@ -120,7 +120,7 @@ public enum LicenseVerifier {
     public static func sign(payload: LicensePayload, privateKeyRawBase64: String) throws -> String {
         let payloadData = try JSONEncoder().encode(payload)
         let payloadText = base64URLEncode(payloadData)
-        let keyData = try base64URLDecode(privateKeyRawBase64) ?? Data()
+        let keyData = base64URLDecode(privateKeyRawBase64) ?? Data()
         let privateKey = try Curve25519.Signing.PrivateKey(rawRepresentation: keyData)
         let signature = try privateKey.signature(for: Data(payloadText.utf8))
         return keyPrefix + payloadText + "." + base64URLEncode(signature)

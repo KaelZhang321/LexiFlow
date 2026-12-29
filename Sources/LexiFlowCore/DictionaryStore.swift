@@ -8,16 +8,23 @@ public actor DictionaryStore {
     private var allSources: [DictionarySourceInfo] = []
     private let hasExamplesTable: Bool
     private let hasCollocationsTable: Bool
+    // 只读词典在进程内不会变化，用 NSCache 缓存热点词条与完整查询结果，避免重复 SQL + 系统词典 IPC。
+    private let entryCache = NSCache<NSString, EntryBox>()
+    private let outcomeCache = NSCache<NSString, OutcomeBox>()
 
     public init(path: String) throws {
         let conn = try SQLiteConnection(path: path, readonly: true)
         self.connection = conn
+        entryCache.countLimit = 500
+        outcomeCache.countLimit = 300
         self.hasExamplesTable = ((try? conn.scalarInt("SELECT COUNT(*) FROM sqlite_master WHERE type='table' AND name='example_sentences'")) ?? 0) > 0
         self.hasCollocationsTable = ((try? conn.scalarInt("SELECT COUNT(*) FROM sqlite_master WHERE type='table' AND name='collocations'")) ?? 0) > 0
-        try loadSources()
+        let (map, list) = try Self.loadSources(from: conn)
+        self.sourceMap = map
+        self.allSources = list
     }
 
-    private func loadSources() throws {
+    private nonisolated static func loadSources(from connection: SQLiteConnection) throws -> ([Int: DictionarySourceInfo], [DictionarySourceInfo]) {
         let rows = try connection.query("SELECT id, pack_id, name, version, license, attribution FROM dictionary_sources ORDER BY id")
         var map: [Int: DictionarySourceInfo] = [:]
         var list: [DictionarySourceInfo] = []
@@ -32,8 +39,7 @@ public actor DictionaryStore {
             if let id = row.int("id") { map[id] = info }
             list.append(info)
         }
-        sourceMap = map
-        allSources = list
+        return (map, list)
     }
 
     public func sources() -> [DictionarySourceInfo] { allSources }
@@ -47,6 +53,15 @@ public actor DictionaryStore {
     public func lookup(_ rawQuery: String) async -> LookupOutcome {
         let started = Date()
         let query = rawQuery.trimmed
+        if query.count <= 120, let cached = outcomeCache.object(forKey: query.lowercased() as NSString) {
+            let hit = cached.outcome
+            return LookupOutcome(
+                resolution: hit.resolution,
+                entry: hit.entry,
+                systemDefinition: hit.systemDefinition,
+                queryMilliseconds: max(0, Int(Date().timeIntervalSince(started) * 1000))
+            )
+        }
         let normalized = query.normalizedWordKey
         guard !normalized.isEmpty else {
             return LookupOutcome(resolution: LemmaResolution(originalQuery: query, lemma: nil, matchedBy: .none), entry: nil)
@@ -89,7 +104,11 @@ public actor DictionaryStore {
         if entry == nil && systemDef == nil {
             resolution = LemmaResolution(originalQuery: query, lemma: resolution.lemma, matchedBy: .none, candidates: resolution.candidates)
         }
-        return LookupOutcome(resolution: resolution, entry: entry, systemDefinition: systemDef, queryMilliseconds: ms)
+        let outcome = LookupOutcome(resolution: resolution, entry: entry, systemDefinition: systemDef, queryMilliseconds: ms)
+        if query.count <= 120 {
+            outcomeCache.setObject(OutcomeBox(outcome), forKey: query.lowercased() as NSString)
+        }
+        return outcome
     }
 
     /// 前缀搜索 + 释义子串搜索（词典中心用）。
@@ -140,11 +159,15 @@ public actor DictionaryStore {
     }
 
     private func fetchEntry(normalizedWord: String) throws -> WordEntry? {
+        if let cached = entryCache.object(forKey: normalizedWord as NSString) {
+            return cached.entry
+        }
         let rows = try connection.query("""
             SELECT * FROM dictionary_entries WHERE normalized_word = ? ORDER BY source_id LIMIT 1
             """, bind: [.text(normalizedWord)])
-        guard let row = rows.first else { return nil }
-        return mapEntry(row)
+        guard let row = rows.first, let entry = mapEntry(row) else { return nil }
+        entryCache.setObject(EntryBox(entry), forKey: normalizedWord as NSString)
+        return entry
     }
 
     private func mapEntry(_ row: SQLiteRow) -> WordEntry? {
@@ -241,6 +264,16 @@ public actor DictionaryStore {
             .replacingOccurrences(of: "%", with: "\\%")
             .replacingOccurrences(of: "_", with: "\\_")
     }
+}
+
+private final class EntryBox {
+    let entry: WordEntry
+    init(_ entry: WordEntry) { self.entry = entry }
+}
+
+private final class OutcomeBox {
+    let outcome: LookupOutcome
+    init(_ outcome: LookupOutcome) { self.outcome = outcome }
 }
 
 private extension Array where Element == String {

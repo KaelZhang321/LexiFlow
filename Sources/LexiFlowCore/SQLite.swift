@@ -149,9 +149,6 @@ public final class SQLiteConnection {
         }
     }
 
-    public func lastInsertRowID() -> Int64 {
-        sqlite3_last_insert_rowid(db)
-    }
 
     public func errorMessage() -> String {
         guard let db else { return "database not open" }

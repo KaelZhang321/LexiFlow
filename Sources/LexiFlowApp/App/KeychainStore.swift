@@ -41,14 +41,6 @@ struct KeychainStore {
         return status == errSecSuccess
     }
 
-    func delete(account: String = "default") {
-        let query: [String: Any] = [
-            kSecClass as String: kSecClassGenericPassword,
-            kSecAttrService as String: service,
-            kSecAttrAccount as String: account
-        ]
-        SecItemDelete(query as CFDictionary)
-    }
 }
 
 enum AppPaths {
@@ -62,9 +54,6 @@ enum AppPaths {
         supportDirectory.appendingPathComponent("user_data.sqlite").path
     }
 
-    static var backupsDirectory: URL {
-        supportDirectory.appendingPathComponent("Backups", isDirectory: true)
-    }
 
     static var dictionaryPath: String {
         if let url = Bundle.main.url(forResource: "dictionary", withExtension: "sqlite") {

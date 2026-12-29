@@ -37,7 +37,6 @@ enum Theme {
     // Editorial + Modern Intelligence 品牌色板（浅色 #F7F7FA / 深色 #151722）
     static let windowBackground = Color.dynamic(light: "#F7F7FA", dark: "#151722")
     static let content = Color.dynamic(light: "#FFFFFF", dark: "#1C1F2E")
-    static let elevated = Color.dynamic(light: "#FFFFFF", dark: "#232739")
     static let textPrimary = Color.dynamic(light: "#161826", dark: "#F4F5FA")
     static let textSecondary = Color.dynamic(light: "#5E6275", dark: "#A6ABBF")
     static let textTertiary = Color.dynamic(light: "#8B8FA3", dark: "#767B90")
@@ -50,9 +49,6 @@ enum Theme {
     static let danger = Color.dynamic(light: "#D94A55", dark: "#FF6B74")
 
     /// 品牌辅助色：紫 / 高亮 / 深蓝
-    static let brandPurple = Color.dynamic(light: "#8871E8", dark: "#A596FF")
-    static let brandHighlight = Color.dynamic(light: "#A68AEF", dark: "#C3B3FF")
-    static let brandDeep = Color.dynamic(light: "#3444A9", dark: "#9AA6FF")
     static let brandGradient = LinearGradient(
         colors: [Color.dynamic(light: "#6875E5", dark: "#8B96FF"), Color.dynamic(light: "#8871E8", dark: "#A596FF")],
         startPoint: .topLeading,
@@ -78,8 +74,6 @@ enum Theme {
     static let mainIdealWidth: CGFloat = 1280
     static let mainIdealHeight: CGFloat = 850
     static let cardRadius: CGFloat = 16
-    static let inputRadius: CGFloat = 14
-    static let chipRadius: CGFloat = 8
 
     static func posColor(_ pos: String?) -> Color {
         guard let pos = pos?.lowercased() else { return posOther }

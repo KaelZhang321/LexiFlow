@@ -270,14 +270,6 @@ public enum ReviewRating: Int, Sendable, CaseIterable, Codable {
         }
     }
 
-    public var symbolName: String {
-        switch self {
-        case .again: return "arrow.counterclockwise"
-        case .hard: return "tortoise"
-        case .good: return "checkmark"
-        case .easy: return "hare"
-        }
-    }
 }
 
 public enum ReviewMode: String, Sendable, Codable, CaseIterable {

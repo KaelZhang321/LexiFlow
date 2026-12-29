@@ -748,14 +748,6 @@ public actor UserStore {
         return SavedSentence(id: id, text: trimmed, translation: translation, sourceApp: sourceApp, createdAt: now)
     }
 
-    public func savedSentences(limit: Int = 100) throws -> [SavedSentence] {
-        try connection.query("SELECT * FROM saved_sentences WHERE deleted_at IS NULL ORDER BY created_at DESC LIMIT ?",
-                             bind: [.integer(Int64(limit))]).compactMap { row in
-            guard let id = row.string("id"), let text = row.string("text") else { return nil }
-            return SavedSentence(id: id, text: text, translation: row.string("translation"),
-                                 sourceApp: row.string("source_app"), createdAt: Self.date(row["created_at"]) ?? Date())
-        }
-    }
 
     // MARK: Stats
 
@@ -807,9 +799,6 @@ public actor UserStore {
         }
     }
 
-    public func deleteTranslation(cacheKey: String) throws {
-        try connection.execute("DELETE FROM translation_cache WHERE cache_key = ?", bind: [.text(cacheKey)])
-    }
 
     public func clearTranslationHistory() throws {
         try connection.execute("DELETE FROM translation_cache")
@@ -1010,32 +999,8 @@ public actor UserStore {
         try connection.execute("VACUUM INTO '\(escaped)'")
     }
 
-    public func autoBackup(directory: URL, keep: Int = 3, now: Date = Date()) throws {
-        let fm = FileManager.default
-        try fm.createDirectory(at: directory, withIntermediateDirectories: true)
-        let formatter = DateFormatter()
-        formatter.locale = Locale(identifier: "en_US_POSIX")
-        formatter.dateFormat = "yyyyMMdd"
-        let target = directory.appendingPathComponent("user_data-\(formatter.string(from: now)).sqlite")
-        if !fm.fileExists(atPath: target.path) {
-            try backup(to: target)
-        }
-        let backups = try fm.contentsOfDirectory(at: directory, includingPropertiesForKeys: [.contentModificationDateKey], options: [.skipsHiddenFiles])
-            .filter { $0.lastPathComponent.hasPrefix("user_data-") && $0.pathExtension == "sqlite" }
-            .sorted { $0.lastPathComponent > $1.lastPathComponent }
-        if backups.count > keep {
-            for old in backups.dropFirst(keep) { try? fm.removeItem(at: old) }
-        }
-    }
 
-    public func metaValue(forKey key: String) throws -> String? {
-        try connection.query("SELECT value FROM app_meta WHERE key = ? LIMIT 1", bind: [.text(key)]).first?.string("value")
-    }
 
-    public func setMetaValue(_ value: String, forKey key: String) throws {
-        try connection.execute("INSERT INTO app_meta (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value",
-                               bind: [.text(key), .text(value)])
-    }
 
     private func escapeLike(_ input: String) -> String {
         input.replacingOccurrences(of: "\\", with: "\\\\")
