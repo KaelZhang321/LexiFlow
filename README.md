@@ -222,3 +222,11 @@ KAELTALK_CODESIGN_IDENTITY="kaelShot Local Signing" ./Scripts/build-preview-dmg.
 - 例句扩充：例句来源升级为 Tatoeba 全量英汉语料（72,668 对中英句对），入库 27,774 条例句，覆盖 10,662 个词条（此前 12,123 条 / 5,617 词）；搭配同步提升到 28,957 条。
 - 单词配图：新增 `Resources/word_images.json`，来自 Unicode CLDR 英文 Emoji 标注，3,268 个词条有本地配图（系统 Emoji 字体渲染，抽象词无匹配则不显示）。
 - 词库重建：`Resources/dictionary.sqlite` / `dictionary_manifest.json` / `THIRD_PARTY_NOTICES.md` 同步更新；点击同义词/反义词的中文释义随词条加载。
+
+## v1.3.0 多来源例句引擎（Sprint 4）
+
+- 接入 **Kaikki / Wiktionary** 英文词典例句与词源（CC BY-SA 4.0 / GFDL），从 3.4GB 英文 JSONL 中按现有 44,051 词条定向提取，数据库新增 80,087 条例句（覆盖 29,414 词）与 33,141 条词源记录。
+- Tatoeba 全量英中双语语料保持 27,774 条（覆盖 10,662 词）；例句表扩展元数据字段（lemma、pos、category、source_id、author、license、quality_score、is_ai_generated、created_at），当前共 107,861 条例句，覆盖 30,715 / 44,051 词（69.7%），高频 Top 5,000 覆盖 98.3%。
+- 单词详情页例句模块升级：按分类筛选（双语例句 / 词典例句）、目标词高亮、展开全部、来源标签、整句朗读、收藏整句、语法解析、AI 生成内容独立标识。
+- 覆盖率报告：`docs/LexiFlow-例句覆盖率报告.md`（按来源、分类、词性、词频与考试词统计，附高频未覆盖词 Top 50）。
+- 说明：Kaikki 例句以英文为主，中文翻译覆盖率 25.7% 未达 85% 目标；官方商业词典例句受版权保护不抓取，Anki 共享牌组需逐包确认许可；后续可通过开放双语语料、用户导入与标注 AI 生成补齐。

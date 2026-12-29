@@ -141,12 +141,25 @@ public struct WordExample: Sendable, Equatable, Identifiable, Codable {
     public var en: String
     public var zh: String
     public var source: String
+    public var category: String?
+    public var license: String?
+    public var author: String?
+    public var pos: String?
+    public var isAIGenerated: Bool
 
-    public init(id: String = UUID().uuidString, en: String, zh: String, source: String = "tatoeba-cmn") {
+    public init(id: String = UUID().uuidString, en: String, zh: String,
+                source: String = "tatoeba-cmn", category: String? = nil,
+                license: String? = nil, author: String? = nil, pos: String? = nil,
+                isAIGenerated: Bool = false) {
         self.id = id
         self.en = en
         self.zh = zh
         self.source = source
+        self.category = category
+        self.license = license
+        self.author = author
+        self.pos = pos
+        self.isAIGenerated = isAIGenerated
     }
 }
 

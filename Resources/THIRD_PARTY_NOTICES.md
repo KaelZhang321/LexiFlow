@@ -1,8 +1,8 @@
 # LexiFlow Third-Party Data Notices
 
-Generated at: 2026-12-29T23:14:25Z  
+Generated at: 2026-12-29T23:33:05Z  
 Builder: 2.0.0  
-License audit: bundled=['ecdict-mini', 'tatoeba-cmn', 'wordnet', 'cmudict'] planned=['cc-cedict', 'kaikki-wiktionary', 'oewn', 'freedict', 'common-voice', 'macos-speech'] issues=0
+License audit: bundled=['ecdict-mini', 'tatoeba-cmn', 'wordnet', 'cmudict', 'kaikki-wiktionary'] planned=['cc-cedict', 'oewn', 'freedict', 'common-voice', 'macos-speech'] issues=0
 
 本文档汇总 LexiFlow 离线词典数据库所使用的开放数据来源与许可信息。
 CC BY-SA / GFDL 来源的数据与 LexiFlow 自有用户数据分层存储；详情见
@@ -63,10 +63,10 @@ CC BY-SA / GFDL 来源的数据与 LexiFlow 自有用户数据分层存储；详
 - 来源：https://kaikki.org/dictionary/English/
 - 许可：CC BY-SA 4.0 AND GFDL
 - 版本：optional
-- 随应用打包：否（规划 / 外部）
+- 随应用打包：是
 - 商业使用：允许；再分发：允许；相同方式共享：是
 - 署名：Wiktionary contributors — CC BY-SA 4.0 / GFDL; extracted by Kaikki.org (Wiktextract)
-- 备注：计划用于英英释义、词源、词形、例句；全量 JSONL 体积大，按需导入，数据与 App 自有数据分层。
+- 备注：English Wiktionary examples + etymology subset imported via Kaikki.org Wiktextract JSONL (CC BY-SA 4.0 / GFDL; attribution preserved).
 
 ## Open English WordNet (`oewn`)
 

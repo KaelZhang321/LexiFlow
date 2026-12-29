@@ -6,6 +6,9 @@ import LexiFlowCore
 struct WordStudyPanel: View {
     @EnvironmentObject var appModel: AppModel
     let entry: WordEntry
+    @State private var selectedExampleCategory = "全部"
+    @State private var showAllExamples = false
+    @State private var expandedExampleID: String?
 
     private var groups: [DefinitionGroup] {
         DictionaryDefinitionFormatter.parseChinese(entry.definitionZH ?? "")
@@ -405,49 +408,198 @@ struct WordStudyPanel: View {
         return "先掌握核心释义，再把单词放入例句中主动使用，比孤立背诵更牢固。"
     }
 
+    private var exampleCategories: [String] {
+        var seen: [String] = []
+        for example in entry.examples {
+            let category = exampleCategoryLabel(example)
+            if !seen.contains(category) { seen.append(category) }
+        }
+        return seen
+    }
+
+    private var filteredExamples: [WordExample] {
+        guard selectedExampleCategory != "全部" else { return entry.examples }
+        return entry.examples.filter { exampleCategoryLabel($0) == selectedExampleCategory }
+    }
+
     private var examplesCard: some View {
         studyCard(title: "例句", systemImage: "quote.bubble") {
             if entry.examples.isEmpty {
-                Text("本地例句库暂未收录该词，可在词典中心查看释义或在阅读中积累语境。")
+                Text("当前开放例句源（Tatoeba / Wiktionary）暂未覆盖该词；可先在词典释义、词根词缀与语境中积累。")
                     .font(.system(size: 12.5))
                     .foregroundStyle(Theme.textTertiary)
                     .fixedSize(horizontal: false, vertical: true)
             } else {
                 VStack(alignment: .leading, spacing: 10) {
-                    ForEach(entry.examples) { example in
-                        HStack(alignment: .top, spacing: 8) {
-                            VStack(alignment: .leading, spacing: 4) {
-                                Text(example.en)
-                                    .font(.system(size: 13.5))
-                                    .foregroundStyle(Theme.textPrimary)
-                                    .fixedSize(horizontal: false, vertical: true)
-                                    .textSelection(.enabled)
+                    if exampleCategories.count > 1 {
+                        ScrollView(.horizontal, showsIndicators: false) {
+                            HStack(spacing: 6) {
+                                exampleCategoryChip("全部")
+                                ForEach(exampleCategories, id: \.self) { category in
+                                    exampleCategoryChip(category)
+                                }
+                            }
+                        }
+                    }
+                    let examples = filteredExamples
+                    let visible = showAllExamples ? examples : Array(examples.prefix(4))
+                    ForEach(visible) { example in
+                        VStack(alignment: .leading, spacing: 6) {
+                            HStack(spacing: 6) {
+                                Text(exampleCategoryLabel(example))
+                                    .font(.system(size: 10, weight: .semibold))
+                                    .foregroundStyle(Theme.accent)
+                                    .padding(.horizontal, 6)
+                                    .padding(.vertical, 2)
+                                    .background(Theme.accentSoft)
+                                    .clipShape(RoundedRectangle(cornerRadius: 4, style: .continuous))
+                                Text(sourceLabel(example.source))
+                                    .font(.system(size: 10.5))
+                                    .foregroundStyle(Theme.textTertiary)
+                                if example.isAIGenerated {
+                                    Text("AI 生成")
+                                        .font(.system(size: 10, weight: .semibold))
+                                        .foregroundStyle(Theme.warning)
+                                }
+                                Spacer(minLength: 0)
+                            }
+                            highlightedExampleText(example.en, word: entry.word)
+                                .font(.system(size: 13.5))
+                                .foregroundStyle(Theme.textPrimary)
+                                .fixedSize(horizontal: false, vertical: true)
+                                .textSelection(.enabled)
+                            if !example.zh.isEmpty {
                                 Text(example.zh)
                                     .font(.system(size: 12.5))
                                     .foregroundStyle(Theme.textSecondary)
                                     .fixedSize(horizontal: false, vertical: true)
                                     .textSelection(.enabled)
                             }
-                            Spacer(minLength: 0)
-                            Button {
-                                appModel.speech.speak(text: example.en, language: "en", accent: "us")
-                            } label: {
-                                Image(systemName: "speaker.wave.2")
-                                    .font(.system(size: 11.5))
+                            if expandedExampleID == example.id {
+                                exampleGrammarView(example)
                             }
-                            .buttonStyle(GhostButtonStyle())
-                            .accessibilityLabel("朗读例句")
+                            HStack(spacing: 6) {
+                                Button {
+                                    appModel.speech.speak(text: example.en, language: "en", accent: "us")
+                                } label: {
+                                    Label("朗读", systemImage: "speaker.wave.2")
+                                }
+                                .buttonStyle(GhostButtonStyle())
+                                .accessibilityLabel("朗读例句")
+
+                                Button {
+                                    Task { await appModel.saveExampleSentence(example) }
+                                } label: {
+                                    Label("收藏", systemImage: "bookmark")
+                                }
+                                .buttonStyle(GhostButtonStyle())
+                                .accessibilityLabel("收藏例句")
+
+                                Button {
+                                    expandedExampleID = (expandedExampleID == example.id) ? nil : example.id
+                                } label: {
+                                    Label(expandedExampleID == example.id ? "收起语法" : "语法解析", systemImage: "text.alignleft")
+                                }
+                                .buttonStyle(GhostButtonStyle())
+                                .accessibilityLabel("语法解析")
+                                Spacer(minLength: 0)
+                            }
                         }
-                        if example.id != entry.examples.last?.id {
+                        if example.id != visible.last?.id {
                             Divider().overlay(Theme.separator)
                         }
                     }
-                    Text("例句来源：Tatoeba（CC BY 2.0）")
+                    if examples.count > 4 {
+                        Button {
+                            withAnimation(.easeInOut(duration: 0.15)) { showAllExamples.toggle() }
+                        } label: {
+                            Text(showAllExamples ? "收起例句" : "展开全部 \(examples.count) 条例句")
+                                .font(.system(size: 12, weight: .medium))
+                                .foregroundStyle(Theme.accent)
+                        }
+                        .buttonStyle(.plain)
+                    }
+                    Text("例句来源：Tatoeba（CC BY 2.0 FR）· Wiktionary / Kaikki（CC BY-SA 4.0 / GFDL）；AI 生成内容会单独标注。")
                         .font(.system(size: 10.5))
                         .foregroundStyle(Theme.textTertiary)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
             }
         }
+        .onChange(of: entry.word) { _, _ in
+            selectedExampleCategory = "全部"
+            showAllExamples = false
+            expandedExampleID = nil
+        }
+    }
+
+    private func exampleCategoryChip(_ category: String) -> some View {
+        Button {
+            selectedExampleCategory = category
+            showAllExamples = false
+        } label: {
+            Text(category == "全部" ? "全部 \(entry.examples.count)" : category)
+                .font(.system(size: 11.5, weight: .medium))
+                .foregroundStyle(selectedExampleCategory == category ? Theme.accent : Theme.textSecondary)
+                .padding(.horizontal, 9)
+                .padding(.vertical, 4)
+                .background(selectedExampleCategory == category ? Theme.accentSoft : Theme.fill)
+                .clipShape(Capsule())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("筛选例句：\(category)")
+    }
+
+    private func exampleCategoryLabel(_ example: WordExample) -> String {
+        if let cat = example.category, !cat.isEmpty { return cat }
+        return example.source.contains("kaikki") ? "词典例句" : "双语例句"
+    }
+
+    private func sourceLabel(_ source: String) -> String {
+        if source.contains("kaikki") { return "Wiktionary · Kaikki" }
+        if source.contains("tatoeba") { return "Tatoeba" }
+        return source
+    }
+
+    private func highlightedExampleText(_ sentence: String, word: String) -> Text {
+        let ns = sentence as NSString
+        let nsLower = sentence.lowercased() as NSString
+        let pattern = word.lowercased()
+        guard !pattern.isEmpty, ns.length == nsLower.length else { return Text(sentence) }
+        var result = Text("")
+        var location = 0
+        while location < nsLower.length {
+            let range = nsLower.range(of: pattern, options: [], range: NSRange(location: location, length: nsLower.length - location))
+            if range.location == NSNotFound { break }
+            if range.location > location {
+                result = result + Text(ns.substring(with: NSRange(location: location, length: range.location - location)))
+            }
+            result = result + Text(ns.substring(with: range)).foregroundColor(Theme.accent).bold()
+            location = range.location + range.length
+        }
+        if location < ns.length {
+            result = result + Text(ns.substring(with: NSRange(location: location, length: ns.length - location)))
+        }
+        return result
+    }
+
+    private func exampleGrammarView(_ example: WordExample) -> some View {
+        let analysis = SentenceAnalyzer.analyze(sentence: example.en)
+        return VStack(alignment: .leading, spacing: 4) {
+            Text("\(analysis.tone) · \(analysis.wordCount) 词 · \(analysis.clauseHint)")
+                .font(.system(size: 11, weight: .semibold))
+                .foregroundStyle(Theme.textSecondary)
+            ForEach(analysis.structures.prefix(3)) { note in
+                Text("\(note.title)：\(note.detail)")
+                    .font(.system(size: 11.5))
+                    .foregroundStyle(Theme.textSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+        .padding(9)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(Theme.fill)
+        .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
     }
 
     // MARK: Grammar

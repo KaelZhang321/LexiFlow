@@ -191,7 +191,7 @@ CREATE TABLE etymologies (
     source_id INTEGER,
     confidence TEXT NOT NULL DEFAULT 'medium'
 );
-CREATE INDEX idx_etymologies_word ON etymologies(normalized_word);
+CREATE UNIQUE INDEX idx_etymologies_word ON etymologies(normalized_word);
 
 CREATE TABLE morphemes (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -210,11 +210,22 @@ CREATE TABLE examples (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     word TEXT NOT NULL,
     en TEXT NOT NULL,
-    zh TEXT NOT NULL,
+    zh TEXT NOT NULL DEFAULT '',
     source TEXT NOT NULL,
-    license TEXT NOT NULL DEFAULT 'CC BY 2.0 FR'
+    license TEXT NOT NULL DEFAULT 'CC BY 2.0 FR',
+    word_id INTEGER,
+    lemma TEXT,
+    pos TEXT,
+    sense_id TEXT,
+    category TEXT,
+    source_id INTEGER,
+    author TEXT,
+    quality_score REAL NOT NULL DEFAULT 0.8,
+    is_ai_generated INTEGER NOT NULL DEFAULT 0,
+    created_at INTEGER
 );
 CREATE INDEX idx_examples_v2_word ON examples(word);
+CREATE UNIQUE INDEX idx_examples_word_en ON examples(word, en);
 
 CREATE TABLE media_resources (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -443,6 +454,18 @@ def build(
         "VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
         legacy_source_rows,
     )
+    kaikki_item = registry_by_id.get("kaikki-wiktionary", {})
+    conn.execute(
+        "INSERT OR IGNORE INTO dictionary_sources(id, pack_id, name, version, license, attribution, homepage, is_bundled) "
+        "VALUES (5, 'kaikki-wiktionary', ?, ?, ?, ?, ?, 1)",
+        (
+            kaikki_item.get("name", "Wiktionary (Kaikki)"),
+            kaikki_item.get("version", "2026.01"),
+            kaikki_item.get("license", "CC BY-SA 4.0 AND GFDL"),
+            kaikki_item.get("attribution", "Wiktionary contributors — CC BY-SA 4.0 / GFDL; extracted by Kaikki.org"),
+            kaikki_item.get("url", "https://kaikki.org/dictionary/English/"),
+        ),
+    )
 
     # source_licenses -- complete registry incl. planned/external sources.
     now_iso = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
@@ -565,13 +588,70 @@ def build(
         "INSERT INTO example_sentences(entry_word, en, zh, source) VALUES (?, ?, ?, ?)",
         [(normalize_word(w), en, zh, src) for (w, en, zh, src) in tatoeba["examples"]],
     )
+    now_unix = int(datetime.now(timezone.utc).timestamp())
     conn.executemany(
-        "INSERT INTO examples(word, en, zh, source, license) VALUES (?, ?, ?, ?, ?)",
+        "INSERT OR IGNORE INTO examples(word, en, zh, source, license, lemma, pos, category, source_id, author, quality_score, is_ai_generated, created_at) "
+        "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
         [
-            (normalize_word(w), en, zh, src, "CC BY 2.0 FR")
+            (normalize_word(w), en, zh, src, "CC BY 2.0 FR", normalize_word(w), None,
+             "双语例句", 2, "Tatoeba contributors", 0.8, 0, now_unix)
             for (w, en, zh, src) in tatoeba["examples"]
         ],
     )
+
+    # Optional Wiktionary/Kaikki examples + etymology (cached JSONL filtered to known headwords).
+    kaikki_path = _existing(
+        ROOT / "Tools/etl/.cache/kaikki/kaikki_filtered.jsonl",
+        CACHE / "kaikki/kaikki_filtered.jsonl",
+    )
+    kaikki_example_count = 0
+    kaikki_etymology_count = 0
+    if kaikki_path:
+        per_word: dict[str, int] = {}
+        seen_examples: set[tuple[str, str]] = set()
+        etymology_words: set[str] = set()
+        kaikki_example_rows = []
+        kaikki_etymology_rows = []
+        with kaikki_path.open(encoding="utf-8") as kfh:
+            for line in kfh:
+                try:
+                    record = json.loads(line)
+                except Exception:
+                    continue
+                word = record.get("word") or ""
+                if word not in known_words:
+                    continue
+                ety = record.get("etymology")
+                if ety and len(ety) > 140:
+                    ety = ety[:140] + "…"
+                if ety and word not in etymology_words:
+                    etymology_words.add(word)
+                    kaikki_etymology_rows.append((word, word, ety, "Wiktionary (Kaikki)", 5, "medium"))
+                for ex in record.get("examples") or []:
+                    en = (ex.get("en") or "").strip()
+                    if not en or (word, en) in seen_examples:
+                        continue
+                    if per_word.get(word, 0) >= 4:
+                        continue
+                    seen_examples.add((word, en))
+                    per_word[word] = per_word.get(word, 0) + 1
+                    kaikki_example_rows.append((
+                        word, en, "", "kaikki-wiktionary", "CC BY-SA 4.0",
+                        None, word, ex.get("pos"), None, "词典例句", 5,
+                        "Wiktionary contributors", 0.9, 0, now_unix,
+                    ))
+        conn.executemany(
+            "INSERT OR IGNORE INTO examples(word, en, zh, source, license, word_id, lemma, pos, sense_id, category, source_id, author, quality_score, is_ai_generated, created_at) "
+            "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            kaikki_example_rows,
+        )
+        conn.executemany(
+            "INSERT OR IGNORE INTO etymologies(word, normalized_word, etymology, source_name, source_id, confidence) VALUES (?, ?, ?, ?, ?, ?)",
+            kaikki_etymology_rows,
+        )
+        kaikki_example_count = len(kaikki_example_rows)
+        kaikki_etymology_count = len(kaikki_etymology_rows)
+        log(f"[kaikki] examples={kaikki_example_count} etymologies={kaikki_etymology_count}")
 
     conn.executemany(
         "INSERT OR IGNORE INTO collocations(entry_word, phrase, frequency, source) VALUES (?, ?, ?, ?)",

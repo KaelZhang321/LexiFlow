@@ -94,4 +94,19 @@ extension AppModel {
         translateCurrent()
     }
 
+    func saveExampleSentence(_ example: WordExample) async {
+        guard let userStore else { return }
+        do {
+            _ = try await userStore.saveSentence(
+                text: example.en,
+                translation: example.zh.isEmpty ? nil : example.zh,
+                sourceApp: "词典例句",
+                now: Date()
+            )
+            showToast("已收藏例句")
+        } catch {
+            showToast("收藏例句失败")
+        }
+    }
+
 }

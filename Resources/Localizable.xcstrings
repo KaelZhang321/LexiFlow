@@ -6670,6 +6670,116 @@
           }
         }
       }
+    },
+    "词典例句": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "词典例句"
+          }
+        }
+      }
+    },
+    "已收藏例句": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已收藏例句"
+          }
+        }
+      }
+    },
+    "收藏例句失败": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "收藏例句失败"
+          }
+        }
+      }
+    },
+    "当前开放例句源（Tatoeba / Wiktionary）暂未覆盖该词；可先在词典释义、词根词缀与语境中积累。": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "当前开放例句源（Tatoeba / Wiktionary）暂未覆盖该词；可先在词典释义、词根词缀与语境中积累。"
+          }
+        }
+      }
+    },
+    "AI 生成": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AI 生成"
+          }
+        }
+      }
+    },
+    "收藏例句": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "收藏例句"
+          }
+        }
+      }
+    },
+    "收起语法": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "收起语法"
+          }
+        }
+      }
+    },
+    "语法解析": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "语法解析"
+          }
+        }
+      }
+    },
+    "收起例句": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "收起例句"
+          }
+        }
+      }
+    },
+    "例句来源：Tatoeba（CC BY 2.0 FR）· Wiktionary / Kaikki（CC BY-SA 4.0 / GFDL）；AI 生成内容会单独标注。": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "例句来源：Tatoeba（CC BY 2.0 FR）· Wiktionary / Kaikki（CC BY-SA 4.0 / GFDL）；AI 生成内容会单独标注。"
+          }
+        }
+      }
+    },
+    "双语例句": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "双语例句"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

@@ -76,8 +76,8 @@
       "commercial_use": 1,
       "redistribution_allowed": 1,
       "version": "optional",
-      "bundled": false,
-      "notes": "计划用于英英释义、词源、词形、例句；全量 JSONL 体积大，按需导入，数据与 App 自有数据分层。"
+      "bundled": true,
+      "notes": "English Wiktionary examples + etymology subset imported via Kaikki.org Wiktextract JSONL (CC BY-SA 4.0 / GFDL; attribution preserved)."
     },
     {
       "id": "oewn",

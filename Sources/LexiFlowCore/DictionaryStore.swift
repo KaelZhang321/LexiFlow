@@ -229,7 +229,26 @@ public actor DictionaryStore {
     }
 
     private func examples(for normalizedWord: String) -> [WordExample] {
-        // Loaded lazily from optional table so older dictionaries remain usable.
+        // Rich examples table: Tatoeba + Wiktionary/Kaikki (+ optional future AI/user examples).
+        if let rows = try? connection.query(
+            "SELECT en, zh, source, COALESCE(category, '') AS category, COALESCE(license, '') AS license, COALESCE(author, '') AS author, COALESCE(pos, '') AS pos, COALESCE(is_ai_generated, 0) AS is_ai FROM examples WHERE word = ? ORDER BY COALESCE(is_ai_generated, 0) ASC, COALESCE(quality_score, 0) DESC, length(en) ASC LIMIT 12",
+            bind: [.text(normalizedWord)]
+        ) {
+            return rows.compactMap { row in
+                guard let en = row.string("en"), let zh = row.string("zh") else { return nil }
+                return WordExample(
+                    en: en,
+                    zh: zh,
+                    source: row.string("source") ?? "tatoeba-cmn",
+                    category: nonEmpty(row.string("category")),
+                    license: nonEmpty(row.string("license")),
+                    author: nonEmpty(row.string("author")),
+                    pos: nonEmpty(row.string("pos")),
+                    isAIGenerated: row.int("is_ai") == 1
+                )
+            }
+        }
+        // Loaded lazily from optional legacy table so older dictionaries remain usable.
         guard hasExamplesTable else { return [] }
         let rows = (try? connection.query(
             "SELECT en, zh, source FROM example_sentences WHERE entry_word = ? ORDER BY length(en) ASC LIMIT 4",
@@ -239,6 +258,11 @@ public actor DictionaryStore {
             guard let en = row.string("en"), let zh = row.string("zh") else { return nil }
             return WordExample(en: en, zh: zh, source: row.string("source") ?? "tatoeba-cmn")
         }
+    }
+
+    private func nonEmpty(_ value: String?) -> String? {
+        guard let value, !value.isEmpty else { return nil }
+        return value
     }
 
     private func shouldTrySystemDictionary(_ normalized: String) -> Bool {
