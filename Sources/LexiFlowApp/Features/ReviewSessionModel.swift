@@ -39,9 +39,10 @@ final class ReviewSessionModel: ObservableObject {
 
     /// 读取最新待复习队列并重置会话。
     func start(newSession: Bool = true) async {
-        guard let store else { return }
+        guard let store, !isBusy else { return }
         errorMessage = nil
         isBusy = true
+        defer { isBusy = false }
         let config = configProvider()
         do {
             let due = try await store.fetchDueCards(now: Date(), config: config)
@@ -59,7 +60,6 @@ final class ReviewSessionModel: ObservableObject {
         } catch {
             errorMessage = "加载复习队列失败：\(error.localizedDescription)"
         }
-        isBusy = false
     }
 
     /// 迷你复习打开时：若当前无队列则加载，已有会话不打断。
@@ -77,6 +77,7 @@ final class ReviewSessionModel: ObservableObject {
         guard let store, let card = currentCard, !isBusy else { return }
         isBusy = true
         errorMessage = nil
+        defer { isBusy = false }
         let config = configProvider()
         do {
             let outcome = try await store.applyReview(
@@ -100,11 +101,10 @@ final class ReviewSessionModel: ObservableObject {
         } catch {
             errorMessage = "保存复习结果失败：\(error.localizedDescription)"
         }
-        isBusy = false
     }
 
     func undo() async {
-        guard let store, let outcome = lastOutcome, let card = lastCard, let ratedAt = lastRatedAt,
+        guard !isBusy, let store, let outcome = lastOutcome, let card = lastCard, let ratedAt = lastRatedAt,
               Date().timeIntervalSince(ratedAt) <= 15 else { return }
         do {
             try await store.undoReview(outcome, now: Date())

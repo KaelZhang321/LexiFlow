@@ -197,3 +197,13 @@ KAELTALK_CODESIGN_IDENTITY="kaelShot Local Signing" ./Scripts/build-preview-dmg.
 - 外观主题：新增“跟随系统 / 浅色 / 深色”，在设置 → 外观中切换，全局即时生效。
 - 学习首页：单一主行动“继续今日学习 / 开始今日学习”（含今日待完成数量），模式选择与说明折叠进“更多训练”。
 - 后端支持：`AppPreferences.appearance`、`UserStore.recentLookupQueries`、`AppModel+Search`（全局搜索/最近查词/主题映射）。
+
+## v1.1.1 Bug 修复
+
+- 修复翻译过程中切换历史记录或取消翻译后，`isTranslating` 可能残留导致界面一直显示“正在翻译”。
+- 修复从历史记录恢复单词时未加载词典详解、恢复句子时未生成句子分析的问题。
+- 修复最近查词列表在查词/收藏后未即时刷新的问题。
+- 修复浮窗收藏在词库未就绪时 `isCollecting` 可能永久停留为加载态的问题，并增加收藏后的最近查词刷新。
+- 学习会话 `start`/`rate` 增加并发保护与 `defer` 状态复位，`undo` 在忙碌时拒绝操作，避免快速点击导致的竞争。
+- 浮窗句子翻译在任务取消/被新查询替换时通过 `defer` 保证加载态复位。
+- 验证：swift test 40 通过；隐私审计通过；系统功能测试脚本 28 项全通过。

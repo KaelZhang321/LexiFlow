@@ -28,6 +28,7 @@ extension AppModel {
             let info = try await userStore.lookupInfo(normalizedLemma: normalized)
             guard token == translateLookupToken else { return }
             translateLookupInfo = info
+            await refreshRecentLookups()
         } catch {
             // 查词统计失败不影响翻译结果展示。
         }
@@ -130,6 +131,18 @@ extension AppModel {
         translateLookupInfo = nil
         translateCollected = false
         translateDocumentName = nil
+        isTranslating = false
+        translateTask = nil
+        translateLookupToken += 1
+        translateEnrichmentLoading = false
+        sentenceAnalysis = nil
+        if translatePair == .enToZh && PanelViewModel.isWordLike(item.sourceText) {
+            let token = translateLookupToken
+            translateEnrichmentLoading = true
+            Task { [weak self] in await self?.loadTranslateEnrichment(for: item.sourceText, token: token) }
+        } else if !PanelViewModel.isWordLike(item.sourceText) {
+            sentenceAnalysis = SentenceAnalyzer.analyze(sentence: item.sourceText)
+        }
     }
 
     func clearTranslationHistory() async {

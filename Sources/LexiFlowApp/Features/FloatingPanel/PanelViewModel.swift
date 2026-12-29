@@ -210,6 +210,12 @@ final class PanelViewModel: ObservableObject {
     private func handleSentence(_ text: String, fallbackFromWord: Bool = false) async {
         generation += 1
         let token = generation
+        defer {
+            if token == generation {
+                isTranslating = false
+                isLoading = false
+            }
+        }
         isSentenceMode = true
         isTranslating = true
         isLoading = true
@@ -247,8 +253,6 @@ final class PanelViewModel: ObservableObject {
             guard token == generation else { return }
             errorMessage = error.localizedDescription
         }
-        isTranslating = false
-        isLoading = false
     }
 
     func undoCleaning() {
@@ -286,9 +290,9 @@ final class PanelViewModel: ObservableObject {
         )
         isCollecting = true
         Task {
+            defer { isCollecting = false }
             do {
                 let outcome = try await userStore.collect(request)
-                guard appModel.dictionaryStore != nil else { return }
                 isCollected = true
                 lookupCount = outcome.lookupCount
                 if outcome.isNew {
@@ -302,10 +306,10 @@ final class PanelViewModel: ObservableObject {
                     await appModel.refreshVocab()
                     await appModel.refreshStats()
                 }
+                await appModel.refreshRecentLookups()
             } catch {
                 statusMessage = "收藏失败：\(error.localizedDescription)"
             }
-            isCollecting = false
         }
     }
 
