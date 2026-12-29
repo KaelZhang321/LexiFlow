@@ -32,9 +32,14 @@ struct TranslateView: View {
                     appModel.translateCurrent()
                 })
             }
-            HSplitView {
-                sourcePane
-                targetPane
+            GeometryReader { proxy in
+                let topHeight = max(170, min(proxy.size.height * 0.34, 300))
+                VStack(spacing: 12) {
+                    sourcePane
+                        .frame(height: topHeight)
+                    targetPane
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             footer
@@ -254,7 +259,7 @@ struct TranslateView: View {
                     .padding(4)
                     .accessibilityLabel("原文输入框")
             }
-            .frame(minHeight: 200)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
             .background(Theme.content)
             .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
             .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).stroke(Theme.separator, lineWidth: 0.8))
@@ -287,27 +292,12 @@ struct TranslateView: View {
                 .disabled(appModel.translateInput.trimmed.isEmpty || appModel.isTranslating)
             }
 
-            quickTips
         }
-        .padding(14)
-        .frame(minWidth: 300, maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        .padding(12)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .background(Theme.content)
         .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
         .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).stroke(Theme.separator, lineWidth: 0.8))
-    }
-
-    private var quickTips: some View {
-        HStack(spacing: 6) {
-            Image(systemName: "lightbulb")
-                .font(.system(size: 10.5))
-                .foregroundStyle(Theme.textTertiary)
-            Text("提示：⌥D 划词 · ⌥⇧D 截图 OCR · ⌥V 剪贴板 · ⌥B 生词本 · ⌥L 迷你复习")
-                .font(.system(size: 11))
-                .foregroundStyle(Theme.textTertiary)
-                .lineLimit(1)
-            Spacer(minLength: 0)
-        }
-        .padding(.top, 2)
     }
 
     // MARK: - Target
