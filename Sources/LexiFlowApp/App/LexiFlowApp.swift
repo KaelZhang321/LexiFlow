@@ -25,12 +25,23 @@ struct LexiFlowApp: App {
             MainWindowView()
                 .environmentObject(appModel)
                 .background(WindowBridge())
+                .preferredColorScheme(appModel.preferredColorScheme)
                 .frame(minWidth: Theme.mainMinWidth, minHeight: Theme.mainMinHeight)
         }
         .defaultSize(width: Theme.mainIdealWidth, height: Theme.mainIdealHeight)
         .windowResizability(.contentMinSize)
         .commands {
             CommandGroup(replacing: .newItem) { }
+            CommandMenu("导航") {
+                Button("翻译") { appModel.section = .translate }.keyboardShortcut("1", modifiers: .command)
+                Button("词典") { appModel.section = .dictionary }.keyboardShortcut("2", modifiers: .command)
+                Button("生词本") { appModel.section = .vocabulary }.keyboardShortcut("3", modifiers: .command)
+                Button("学习") { appModel.section = .learning }.keyboardShortcut("4", modifiers: .command)
+                Divider()
+                Button("全局搜索") {
+                    NotificationCenter.default.post(name: .lexiflowFocusGlobalSearch, object: nil)
+                }.keyboardShortcut("f", modifiers: [.command, .shift])
+            }
         }
     }
 }

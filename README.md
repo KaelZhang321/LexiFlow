@@ -189,3 +189,11 @@ KAELTALK_CODESIGN_IDENTITY="kaelShot Local Signing" ./Scripts/build-preview-dmg.
 ## UI/UX 优化方案
 
 - 竞品调研与 LexiFlow UI/UX 诊断及分阶段优化方案见 `docs/LexiFlow-UI-UX优化方案.md`。
+
+## v1.1.0 UI/UX 优化
+
+- 顶部栏重构：左侧品牌按钮 + 紧凑用户头像菜单（今日概览 / 学习统计 / 用户与许可证 / 重新查看引导），中间全局搜索（160ms 防抖词典候选、Enter 查询/翻译、⌘⇧F 聚焦），右侧一级导航 Pill（翻译 / 词典 / 生词本 / 学习，⌘1–⌘4）+ 设置齿轮。
+- 翻译页：输入模式徽章（自动识别/单词/句子/段落）；空闲态展示最近查词 chips、最近翻译 3 条与快捷入口；单词查询时只展示词典工作台，机器翻译折叠为“查看机器翻译”，消除重复信息。
+- 外观主题：新增“跟随系统 / 浅色 / 深色”，在设置 → 外观中切换，全局即时生效。
+- 学习首页：单一主行动“继续今日学习 / 开始今日学习”（含今日待完成数量），模式选择与说明折叠进“更多训练”。
+- 后端支持：`AppPreferences.appearance`、`UserStore.recentLookupQueries`、`AppModel+Search`（全局搜索/最近查词/主题映射）。

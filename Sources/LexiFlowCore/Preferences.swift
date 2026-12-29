@@ -12,6 +12,7 @@ public struct AppPreferences: Codable, Sendable, Equatable {
     public var dailyReminderEnabled: Bool = false
     public var trialStartedAt: Date?
     public var hasCompletedFirstBackup: Bool = false
+    public var appearance: String = "system"
 
     public init() {}
 
@@ -26,6 +27,7 @@ public struct AppPreferences: Codable, Sendable, Equatable {
         dailyReminderEnabled = try c.decodeIfPresent(Bool.self, forKey: .dailyReminderEnabled) ?? false
         trialStartedAt = try c.decodeIfPresent(Date.self, forKey: .trialStartedAt)
         hasCompletedFirstBackup = try c.decodeIfPresent(Bool.self, forKey: .hasCompletedFirstBackup) ?? false
+        appearance = try c.decodeIfPresent(String.self, forKey: .appearance) ?? "system"
     }
 
     public var schedulerConfig: SchedulerConfig {

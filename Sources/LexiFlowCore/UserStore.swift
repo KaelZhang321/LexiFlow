@@ -781,6 +781,13 @@ public actor UserStore {
             """)
     }
 
+    public func recentLookupQueries(limit: Int = 8) throws -> [String] {
+        try connection.query(
+            "SELECT query FROM lookup_logs WHERE length(query) <= 40 GROUP BY lower(query) ORDER BY MAX(created_at) DESC LIMIT ?",
+            bind: [.integer(Int64(limit))]
+        ).compactMap { $0.string("query") }
+    }
+
     public func recentTranslations(limit: Int = 30) throws -> [TranslationHistoryItem] {
         try connection.query("SELECT * FROM translation_cache ORDER BY last_used_at DESC LIMIT ?",
                              bind: [.integer(Int64(limit))]).compactMap { row in

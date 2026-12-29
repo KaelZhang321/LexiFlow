@@ -54,38 +54,55 @@ struct LearningView: View {
             }
 
             VStack(alignment: .leading, spacing: 14) {
-                SectionTitle(title: "开始一组复习", subtitle: "默认每日新词 \(appModel.prefs.dailyNewLimit) 个、复习 \(appModel.prefs.dailyReviewLimit) 张；复习与新词按 3:1 交错")
-                HStack(spacing: 8) {
-                    Text("模式")
-                        .font(.system(size: 13, weight: .medium))
-                        .foregroundStyle(Theme.textSecondary)
-                    Picker("复习模式", selection: $selectedMode) {
-                        ForEach(ReviewMode.allCases, id: \.self) { mode in
-                            Text(mode.title).tag(mode)
-                        }
+                SectionTitle(title: "今日学习", subtitle: "每日新词 \(appModel.prefs.dailyNewLimit) 个、复习 \(appModel.prefs.dailyReviewLimit) 张；复习与新词按 3:1 交错")
+                let remaining = appModel.stats.dueReview + appModel.stats.newAvailable
+                HStack(spacing: 12) {
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text("今日待完成")
+                            .font(.system(size: 11.5, weight: .semibold))
+                            .foregroundStyle(Theme.textTertiary)
+                        Text("\(remaining) 个单词")
+                            .font(.system(size: 26, weight: .semibold, design: .rounded))
+                            .foregroundStyle(remaining > 0 ? Theme.accent : Theme.success)
                     }
-                    .pickerStyle(.segmented)
-                    .labelsHidden()
-                    .frame(width: 360)
                     Spacer()
-                }
-                Text(modeDescription(selectedMode))
-                    .font(.system(size: 12))
-                    .foregroundStyle(Theme.textTertiary)
-                    .fixedSize(horizontal: false, vertical: true)
-                HStack(spacing: 10) {
                     Button {
                         Task { await appModel.beginReview(mode: selectedMode) }
                     } label: {
-                        Label("开始复习", systemImage: "play.fill")
+                        Label(remaining > 0 ? "继续今日学习" : "开始今日学习", systemImage: "play.fill")
                     }
                     .buttonStyle(PrimaryButtonStyle())
                     .disabled(!appModel.isReady)
-                    Button("刷新队列") {
-                        Task { await appModel.beginReview(mode: selectedMode) }
-                    }
-                    .buttonStyle(SecondaryButtonStyle())
                 }
+                DisclosureGroup("更多训练") {
+                    VStack(alignment: .leading, spacing: 10) {
+                        HStack(spacing: 8) {
+                            Text("模式")
+                                .font(.system(size: 12.5, weight: .medium))
+                                .foregroundStyle(Theme.textSecondary)
+                            Picker("复习模式", selection: $selectedMode) {
+                                ForEach(ReviewMode.allCases, id: \.self) { mode in
+                                    Text(mode.title).tag(mode)
+                                }
+                            }
+                            .pickerStyle(.segmented)
+                            .labelsHidden()
+                            .frame(width: 360)
+                            Spacer()
+                        }
+                        Text(modeDescription(selectedMode))
+                            .font(.system(size: 12))
+                            .foregroundStyle(Theme.textTertiary)
+                            .fixedSize(horizontal: false, vertical: true)
+                        Button("刷新队列") {
+                            Task { await appModel.beginReview(mode: selectedMode) }
+                        }
+                        .buttonStyle(SecondaryButtonStyle())
+                    }
+                    .padding(.top, 8)
+                }
+                .font(.system(size: 13, weight: .medium))
+                .foregroundStyle(Theme.textTertiary)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .cardBackground()

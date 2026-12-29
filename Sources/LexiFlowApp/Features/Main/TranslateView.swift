@@ -7,6 +7,15 @@ struct TranslateView: View {
     @EnvironmentObject var appModel: AppModel
     @State private var showDocumentImporter = false
 
+    private var inputModeLabel: String {
+        let text = appModel.translateInput.trimmed
+        guard !text.isEmpty else { return "自动识别" }
+        if PanelViewModel.isWordLike(text) { return "单词" }
+        let sentenceEnds = text.filter { ".!?。！？".contains($0) }.count
+        if text.count > 500 || sentenceEnds >= 3 { return "段落" }
+        return "句子"
+    }
+
     private var pairTitle: String {
         appModel.translatePair == .enToZh ? "英语 → 简体中文" : "简体中文 → 英语"
     }
@@ -42,6 +51,7 @@ struct TranslateView: View {
             footer
         }
         .padding(20)
+        .task { await appModel.refreshRecentLookups() }
         .editorialBackground()
         .fileImporter(isPresented: $showDocumentImporter, allowedContentTypes: documentTypes) { result in
             switch result {
@@ -153,6 +163,7 @@ struct TranslateView: View {
                 Text("原文")
                     .font(.system(size: 12, weight: .semibold))
                     .foregroundStyle(Theme.textSecondary)
+                MetaChip(text: inputModeLabel)
                 if let doc = appModel.translateDocumentName {
                     MetaChip(text: "文档 · \(doc)", tint: Theme.accent)
                 }
@@ -282,8 +293,31 @@ struct TranslateView: View {
 
             ScrollView {
                 VStack(alignment: .leading, spacing: 12) {
-                    translationBlock
-                    enrichmentBlock
+                    if appModel.translateInput.trimmed.isEmpty && appModel.translateOutput.isEmpty && appModel.translateLookup == nil && !appModel.isTranslating {
+                        idleState
+                    } else if let entry = appModel.translateEntry {
+                        WordStudyPanel(entry: entry)
+                        if !appModel.translateOutput.isEmpty {
+                            DisclosureGroup("查看机器翻译") {
+                                Text(appModel.translateOutput)
+                                    .font(.system(size: 13.5))
+                                    .foregroundStyle(Theme.textSecondary)
+                                    .lineSpacing(4)
+                                    .textSelection(.enabled)
+                                    .frame(maxWidth: .infinity, alignment: .leading)
+                                    .padding(.top, 6)
+                            }
+                            .font(.system(size: 12, weight: .medium))
+                            .foregroundStyle(Theme.textSecondary)
+                            .padding(12)
+                            .background(Theme.content)
+                            .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+                            .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).stroke(Theme.separator, lineWidth: 0.8))
+                        }
+                    } else {
+                        translationBlock
+                        enrichmentBlock
+                    }
                 }
                 .padding(.bottom, 8)
             }
@@ -310,6 +344,96 @@ struct TranslateView: View {
         .background(Theme.content)
         .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
         .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).stroke(Theme.separator, lineWidth: 0.8))
+    }
+
+    private var idleState: some View {
+        VStack(alignment: .leading, spacing: 16) {
+            HStack(spacing: 8) {
+                Image(systemName: "sparkles")
+                    .foregroundStyle(Theme.accent)
+                Text("开始翻译或查词")
+                    .font(.system(size: 15, weight: .semibold))
+                    .foregroundStyle(Theme.textPrimary)
+                Spacer()
+            }
+            HStack(spacing: 8) {
+                quickChip("⌥D 划词取词", "text.cursor")
+                quickChip("⌥⇧D 截图 OCR", "viewfinder")
+                quickChip("⌥V 剪贴板", "doc.on.clipboard")
+                quickChip("导入文档", "doc.badge.plus")
+            }
+            if !appModel.recentLookups.isEmpty {
+                VStack(alignment: .leading, spacing: 8) {
+                    Text("最近查词")
+                        .font(.system(size: 11.5, weight: .semibold))
+                        .foregroundStyle(Theme.textSecondary)
+                    LazyVGrid(columns: [GridItem(.adaptive(minimum: 96), spacing: 8)], alignment: .leading, spacing: 8) {
+                        ForEach(appModel.recentLookups, id: \.self) { word in
+                            Button(word) { appModel.openRecentLookup(word) }
+                                .buttonStyle(.plain)
+                                .font(.system(size: 12.5, weight: .medium))
+                                .foregroundStyle(Theme.accent)
+                                .padding(.horizontal, 10)
+                                .padding(.vertical, 5)
+                                .background(Theme.accentSoft)
+                                .clipShape(Capsule())
+                                .accessibilityLabel("查询最近查过的单词 \(word)")
+                        }
+                    }
+                }
+            }
+            if !appModel.translationHistory.isEmpty {
+                VStack(alignment: .leading, spacing: 8) {
+                    Text("最近翻译")
+                        .font(.system(size: 11.5, weight: .semibold))
+                        .foregroundStyle(Theme.textSecondary)
+                    ForEach(appModel.translationHistory.prefix(3)) { item in
+                        Button { appModel.applyHistoryItem(item) } label: {
+                            HStack(alignment: .top, spacing: 8) {
+                                Image(systemName: "clock.arrow.circlepath")
+                                    .font(.system(size: 11))
+                                    .foregroundStyle(Theme.textTertiary)
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text(item.sourceText.replacingOccurrences(of: "\n", with: " "))
+                                        .font(.system(size: 12.5, weight: .medium))
+                                        .foregroundStyle(Theme.textPrimary)
+                                        .lineLimit(1)
+                                    Text(item.resultText.replacingOccurrences(of: "\n", with: " "))
+                                        .font(.system(size: 11.5))
+                                        .foregroundStyle(Theme.textSecondary)
+                                        .lineLimit(1)
+                                }
+                                Spacer(minLength: 0)
+                            }
+                            .padding(10)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .background(Theme.content)
+                            .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+                            .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).stroke(Theme.separator, lineWidth: 0.8))
+                        }
+                        .buttonStyle(.plain)
+                    }
+                }
+            }
+            Spacer(minLength: 0)
+        }
+        .padding(16)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(Theme.content)
+        .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).stroke(Theme.separator, lineWidth: 0.8))
+    }
+
+    private func quickChip(_ title: String, _ icon: String) -> some View {
+        HStack(spacing: 5) {
+            Image(systemName: icon).font(.system(size: 10.5))
+            Text(title).font(.system(size: 11.5))
+        }
+        .foregroundStyle(Theme.textSecondary)
+        .padding(.horizontal, 9)
+        .padding(.vertical, 5)
+        .background(Theme.fill)
+        .clipShape(Capsule())
     }
 
     private var translationBlock: some View {

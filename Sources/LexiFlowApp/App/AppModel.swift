@@ -44,6 +44,10 @@ final class AppModel: ObservableObject {
     @Published var toast: String?
     @Published var showOnboarding = false
     @Published var showSettings = false
+    @Published var globalSearchText = ""
+    @Published var globalSearchResults: [WordEntry] = []
+    @Published var recentLookups: [String] = []
+    var globalSearchTask: Task<Void, Never>?
 
     // MARK: Preferences / license
     private let prefsSuite = "com.lexiflow.app"
@@ -211,6 +215,7 @@ final class AppModel: ObservableObject {
         await refreshStats()
         await refreshDictionarySources()
         await refreshTranslationHistory()
+        await refreshRecentLookups()
     }
 
     func refreshStats() async {

@@ -10,6 +10,7 @@ struct SettingsView: View {
             VStack(alignment: .leading, spacing: 16) {
                 SectionTitle(title: "偏好设置", subtitle: "全部设置与数据保存在本机；无账号、无遥测、无云端同步")
 
+                appearanceSection
                 selectionSection
                 learningSection
                 dataSection
@@ -27,6 +28,30 @@ struct SettingsView: View {
     }
 
     // MARK: Selection & permissions
+
+    private var appearanceSection: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            SectionTitle(title: "外观", subtitle: "浅色 / 深色主题立即生效，跟随系统为默认")
+            HStack(spacing: 10) {
+                Text("主题模式")
+                    .font(.system(size: 13))
+                    .foregroundStyle(Theme.textPrimary)
+                Spacer()
+                Picker("主题", selection: Binding(
+                    get: { appModel.prefs.appearance },
+                    set: { value in appModel.updatePrefs { $0.appearance = value } }
+                )) {
+                    Text("跟随系统").tag("system")
+                    Text("浅色").tag("light")
+                    Text("深色").tag("dark")
+                }
+                .labelsHidden()
+                .pickerStyle(.segmented)
+                .frame(width: 260)
+            }
+        }
+        .cardBackground()
+    }
 
     private var selectionSection: some View {
         VStack(alignment: .leading, spacing: 12) {
