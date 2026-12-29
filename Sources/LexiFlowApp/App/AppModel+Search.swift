@@ -6,6 +6,12 @@ extension Notification.Name {
     static let lexiflowFocusGlobalSearch = Notification.Name("lexiflowFocusGlobalSearch")
 }
 
+struct TranslateNavigationSnapshot: Equatable {
+    let input: String
+    let output: String
+    let pair: LanguagePair
+}
+
 @MainActor
 extension AppModel {
     var preferredColorScheme: ColorScheme? {
@@ -66,4 +72,26 @@ extension AppModel {
         translateInput = word
         translateCurrent()
     }
+    func lookupRelatedWord(_ word: String) {
+        let current = translateInput.trimmed
+        if !current.isEmpty && current.lowercased() != word.lowercased() {
+            if translateBackStack.last?.input != translateInput {
+                translateBackStack.append(TranslateNavigationSnapshot(input: translateInput, output: translateOutput, pair: translatePair))
+                if translateBackStack.count > 12 { translateBackStack.removeFirst() }
+            }
+        }
+        section = .translate
+        translateInput = word
+        translateCurrent()
+    }
+
+    func goBackInTranslate() {
+        guard let previous = translateBackStack.popLast() else { return }
+        section = .translate
+        translateInput = previous.input
+        translatePair = previous.pair
+        translateOutput = ""
+        translateCurrent()
+    }
+
 }

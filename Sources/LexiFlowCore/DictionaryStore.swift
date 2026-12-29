@@ -258,6 +258,24 @@ public actor DictionaryStore {
         return result
     }
 
+    public func glosses(for words: [String]) -> [String: String] {
+        let normalized = Array(Set(words.map { $0.normalizedWordKey })).filter { !$0.isEmpty }
+        guard !normalized.isEmpty else { return [:] }
+        let placeholders = Array(repeating: "?", count: normalized.count).joined(separator: ",")
+        let sql = "SELECT normalized_word, definition_zh FROM dictionary_entries WHERE normalized_word IN (\(placeholders)) ORDER BY source_id"
+        guard let rows = try? connection.query(sql, bind: normalized.map { .text($0) }) else { return [:] }
+        var result: [String: String] = [:]
+        for row in rows {
+            guard let word = row.string("normalized_word"), result[word] == nil,
+                  let zh = row.string("definition_zh"), !zh.isEmpty else { continue }
+            let groups = DictionaryDefinitionFormatter.parseChinese(zh)
+            let sense = (groups.first?.senses.first ?? zh.replacingOccurrences(of: "\n", with: "；")).trimmed
+            guard !sense.isEmpty else { continue }
+            result[word] = sense.count > 18 ? String(sense.prefix(18)) + "…" : sense
+        }
+        return result
+    }
+
     private func escapeLike(_ input: String) -> String {
         input
             .replacingOccurrences(of: "\\", with: "\\\\")

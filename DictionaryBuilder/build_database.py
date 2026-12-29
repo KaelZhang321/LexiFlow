@@ -278,6 +278,12 @@ def ensure_ecdict() -> Path:
 
 
 def ensure_tatoeba() -> Path:
+    full = _existing(
+        ROOT / "Tools/etl/.cache/tatoeba_full/cmn.txt",
+        CACHE / "tatoeba_full/cmn.txt",
+    )
+    if full:
+        return full
     cached = _existing(
         ROOT / "Tools/etl/.cache/cmn-eng/cmn.txt",
         CACHE / "cmn-eng/cmn.txt",
@@ -392,7 +398,7 @@ def build(
 
     log("[parse] Tatoeba examples/collocations ...")
     tatoeba = parse_tatoeba(
-        tatoeba_path, known_words, max_examples=3, max_collocations=6
+        tatoeba_path, known_words, max_examples=4, max_collocations=6
     )
     log(
         f"[parse] examples={len(tatoeba['examples'])} collocations={len(tatoeba['collocations'])}"

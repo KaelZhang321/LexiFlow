@@ -6660,6 +6660,16 @@
           }
         }
       }
+    },
+    "返回上一词": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "返回上一词"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

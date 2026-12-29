@@ -72,6 +72,14 @@ struct WordStudyPanel: View {
     private var headerCard: some View {
         VStack(alignment: .leading, spacing: 12) {
             HStack(alignment: .firstTextBaseline, spacing: 10) {
+                if let emoji = WordImageProvider.shared.emoji(for: entry.word) {
+                    Text(emoji)
+                        .font(.system(size: 34))
+                        .frame(width: 48, height: 48)
+                        .background(Theme.fill)
+                        .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+                        .accessibilityLabel("\(entry.word) 配图")
+                }
                 Text(entry.word)
                     .font(.system(size: 28, weight: .semibold))
                     .foregroundStyle(Theme.textPrimary)
@@ -277,20 +285,29 @@ struct WordStudyPanel: View {
                 .foregroundStyle(Theme.textTertiary)
             LazyVGrid(columns: [GridItem(.adaptive(minimum: 110), spacing: 6, alignment: .leading)], alignment: .leading, spacing: 6) {
                 ForEach(words, id: \.self) { word in
+                    let gloss = appModel.translateRelationGlosses[word] ?? appModel.translateRelationGlosses[word.lowercased()] ?? ""
                     Button {
                         lookupSuggestion(word)
                     } label: {
-                        Text(word)
-                            .font(.system(size: 12.5, weight: .medium))
-                            .foregroundStyle(tint)
-                            .lineLimit(1)
-                            .padding(.horizontal, 9)
-                            .padding(.vertical, 4)
-                            .background(tint.opacity(0.11))
-                            .clipShape(Capsule())
+                        HStack(spacing: 5) {
+                            Text(word)
+                                .font(.system(size: 12.5, weight: .medium))
+                                .foregroundStyle(tint)
+                                .lineLimit(1)
+                            if !gloss.isEmpty {
+                                Text(gloss)
+                                    .font(.system(size: 11))
+                                    .foregroundStyle(Theme.textSecondary)
+                                    .lineLimit(1)
+                            }
+                        }
+                        .padding(.horizontal, 9)
+                        .padding(.vertical, 4)
+                        .background(tint.opacity(0.11))
+                        .clipShape(Capsule())
                     }
                     .buttonStyle(.plain)
-                    .accessibilityLabel("查询 \(word)")
+                    .accessibilityLabel(gloss.isEmpty ? "查询 \(word)" : "查询 \(word)：\(gloss)")
                 }
             }
         }
@@ -317,8 +334,7 @@ struct WordStudyPanel: View {
     }
 
     private func lookupSuggestion(_ word: String) {
-        appModel.translateInput = word
-        appModel.translateCurrent()
+        appModel.lookupRelatedWord(word)
     }
 
     // MARK: Examples

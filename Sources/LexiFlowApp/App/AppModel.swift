@@ -102,6 +102,8 @@ final class AppModel: ObservableObject {
     @Published var translateEnrichmentLoading = false
     @Published var showLessonPlayer = false
     @Published var sentenceAnalysis: SentenceAnalysis?
+    @Published var translateRelationGlosses: [String: String] = [:]
+    @Published var translateBackStack: [TranslateNavigationSnapshot] = []
     @Published var translateDocumentName: String?
     @Published var translationHistory: [TranslationHistoryItem] = []
     @Published var isImportingDocument = false

@@ -75,6 +75,16 @@ struct TranslateView: View {
 
     private var header: some View {
         HStack(spacing: 12) {
+            if let previous = appModel.translateBackStack.last {
+                Button {
+                    appModel.goBackInTranslate()
+                } label: {
+                    Label("返回上一词", systemImage: "chevron.left")
+                        .lineLimit(1)
+                }
+                .buttonStyle(SecondaryButtonStyle())
+                .accessibilityLabel("返回上一个查询 \(previous.input)")
+            }
             SectionTitle(title: "翻译", subtitle: "单词详解（词根词缀 · 例句 · 语法 · 英美读音 · 微课）与设备端翻译")
             Spacer()
             historyMenu
