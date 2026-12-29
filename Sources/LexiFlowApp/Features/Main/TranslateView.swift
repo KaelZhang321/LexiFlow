@@ -20,9 +20,6 @@ struct TranslateView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            if showWelcomeHero {
-                welcomeHero
-            }
             header
             if let cleaned = appModel.cleanedText, cleaned.wasCleaned {
                 cleanBanner(cleaned)
@@ -54,63 +51,6 @@ struct TranslateView: View {
                 appModel.showToast("选择文档失败：\(error.localizedDescription)")
             }
         }
-    }
-
-    private var showWelcomeHero: Bool {
-        appModel.translateInput.trimmed.isEmpty
-            && appModel.translateOutput.isEmpty
-            && appModel.translateLookup == nil
-    }
-
-    private var welcomeHero: some View {
-        HStack(alignment: .center, spacing: 18) {
-            VStack(alignment: .leading, spacing: 8) {
-                Text("翻译，让理解更简单。")
-                    .font(.system(size: 32, weight: .bold, design: .rounded))
-                    .foregroundStyle(Theme.textPrimary)
-                Text("输入单词、句子或文章，开始探索语言。词根词缀、例句、语法、英美读音与单词微课都在这里。")
-                    .font(.system(size: 13.5))
-                    .foregroundStyle(Theme.textSecondary)
-                    .fixedSize(horizontal: false, vertical: true)
-                HStack(spacing: 6) {
-                    heroChip("⌥D 划词取词", icon: "text.cursor")
-                    heroChip("⌥⇧D 截图 OCR", icon: "viewfinder")
-                    heroChip("⌥V 剪贴板", icon: "doc.on.clipboard")
-                    heroChip("本地词库 · 设备端翻译", icon: "lock.shield")
-                }
-                .padding(.top, 2)
-            }
-            Spacer(minLength: 12)
-            ZStack {
-                RoundedRectangle(cornerRadius: 22, style: .continuous)
-                    .fill(Theme.brandGradient.opacity(0.16))
-                    .frame(width: 88, height: 88)
-                Image(systemName: "character.book.closed.fill")
-                    .font(.system(size: 34, weight: .medium))
-                    .foregroundStyle(Theme.brandGradient)
-            }
-        }
-        .padding(.horizontal, 20)
-        .padding(.vertical, 16)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Theme.heroGradient)
-        .clipShape(RoundedRectangle(cornerRadius: Theme.cardRadius, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: Theme.cardRadius, style: .continuous).stroke(Theme.separator, lineWidth: 0.8))
-    }
-
-    private func heroChip(_ text: String, icon: String) -> some View {
-        HStack(spacing: 5) {
-            Image(systemName: icon)
-                .font(.system(size: 10.5, weight: .medium))
-                .foregroundStyle(Theme.accent)
-            Text(text)
-                .font(.system(size: 11.5, weight: .medium))
-                .foregroundStyle(Theme.textSecondary)
-        }
-        .padding(.horizontal, 9)
-        .padding(.vertical, 4)
-        .background(Theme.content.opacity(0.72))
-        .clipShape(Capsule())
     }
 
     private var header: some View {

@@ -280,9 +280,59 @@ struct SettingsView: View {
 
     // MARK: About
 
+    private var productIntroCard: some View {
+        HStack(alignment: .center, spacing: 16) {
+            VStack(alignment: .leading, spacing: 8) {
+                Text("翻译，让理解更简单。")
+                    .font(.system(size: 24, weight: .bold, design: .rounded))
+                    .foregroundStyle(Theme.textPrimary)
+                Text("输入单词、句子或文章，开始探索语言。词根词缀、例句、语法、英美读音与单词微课都在这里。")
+                    .font(.system(size: 12.5))
+                    .foregroundStyle(Theme.textSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                HStack(spacing: 6) {
+                    introChip("⌥D 划词取词", icon: "text.cursor")
+                    introChip("⌥⇧D 截图 OCR", icon: "viewfinder")
+                    introChip("⌥V 剪贴板", icon: "doc.on.clipboard")
+                    introChip("本地词库 · 设备端翻译", icon: "lock.shield")
+                }
+            }
+            Spacer(minLength: 8)
+            ZStack {
+                RoundedRectangle(cornerRadius: 18, style: .continuous)
+                    .fill(Theme.brandGradient.opacity(0.16))
+                    .frame(width: 64, height: 64)
+                Image(systemName: "character.book.closed.fill")
+                    .font(.system(size: 26, weight: .medium))
+                    .foregroundStyle(Theme.brandGradient)
+            }
+        }
+        .padding(16)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(Theme.heroGradient)
+        .clipShape(RoundedRectangle(cornerRadius: Theme.cardRadius, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: Theme.cardRadius, style: .continuous).stroke(Theme.separator, lineWidth: 0.8))
+    }
+
+    private func introChip(_ text: String, icon: String) -> some View {
+        HStack(spacing: 4) {
+            Image(systemName: icon)
+                .font(.system(size: 9.5, weight: .medium))
+            Text(text)
+                .font(.system(size: 10.5, weight: .medium))
+                .lineLimit(1)
+        }
+        .foregroundStyle(Theme.textSecondary)
+        .padding(.horizontal, 7)
+        .padding(.vertical, 4)
+        .background(Theme.fill.opacity(0.9))
+        .clipShape(Capsule())
+    }
+
     private var aboutSection: some View {
         VStack(alignment: .leading, spacing: 12) {
             SectionTitle(title: "关于与隐私")
+        productIntroCard
             HStack {
                 Text("LexiFlow 1.0.0")
                     .font(.system(size: 13, weight: .medium))
