@@ -1,0 +1,168 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1240 800" role="img" aria-label="LexiFlow 翻译与词典界面预览">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#eceefc"/>
+      <stop offset="1" stop-color="#f7f7fa"/>
+    </linearGradient>
+    <linearGradient id="brand" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#6875E5"/>
+      <stop offset="1" stop-color="#A68AEF"/>
+    </linearGradient>
+    <linearGradient id="card" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffffff"/>
+      <stop offset="1" stop-color="#fbfbfe"/>
+    </linearGradient>
+    <filter id="shadow" x="-10%" y="-10%" width="120%" height="130%">
+      <feDropShadow dx="0" dy="18" stdDeviation="26" flood-color="#3444A9" flood-opacity="0.14"/>
+    </filter>
+    <filter id="soft" x="-10%" y="-10%" width="120%" height="130%">
+      <feDropShadow dx="0" dy="4" stdDeviation="8" flood-color="#161826" flood-opacity="0.06"/>
+    </filter>
+    <style>
+      .font-ui { font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Segoe UI", sans-serif; }
+      .font-display { font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "PingFang SC", "Segoe UI", sans-serif; }
+      .font-mono { font-family: "SF Mono", ui-monospace, Menlo, monospace; }
+    </style>
+  </defs>
+
+  <rect width="1240" height="800" rx="28" fill="url(#bg)"/>
+
+  <!-- window -->
+  <g filter="url(#shadow)">
+    <rect x="46" y="44" width="1148" height="712" rx="22" fill="#ffffff" stroke="#e8e9f0"/>
+  </g>
+
+  <!-- top bar -->
+  <rect x="46" y="44" width="1148" height="62" rx="22" fill="#fbfbfe"/>
+  <rect x="46" y="88" width="1148" height="18" fill="#fbfbfe"/>
+  <line x1="46" y1="106" x2="1194" y2="106" stroke="#e8e9f0"/>
+  <circle cx="82" cy="75" r="17" fill="url(#brand)"/>
+  <path d="M74 75h16M82 67v16" stroke="#fff" stroke-width="2.4" stroke-linecap="round" opacity="0"/>
+  <text x="78" y="81" class="font-display" font-size="17" font-weight="700" fill="#fff">L</text>
+  <text x="112" y="73" class="font-display" font-size="16" font-weight="700" fill="#161826">LexiFlow</text>
+  <text x="112" y="89" class="font-ui" font-size="10.5" fill="#8B8FA3">Understand words. Master language.</text>
+
+  <rect x="1000" y="60" width="76" height="30" rx="9" fill="#ECEEFC"/>
+  <circle cx="1018" cy="75" r="5" fill="#6875E5"/>
+  <text x="1030" y="79" class="font-ui" font-size="11.5" font-weight="600" fill="#4d5bc7">学习</text>
+  <rect x="1086" y="60" width="76" height="30" rx="9" fill="#EEEFF5"/>
+  <circle cx="1104" cy="75" r="4.5" fill="none" stroke="#5E6275" stroke-width="1.7"/>
+  <text x="1117" y="79" class="font-ui" font-size="11.5" font-weight="600" fill="#5E6275">设置</text>
+
+  <!-- hero strip -->
+  <text x="82" y="158" class="font-display" font-size="25" font-weight="700" fill="#161826">翻译，让理解更简单。</text>
+  <text x="82" y="182" class="font-ui" font-size="12.5" fill="#8B8FA3">输入单词、句子或文章，自动进入词典详解与设备端翻译</text>
+  <g transform="translate(860 136)">
+    <rect width="300" height="48" rx="12" fill="#f7f7fa" stroke="#e8e9f0"/>
+    <text x="16" y="21" class="font-ui" font-size="10" font-weight="600" fill="#6875E5">本地词库 · 设备端翻译</text>
+    <text x="16" y="37" class="font-ui" font-size="10" fill="#8B8FA3">⌥D 划词 · ⌥⇧D 截图 · ⌥V 剪贴板 · ⌥B 生词本</text>
+  </g>
+
+  <!-- left source panel -->
+  <g filter="url(#soft)">
+    <rect x="82" y="210" width="360" height="150" rx="16" fill="url(#card)" stroke="#e8e9f0"/>
+  </g>
+  <text x="100" y="238" class="font-ui" font-size="10.5" font-weight="600" fill="#8B8FA3" letter-spacing="1">原文 · ENGLISH</text>
+  <text x="100" y="280" class="font-display" font-size="30" font-weight="700" fill="#161826">architecture</text>
+  <text x="100" y="306" class="font-mono" font-size="12.5" fill="#5E6275">/ˈɑːrkɪtektʃər/ · noun</text>
+  <rect x="100" y="322" width="96" height="24" rx="8" fill="#ECEEFC"/>
+  <text x="112" y="338" class="font-ui" font-size="10.5" font-weight="600" fill="#4d5bc7">英 → 中</text>
+  <rect x="204" y="322" width="72" height="24" rx="8" fill="#EEEFF5"/>
+  <text x="220" y="338" class="font-ui" font-size="10.5" fill="#5E6275">英式</text>
+
+  <!-- left toolbar chips -->
+  <g transform="translate(82 376)">
+    <rect width="92" height="30" rx="9" fill="#6875E5"/>
+    <text x="24" y="20" class="font-ui" font-size="11.5" font-weight="600" fill="#fff">翻译 ⌘↩</text>
+    <rect x="102" y="0" width="78" height="30" rx="9" fill="#f7f7fa" stroke="#e8e9f0"/>
+    <text x="122" y="20" class="font-ui" font-size="11.5" fill="#5E6275">导入文档</text>
+    <rect x="190" y="0" width="70" height="30" rx="9" fill="#f7f7fa" stroke="#e8e9f0"/>
+    <text x="210" y="20" class="font-ui" font-size="11.5" fill="#5E6275">历史</text>
+  </g>
+
+  <!-- left sentence box -->
+  <rect x="82" y="424" width="360" height="90" rx="16" fill="#f7f7fa" stroke="#e8e9f0"/>
+  <text x="100" y="452" class="font-ui" font-size="10.5" font-weight="600" fill="#8B8FA3" letter-spacing="1">语境例句</text>
+  <text x="100" y="476" class="font-ui" font-size="12.5" fill="#161826">The architecture of this software is very flexible.</text>
+  <text x="100" y="496" class="font-ui" font-size="11.5" fill="#5E6275">这款软件的架构非常灵活。</text>
+
+  <!-- right detail panel -->
+  <g filter="url(#soft)">
+    <rect x="466" y="210" width="648" height="510" rx="18" fill="url(#card)" stroke="#e8e9f0"/>
+  </g>
+  <text x="490" y="240" class="font-ui" font-size="10.5" font-weight="600" fill="#8B8FA3" letter-spacing="1">词典详解 · DICTIONARY</text>
+  <text x="490" y="288" class="font-display" font-size="44" font-weight="800" fill="#161826">architecture</text>
+  <g transform="translate(882 250)">
+    <rect width="86" height="30" rx="15" fill="#6875E5"/>
+    <text x="16" y="20" class="font-ui" font-size="11.5" font-weight="600" fill="#fff">＋ 收藏</text>
+  </g>
+  <g transform="translate(978 250)">
+    <rect width="112" height="30" rx="15" fill="#ECEEFC"/>
+    <text x="14" y="20" class="font-ui" font-size="11.5" font-weight="600" fill="#4d5bc7">单词微课视频</text>
+  </g>
+
+  <!-- pronunciation buttons -->
+  <g transform="translate(490 308)">
+    <rect width="150" height="34" rx="10" fill="#f7f7fa" stroke="#e8e9f0"/>
+    <circle cx="20" cy="17" r="11" fill="#ECEEFC"/>
+    <path d="M16 13l7 4-7 4z" fill="#6875E5"/>
+    <text x="38" y="16" class="font-ui" font-size="10" font-weight="600" fill="#161826">美式发音</text>
+    <text x="38" y="28" class="font-mono" font-size="9.5" fill="#8B8FA3">/ˈɑːrkɪtektʃər/</text>
+  </g>
+  <g transform="translate(652 308)">
+    <rect width="150" height="34" rx="10" fill="#f7f7fa" stroke="#e8e9f0"/>
+    <circle cx="20" cy="17" r="11" fill="#ECEEFC"/>
+    <path d="M16 13l7 4-7 4z" fill="#6875E5"/>
+    <text x="38" y="16" class="font-ui" font-size="10" font-weight="600" fill="#161826">英式发音</text>
+    <text x="38" y="28" class="font-mono" font-size="9.5" fill="#8B8FA3">/ˈɑːkɪtektʃə(r)/</text>
+  </g>
+  <rect x="490" y="356" width="52" height="22" rx="6" fill="#ECEEFC"/>
+  <text x="500" y="371" class="font-ui" font-size="10" font-weight="600" fill="#4d5bc7">Oxford 3000</text>
+  <rect x="550" y="356" width="72" height="22" rx="6" fill="#f1f0fd"/>
+  <text x="560" y="371" class="font-ui" font-size="10" font-weight="600" fill="#8871E8">CET4 · IELTS</text>
+  <rect x="630" y="356" width="64" height="22" rx="6" fill="#eef7f4"/>
+  <text x="640" y="371" class="font-ui" font-size="10" font-weight="600" fill="#1F9D7A">Collins 4★</text>
+
+  <!-- definitions -->
+  <rect x="490" y="396" width="600" height="92" rx="14" fill="#f7f7fa" stroke="#e8e9f0"/>
+  <text x="506" y="420" class="font-ui" font-size="11.5" font-weight="700" fill="#5E6275">词性与释义</text>
+  <rect x="506" y="432" width="48" height="20" rx="5" fill="#ECEEFC"/>
+  <text x="516" y="446" class="font-ui" font-size="10" font-weight="700" fill="#4d5bc7">n.</text>
+  <text x="564" y="446" class="font-ui" font-size="12" fill="#161826">1. 建筑学；建筑设计</text>
+  <text x="564" y="464" class="font-ui" font-size="11" fill="#5E6275">2. 建筑风格；建筑结构</text>
+  <text x="564" y="480" class="font-ui" font-size="11" fill="#5E6275">3. 架构；体系结构</text>
+
+  <!-- collocations + roots -->
+  <rect x="490" y="502" width="292" height="90" rx="14" fill="#ffffff" stroke="#e8e9f0"/>
+  <text x="506" y="526" class="font-ui" font-size="11.5" font-weight="700" fill="#5E6275">常见搭配</text>
+  <g transform="translate(506 538)">
+    <rect width="120" height="22" rx="11" fill="#ECEEFC"/>
+    <text x="12" y="15" class="font-ui" font-size="10" fill="#4d5bc7">software architecture</text>
+    <rect x="128" y="0" width="100" height="22" rx="11" fill="#f1f0fd"/>
+    <text x="140" y="15" class="font-ui" font-size="10" fill="#8871E8">modern architecture</text>
+    <rect x="0" y="28" width="122" height="22" rx="11" fill="#eef7f4"/>
+    <text x="12" y="43" class="font-ui" font-size="10" fill="#1F9D7A">system architecture</text>
+  </g>
+  <rect x="794" y="502" width="296" height="90" rx="14" fill="#ffffff" stroke="#e8e9f0"/>
+  <text x="810" y="526" class="font-ui" font-size="11.5" font-weight="700" fill="#5E6275">词根词缀</text>
+  <g transform="translate(810 538)">
+    <rect width="60" height="22" rx="6" fill="#ECEEFC"/>
+    <text x="8" y="15" class="font-ui" font-size="9.5" fill="#4d5bc7">architect</text>
+    <rect x="68" y="0" width="42" height="22" rx="6" fill="#f1f0fd"/>
+    <text x="76" y="15" class="font-ui" font-size="9.5" fill="#8871E8">-ure</text>
+    <text x="0" y="42" class="font-ui" font-size="10" fill="#5E6275">建筑师 + 名词后缀（行为/结果/状态）</text>
+  </g>
+
+  <!-- examples -->
+  <rect x="490" y="604" width="600" height="82" rx="14" fill="#f7f7fa" stroke="#e8e9f0"/>
+  <text x="506" y="628" class="font-ui" font-size="11.5" font-weight="700" fill="#5E6275">例句 · Tatoeba</text>
+  <text x="506" y="650" class="font-ui" font-size="12" fill="#161826">The architecture of this software is very flexible.</text>
+  <text x="506" y="668" class="font-ui" font-size="11" fill="#5E6275">这款软件的架构非常灵活。</text>
+  <circle cx="1058" cy="640" r="14" fill="#ECEEFC"/>
+  <path d="M1054 636l8 4-8 4z" fill="#6875E5"/>
+
+  <!-- footer bar -->
+  <text x="490" y="704" class="font-ui" font-size="10.5" fill="#8B8FA3">译文与词典详解均在本机生成 · 无账号 · 无遥测 · 无 Electron</text>
+  <rect x="1000" y="690" width="90" height="22" rx="6" fill="#f7f7fa" stroke="#e8e9f0"/>
+  <text x="1012" y="705" class="font-ui" font-size="9.5" fill="#8B8FA3">device-local</text>
+</svg>

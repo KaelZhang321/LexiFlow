@@ -1,0 +1,423 @@
+import SwiftUI
+import LexiFlowCore
+
+struct LearningView: View {
+    @EnvironmentObject var appModel: AppModel
+    @State private var selectedMode: ReviewMode = .flashcard
+
+    private var session: ReviewSessionModel { appModel.reviewSession }
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 18) {
+                header
+                if let error = session.errorMessage {
+                    ErrorBanner(message: error, actionTitle: "重试", action: {
+                        Task { await session.start(newSession: true) }
+                    })
+                }
+                if session.isActive || session.justFinished {
+                    activeCardArea
+                } else {
+                    overview
+                }
+            }
+            .padding(24)
+            .frame(maxWidth: 860, alignment: .leading)
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .onAppear {
+            selectedMode = appModel.prefs.reviewMode
+        }
+    }
+
+    private var header: some View {
+        HStack(alignment: .firstTextBaseline) {
+            SectionTitle(title: "深度学习", subtitle: "FSRS 间隔复习 · 查词频次优先级 · 每日限额")
+            Spacer()
+            if session.isActive {
+                Text(session.progressText)
+                    .font(.system(size: 12.5, weight: .medium, design: .monospaced))
+                    .foregroundStyle(Theme.textSecondary)
+            }
+        }
+    }
+
+    private var overview: some View {
+        VStack(alignment: .leading, spacing: 16) {
+            LazyVGrid(columns: [GridItem(.adaptive(minimum: 160), spacing: 12)], spacing: 12) {
+                StatCard(title: "今日待复习", value: "\(appModel.stats.dueReview)", systemImage: "clock.arrow.circlepath", tint: Theme.accent)
+                StatCard(title: "可学新词", value: "\(appModel.stats.newAvailable)", systemImage: "sparkles", tint: Theme.success)
+                StatCard(title: "今日已复习", value: "\(appModel.stats.todayReviews)", systemImage: "checkmark.circle", tint: Theme.warning)
+                StatCard(title: "保留率估计", value: String(format: "%.0f%%", appModel.stats.retentionEstimate * 100), systemImage: "chart.line.uptrend.xyaxis", tint: Theme.accent)
+            }
+
+            VStack(alignment: .leading, spacing: 14) {
+                SectionTitle(title: "开始一组复习", subtitle: "默认每日新词 \(appModel.prefs.dailyNewLimit) 个、复习 \(appModel.prefs.dailyReviewLimit) 张；复习与新词按 3:1 交错")
+                HStack(spacing: 8) {
+                    Text("模式")
+                        .font(.system(size: 13, weight: .medium))
+                        .foregroundStyle(Theme.textSecondary)
+                    Picker("复习模式", selection: $selectedMode) {
+                        ForEach(ReviewMode.allCases, id: \.self) { mode in
+                            Text(mode.title).tag(mode)
+                        }
+                    }
+                    .pickerStyle(.segmented)
+                    .labelsHidden()
+                    .frame(width: 360)
+                    Spacer()
+                }
+                Text(modeDescription(selectedMode))
+                    .font(.system(size: 12))
+                    .foregroundStyle(Theme.textTertiary)
+                    .fixedSize(horizontal: false, vertical: true)
+                HStack(spacing: 10) {
+                    Button {
+                        Task { await appModel.beginReview(mode: selectedMode) }
+                    } label: {
+                        Label("开始复习", systemImage: "play.fill")
+                    }
+                    .buttonStyle(PrimaryButtonStyle())
+                    .disabled(!appModel.isReady)
+                    Button("刷新队列") {
+                        Task { await appModel.beginReview(mode: selectedMode) }
+                    }
+                    .buttonStyle(SecondaryButtonStyle())
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .cardBackground()
+
+            if appModel.stats.dueReview + appModel.stats.newAvailable == 0 {
+                HStack(spacing: 10) {
+                    Image(systemName: "leaf.fill")
+                        .foregroundStyle(Theme.success)
+                    Text(appModel.stats.totalVocab == 0 ? "还没有收藏的词。先用 ⌥D 划词并收藏，再回来复习。" : "今天没有到期卡片了。按 FSRS 排程，它们会在合适的时间再次出现。")
+                        .font(.system(size: 13))
+                        .foregroundStyle(Theme.textSecondary)
+                }
+                .padding(14)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(Theme.success.opacity(0.10))
+                .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var activeCardArea: some View {
+        if session.justFinished {
+            finishedView
+        } else if let card = session.currentCard {
+            sessionCard(card)
+        } else {
+            ProgressView()
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, 40)
+        }
+    }
+
+    private var finishedView: some View {
+        VStack(spacing: 12) {
+            Image(systemName: "checkmark.circle.fill")
+                .font(.system(size: 40))
+                .foregroundStyle(Theme.success)
+            Text("本组复习完成")
+                .font(.system(size: 18, weight: .semibold))
+                .foregroundStyle(Theme.textPrimary)
+            Text("今日已复习 \(appModel.stats.todayReviews) 张，继续按自己的节奏来。")
+                .font(.system(size: 13))
+                .foregroundStyle(Theme.textSecondary)
+            HStack(spacing: 10) {
+                Button("再加载一组") {
+                    Task { await appModel.beginReview(mode: selectedMode) }
+                }
+                .buttonStyle(PrimaryButtonStyle())
+                Button("返回概览") {
+                    session.reset()
+                    Task { await appModel.refreshStats() }
+                }
+                .buttonStyle(SecondaryButtonStyle())
+                Button("查看统计") {
+                    appModel.section = .statistics
+                }
+                .buttonStyle(SecondaryButtonStyle())
+            }
+        }
+        .frame(maxWidth: .infinity)
+        .padding(.vertical, 34)
+        .cardBackground()
+    }
+
+    private func sessionCard(_ card: DueCard) -> some View {
+        VStack(alignment: .leading, spacing: 16) {
+            HStack(spacing: 8) {
+                Text(session.mode.title)
+                    .font(.system(size: 11, weight: .semibold))
+                    .foregroundStyle(Theme.textSecondary)
+                    .padding(.horizontal, 7)
+                    .padding(.vertical, 2)
+                    .background(Theme.fill)
+                    .clipShape(Capsule())
+                if card.isNew {
+                    Text("新词")
+                        .font(.system(size: 11, weight: .semibold))
+                        .foregroundStyle(Theme.accent)
+                        .padding(.horizontal, 7)
+                        .padding(.vertical, 2)
+                        .background(Theme.accentSoft)
+                        .clipShape(Capsule())
+                }
+                if card.lookupCount > 0 {
+                    Text("查询 \(card.lookupCount) 次")
+                        .font(.system(size: 11.5))
+                        .foregroundStyle(Theme.textTertiary)
+                }
+                Spacer()
+                Button("结束本组") {
+                    session.reset()
+                }
+                .buttonStyle(GhostButtonStyle())
+            }
+
+            if session.mode == .cloze, let cloze = session.clozeResult(for: card), cloze.didReplace {
+                Text(cloze.blankedSentence)
+                    .font(.system(size: 20, weight: .medium))
+                    .foregroundStyle(Theme.textPrimary)
+                    .lineSpacing(5)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .textSelection(.enabled)
+                if session.showAnswer {
+                    Divider()
+                    HStack(alignment: .firstTextBaseline, spacing: 10) {
+                        Text(cloze.answer)
+                            .font(.system(size: 26, weight: .semibold))
+                            .foregroundStyle(Theme.textPrimary)
+                        if let phonetic = card.phonetic, !phonetic.isEmpty {
+                            Text(phonetic)
+                                .font(.system(size: 13, design: .monospaced))
+                                .foregroundStyle(Theme.textSecondary)
+                        }
+                    }
+                    revealedContent(card)
+                }
+            } else if session.mode.requiresTyping {
+                if !session.showAnswer {
+                    TypedRecallInput(
+                        card: card,
+                        mode: session.mode,
+                        onSpeak: {
+                            appModel.speech.speak(text: card.word, language: "en", accent: "us")
+                        },
+                        onCorrect: {
+                            session.reveal()
+                        }
+                    )
+                    .id(card.id)
+                } else {
+                    VStack(alignment: .leading, spacing: 6) {
+                        Text(card.word)
+                            .font(.system(size: 32, weight: .semibold))
+                            .foregroundStyle(Theme.textPrimary)
+                            .textSelection(.enabled)
+                        if let phonetic = card.phonetic, !phonetic.isEmpty {
+                            Text(phonetic)
+                                .font(.system(size: 13.5, design: .monospaced))
+                                .foregroundStyle(Theme.textSecondary)
+                        }
+                    }
+                    Divider()
+                    revealedContent(card)
+                }
+            } else if session.mode == .speaking {
+                VStack(alignment: .leading, spacing: 10) {
+                    HStack(alignment: .firstTextBaseline, spacing: 10) {
+                        Text(card.word)
+                            .font(.system(size: 32, weight: .semibold))
+                            .foregroundStyle(Theme.textPrimary)
+                            .textSelection(.enabled)
+                        if let phonetic = card.phonetic, !phonetic.isEmpty {
+                            Text(phonetic)
+                                .font(.system(size: 13.5, design: .monospaced))
+                                .foregroundStyle(Theme.textSecondary)
+                        }
+                        Button {
+                            appModel.speech.speak(text: card.word, language: "en", accent: "us")
+                        } label: {
+                            Label("朗读", systemImage: "speaker.wave.2.fill")
+                        }
+                        .buttonStyle(GhostButtonStyle())
+                    }
+                    if let context = card.contexts.first {
+                        Text(context.sentence)
+                            .font(.system(size: 16, weight: .medium))
+                            .foregroundStyle(Theme.textPrimary)
+                            .fixedSize(horizontal: false, vertical: true)
+                            .textSelection(.enabled)
+                        if let translation = context.sentenceTranslation, !translation.isEmpty {
+                            Text(translation)
+                                .font(.system(size: 13))
+                                .foregroundStyle(Theme.textSecondary)
+                        }
+                    }
+                    Text("先大声读出单词与例句，再尝试用它造一个句子；完成后显示答案自评。")
+                        .font(.system(size: 12.5))
+                        .foregroundStyle(Theme.textTertiary)
+                }
+                if session.showAnswer {
+                    Divider()
+                    revealedContent(card)
+                }
+            } else {
+                VStack(alignment: .leading, spacing: 6) {
+                    Text(card.word)
+                        .font(.system(size: 32, weight: .semibold))
+                        .foregroundStyle(Theme.textPrimary)
+                        .textSelection(.enabled)
+                    if let phonetic = card.phonetic, !phonetic.isEmpty {
+                        Text(phonetic)
+                            .font(.system(size: 13.5, design: .monospaced))
+                            .foregroundStyle(Theme.textSecondary)
+                    }
+                }
+                if session.showAnswer {
+                    Divider()
+                    revealedContent(card)
+                } else {
+                    Text("先在心中回忆它的含义，再显示答案。")
+                        .font(.system(size: 13))
+                        .foregroundStyle(Theme.textTertiary)
+                }
+            }
+
+            if !session.showAnswer {
+                Button {
+                    session.reveal()
+                } label: {
+                    HStack(spacing: 6) {
+                        Text("显示答案")
+                        Text("Space")
+                            .font(.system(size: 11, design: .monospaced))
+                            .foregroundStyle(.white.opacity(0.75))
+                    }
+                    .frame(maxWidth: .infinity)
+                }
+                .buttonStyle(PrimaryButtonStyle(fullWidth: true))
+                .keyboardShortcut(.space, modifiers: [])
+            } else {
+                VStack(spacing: 10) {
+                    HStack(spacing: 8) {
+                        ForEach(ReviewRating.allCases, id: \.self) { rating in
+                            Button {
+                                Task {
+                                    await session.rate(rating)
+                                    await appModel.refreshStats()
+                                }
+                            } label: {
+                                VStack(spacing: 3) {
+                                    Text(rating.label)
+                                        .font(.system(size: 13, weight: .semibold))
+                                        .foregroundStyle(Theme.ratingColor(rating))
+                                    Text(session.intervals[rating] ?? "—")
+                                        .font(.system(size: 11, design: .monospaced))
+                                        .foregroundStyle(Theme.textSecondary)
+                                }
+                                .frame(maxWidth: .infinity)
+                                .padding(.vertical, 10)
+                                .background(Theme.ratingTint(rating))
+                                .clipShape(RoundedRectangle(cornerRadius: 9, style: .continuous))
+                                .overlay(
+                                    RoundedRectangle(cornerRadius: 9, style: .continuous)
+                                        .stroke(Theme.ratingColor(rating).opacity(0.35), lineWidth: 0.9)
+                                )
+                            }
+                            .buttonStyle(.plain)
+                            .disabled(session.isBusy)
+                            .keyboardShortcut(KeyEquivalent(Character(String(rating.rawValue))), modifiers: [])
+                            .accessibilityLabel("\(rating.label)，下次间隔 \(session.intervals[rating] ?? "未知")")
+                        }
+                    }
+                    HStack {
+                        Text("按 1–4 评分 · Space 翻面")
+                            .font(.system(size: 11.5))
+                            .foregroundStyle(Theme.textTertiary)
+                        Spacer()
+                        if session.canUndo {
+                            Button("撤销上一次评分 (⌘Z)") {
+                                Task {
+                                    await session.undo()
+                                    await appModel.refreshStats()
+                                }
+                            }
+                            .buttonStyle(GhostButtonStyle())
+                            .keyboardShortcut("z", modifiers: .command)
+                        }
+                    }
+                }
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .cardBackground(padding: 22)
+    }
+
+    private func modeDescription(_ mode: ReviewMode) -> String {
+        switch mode {
+        case .flashcard:
+            return "闪卡模式先回忆词义，再翻面查看释义与语境。"
+        case .cloze:
+            return "填空模式会从语境原句中挖去目标词，考查在真实语境中的回忆；没有语境的词会自动跳过填空。"
+        case .spelling:
+            return "拼写模式根据中文释义输入正确单词，适合检验主动拼写能力。"
+        case .listening:
+            return "听写模式播放单词发音，根据听到的声音输入单词；可重复播放。"
+        case .speaking:
+            return "口语模式展示单词与例句，跟读并尝试造句后自评。"
+        }
+    }
+
+    @ViewBuilder
+    private func revealedContent(_ card: DueCard) -> some View {
+        VStack(alignment: .leading, spacing: 10) {
+            if let preview = card.definitionPreview, !preview.isEmpty {
+                let groups = DictionaryDefinitionFormatter.parseChinese(preview)
+                if !groups.isEmpty {
+                    DefinitionListView(groups: Array(groups.prefix(4)), maxSensesPerGroup: 4)
+                } else {
+                    Text(preview)
+                        .font(.system(size: 14))
+                        .foregroundStyle(Theme.textPrimary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+            if let context = card.contexts.first {
+                HStack(alignment: .top, spacing: 8) {
+                    RoundedRectangle(cornerRadius: 1.5)
+                        .fill(Theme.accent)
+                        .frame(width: 3)
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text(context.sentence)
+                            .font(.system(size: 13.5))
+                            .foregroundStyle(Theme.textPrimary)
+                            .fixedSize(horizontal: false, vertical: true)
+                            .textSelection(.enabled)
+                        if let translation = context.sentenceTranslation, !translation.isEmpty {
+                            Text(translation)
+                                .font(.system(size: 12.5))
+                                .foregroundStyle(Theme.textSecondary)
+                        }
+                        if let app = context.sourceApp, !app.isEmpty {
+                            Text("来自 \(app)")
+                                .font(.system(size: 10.5))
+                                .foregroundStyle(Theme.textTertiary)
+                        }
+                    }
+                }
+                .padding(10)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(Theme.fill.opacity(0.6))
+                .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+            }
+        }
+    }
+}

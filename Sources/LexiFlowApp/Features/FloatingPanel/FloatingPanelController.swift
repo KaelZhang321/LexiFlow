@@ -1,0 +1,205 @@
+import AppKit
+import SwiftUI
+import Combine
+import LexiFlowCore
+
+extension Notification.Name {
+    static let lexiflowClosePanel = Notification.Name("com.lexiflow.panel.close")
+    static let lexiflowResetPanelPosition = Notification.Name("com.lexiflow.panel.resetPosition")
+}
+
+final class FloatingPanel: NSPanel {
+    override var canBecomeKey: Bool { true }
+    override var canBecomeMain: Bool { false }
+}
+
+@MainActor
+final class FloatingPanelController: NSObject, NSWindowDelegate {
+    let panel: FloatingPanel
+    let viewModel: PanelViewModel
+    private let hosting: NSHostingController<AnyView>
+    private let originKey = "lexiflow.floatingPanelOrigin"
+    private var userMoved = false
+    private var isProgrammaticPositioning = false
+    private var cancellables = Set<AnyCancellable>()
+
+    init(appModel: AppModel) {
+        let model = PanelViewModel(appModel: appModel)
+        self.viewModel = model
+        let root = FloatingCardView().environmentObject(model)
+        self.hosting = NSHostingController(rootView: AnyView(root))
+
+        let rect = NSRect(x: 0, y: 0, width: Theme.panelWidth, height: 200)
+        self.panel = FloatingPanel(
+            contentRect: rect,
+            styleMask: [.borderless, .nonactivatingPanel, .fullSizeContentView],
+            backing: .buffered,
+            defer: false
+        )
+        super.init()
+
+        panel.contentViewController = hosting
+        panel.isFloatingPanel = true
+        panel.level = .floating
+        panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .transient]
+        panel.hidesOnDeactivate = false
+        panel.isOpaque = false
+        panel.backgroundColor = .clear
+        panel.hasShadow = true
+        panel.isMovableByWindowBackground = true
+        panel.titleVisibility = .hidden
+        panel.titlebarAppearsTransparent = true
+        panel.animationBehavior = .none
+        panel.isReleasedWhenClosed = false
+        panel.delegate = self
+
+        NotificationCenter.default.addObserver(
+            self,
+            selector: #selector(handleCloseNotification),
+            name: .lexiflowClosePanel,
+            object: nil
+        )
+        NotificationCenter.default.addObserver(
+            self,
+            selector: #selector(handleResetPositionNotification),
+            name: .lexiflowResetPanelPosition,
+            object: nil
+        )
+
+        model.objectWillChange
+            .sink { [weak self] _ in
+                DispatchQueue.main.async {
+                    self?.refreshLayout()
+                }
+            }
+            .store(in: &cancellables)
+    }
+
+    deinit {
+        NotificationCenter.default.removeObserver(self)
+    }
+
+    @objc private func handleCloseNotification() {
+        hide()
+    }
+
+    @objc private func handleResetPositionNotification() {
+        resetPosition()
+    }
+
+    var isVisible: Bool { panel.isVisible }
+
+    func show(capture: CaptureResult?) {
+        viewModel.show(capture: capture)
+        refreshLayout(forcePosition: !userMoved)
+        panel.alphaValue = 0
+        panel.orderFrontRegardless()
+        NSAnimationContext.runAnimationGroup { context in
+            context.duration = 0.16
+            context.timingFunction = CAMediaTimingFunction(name: .easeOut)
+            panel.animator().alphaValue = 1
+        }
+        if viewModel.isManual {
+            panel.makeKey()
+        }
+    }
+
+    func showManual() {
+        viewModel.showManual()
+        refreshLayout(forcePosition: !userMoved)
+        panel.alphaValue = 1
+        panel.orderFrontRegardless()
+        panel.makeKey()
+    }
+
+    func hide() {
+        panel.orderOut(nil)
+        panel.alphaValue = 1
+    }
+
+    private func refreshLayout(forcePosition: Bool = false) {
+        guard panel.isVisible || forcePosition else { return }
+        let fitting = hosting.sizeThatFits(in: NSSize(width: Theme.panelWidth, height: 2000))
+        let height = min(max(fitting.height, 90), Theme.panelMaxHeight)
+        var frame = panel.frame
+        let top = frame.maxY
+        frame.size = NSSize(width: Theme.panelWidth, height: height)
+        if forcePosition || frame.origin.equalTo(.zero) {
+            frame.origin = targetOrigin(for: frame.size)
+        } else {
+            frame.origin.y = top - height
+            frame.origin = clampedOrigin(frame.origin, size: frame.size)
+        }
+        isProgrammaticPositioning = true
+        panel.setFrame(frame, display: true)
+        isProgrammaticPositioning = false
+    }
+
+    private func targetOrigin(for size: NSSize) -> NSPoint {
+        if userMoved, let saved = savedOrigin(), let screen = screenContaining(point: saved) {
+            return clampedOrigin(saved, size: size, visibleFrame: screen.visibleFrame)
+        }
+        let mouse = NSEvent.mouseLocation
+        let screen = screenContaining(point: mouse) ?? NSScreen.main ?? NSScreen.screens.first
+        let visible = screen?.visibleFrame ?? NSRect(x: 0, y: 0, width: 1440, height: 900)
+        var origin = NSPoint(x: mouse.x + 12, y: mouse.y - size.height - 12)
+        if origin.x + size.width > visible.maxX - 8 {
+            origin.x = mouse.x - size.width - 12
+        }
+        if origin.y < visible.minY + 8 {
+            origin.y = mouse.y + 12
+        }
+        return clampedOrigin(origin, size: size, visibleFrame: visible)
+    }
+
+    private func clampedOrigin(_ raw: NSPoint, size: NSSize) -> NSPoint {
+        let center = NSPoint(x: raw.x + size.width / 2, y: raw.y + size.height / 2)
+        let visible = screenContaining(point: center)?.visibleFrame
+            ?? NSScreen.main?.visibleFrame
+            ?? NSRect(x: 0, y: 0, width: 1440, height: 900)
+        return clampedOrigin(raw, size: size, visibleFrame: visible)
+    }
+
+    private func clampedOrigin(_ raw: NSPoint, size: NSSize, visibleFrame visible: NSRect) -> NSPoint {
+        var x = min(max(raw.x, visible.minX + 8), visible.maxX - size.width - 8)
+        var y = min(max(raw.y, visible.minY + 8), visible.maxY - size.height - 8)
+        if x < visible.minX + 8 { x = visible.minX + 8 }
+        if y < visible.minY + 8 { y = visible.minY + 8 }
+        return NSPoint(x: x.rounded(), y: y.rounded())
+    }
+
+    private func screenContaining(point: NSPoint) -> NSScreen? {
+        NSScreen.screens.first { NSMouseInRect(point, $0.frame, false) }
+    }
+
+    private func savedOrigin() -> NSPoint? {
+        guard let string = UserDefaults.standard.string(forKey: originKey) else { return nil }
+        let parts = string.split(separator: ",")
+        guard parts.count == 2, let x = Double(parts[0]), let y = Double(parts[1]) else { return nil }
+        return NSPoint(x: x, y: y)
+    }
+
+    private func saveOrigin(_ origin: NSPoint) {
+        UserDefaults.standard.set("\(origin.x),\(origin.y)", forKey: originKey)
+    }
+
+    func resetPosition() {
+        userMoved = false
+        UserDefaults.standard.removeObject(forKey: originKey)
+        refreshLayout(forcePosition: true)
+    }
+
+    // MARK: NSWindowDelegate
+
+    func windowDidMove(_ notification: Notification) {
+        guard !isProgrammaticPositioning, panel.isVisible else { return }
+        userMoved = true
+        saveOrigin(panel.frame.origin)
+        refreshLayout()
+    }
+
+    func windowDidResignKey(_ notification: Notification) {
+        guard panel.isVisible, viewModel.isManual else { return }
+        hide()
+    }
+}

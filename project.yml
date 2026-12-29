@@ -1,0 +1,97 @@
+name: LexiFlow
+options:
+  bundleIdPrefix: com.lexiflow
+  deploymentTarget:
+    macOS: "15.0"
+  createIntermediateGroups: true
+  xcodeVersion: "16.0"
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    MACOSX_DEPLOYMENT_TARGET: "15.0"
+    ENABLE_HARDENED_RUNTIME: YES
+    SWIFT_STRICT_CONCURRENCY: minimal
+    DEAD_CODE_STRIPPING: YES
+    ENABLE_USER_SCRIPT_SANDBOXING: NO
+targets:
+  LexiFlowCore:
+    type: library.static
+    platform: macOS
+    sources:
+      - path: Sources/LexiFlowCore
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.lexiflow.app.core
+        PRODUCT_NAME: LexiFlowCore
+        SKIP_INSTALL: YES
+  LexiFlow:
+    type: application
+    platform: macOS
+    sources:
+      - path: Sources/LexiFlowApp
+      - path: Resources
+        buildPhase: resources
+    dependencies:
+      - target: LexiFlowCore
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.lexiflow.app
+        PRODUCT_NAME: LexiFlow
+        MARKETING_VERSION: "1.0.0"
+        CURRENT_PROJECT_VERSION: "1"
+        CODE_SIGN_STYLE: Manual
+        CODE_SIGN_IDENTITY: "-"
+        CODE_SIGN_ENTITLEMENTS: Config/LexiFlow.entitlements
+        GENERATE_INFOPLIST_FILE: NO
+        INFOPLIST_FILE: Config/Info.plist
+        ASSETCATALOG_COMPILER_APPICON_NAME: ""
+        COMBINE_HIDPI_IMAGES: YES
+    info:
+      path: Config/Info.plist
+      properties:
+        CFBundleDisplayName: LexiFlow
+        CFBundleName: LexiFlow
+        CFBundleIdentifier: com.lexiflow.app
+        CFBundleShortVersionString: "$(MARKETING_VERSION)"
+        CFBundleVersion: "$(CURRENT_PROJECT_VERSION)"
+        CFBundleDevelopmentRegion: zh_CN
+        CFBundleInfoDictionaryVersion: "6.0"
+        CFBundlePackageType: APPL
+        LSApplicationCategoryType: public.app-category.education
+        LSMinimumSystemVersion: "15.0"
+        NSPrincipalClass: NSApplication
+        NSHighResolutionCapable: true
+        NSHumanReadableCopyright: "Copyright © 2026 LexiFlow. All rights reserved."
+        NSAccessibilityUsageDescription: "LexiFlow 仅在您主动按下划词快捷键时读取当前选中的文字，用于查询与翻译，不会在后台采集。"
+        NSAppleEventsUsageDescription: "LexiFlow 仅在您主动触发划词且辅助功能不可用时，向当前应用发送一次复制快捷键以读取选中文本。"
+        NSScreenCaptureUsageDescription: "LexiFlow 仅在您主动按下截图翻译快捷键时读取框选区域，在本地进行文字识别与翻译，截图仅存于内存，不会上传或保存。"
+        CFBundleURLTypes:
+          - CFBundleURLName: com.lexiflow.app
+            CFBundleURLSchemes:
+              - lexiflow
+  LexiFlowCoreTests:
+    type: bundle.unit-test
+    platform: macOS
+    sources:
+      - path: Tests/LexiFlowCoreTests
+    dependencies:
+      - target: LexiFlowCore
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.lexiflow.app.coretests
+        GENERATE_INFOPLIST_FILE: YES
+schemes:
+  LexiFlow:
+    build:
+      targets:
+        LexiFlow: all
+        LexiFlowCore: all
+        LexiFlowCoreTests: [test]
+    run:
+      config: Debug
+    test:
+      config: Debug
+      targets:
+        - LexiFlowCoreTests
+    archive:
+      config: Release

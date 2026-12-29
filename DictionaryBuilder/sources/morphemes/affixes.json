@@ -1,0 +1,1745 @@
+{
+  "schema_version": 1,
+  "items": [
+    {
+      "affix": "counter-",
+      "type": "prefix",
+      "meaning": "反对/相反",
+      "chinese": "反对/相反",
+      "examples": [],
+      "source": "LexiFlow curated + Wiktionary cross-check",
+      "confidence": "high",
+      "notes": "由 LexiFlow 人工审校的基础构词表；用于现代构词提示，不等同于历史词源。"
+    },
+    {
+      "affix": "inter-",
+      "type": "prefix",
+      "meaning": "在…之间/相互",
+      "chinese": "在…之间/相互",
+      "examples": [],
+      "source": "LexiFlow curated + Wiktionary cross-check",
+      "confidence": "high",
+      "notes": "由 LexiFlow 人工审校的基础构词表；用于现代构词提示，不等同于历史词源。"
+    },
+    {
+      "affix": "trans-",
+      "type": "prefix",
+      "meaning": "跨越/转变",
+      "chinese": "跨越/转变",
+      "examples": [],
+      "source": "LexiFlow curated + Wiktionary cross-check",
+      "confidence": "high",
+      "notes": "由 LexiFlow 人工审校的基础构词表；用于现代构词提示，不等同于历史词源。"
+    },
+    {
+      "affix": "super-",
+      "type": "prefix",
+      "meaning": "超过/超级",
+      "chinese": "超过/超级",
+      "examples": [],
+      "source": "LexiFlow curated + Wiktionary cross-check",
+      "confidence": "high",
+      "notes": "由 LexiFlow 人工审校的基础构词表；用于现代构词提示，不等同于历史词源。"
+    },
+    {
+      "affix": "under-",
+      "type": "prefix",
+      "meaning": "不足/在…下",
+      "chinese": "不足/在…下",
+      "examples": [],
+      "source": "LexiFlow curated + Wiktionary cross-check",
+      "confidence": "high",
+      "notes": "由 LexiFlow 人工审校的基础构词表；用于现代构词提示，不等同于历史词源。"
+    },
+    {
+      "affix": "micro-",
+      "type": "prefix",
+      "meaning": "微小",
+      "chinese": "微小",
+      "examples": [],
+      "source": "LexiFlow curated + Wiktionary cross-check",
+      "confidence": "high",
+      "notes": "由 LexiFlow 人工审校的基础构词表；用于现代构词提示，不等同于历史词源。"
+    },
+    {
+      "affix": "multi-",
+      "type": "prefix",
+      "meaning": "多",
+      "chinese": "多",
+      "examples": [],
+      "source": "LexiFlow curated + Wiktionary cross-check",
+      "confidence": "high",
+      "notes": "由 LexiFlow 人工审校的基础构词表；用于现代构词提示，不等同于历史词源。"
+    },
+    {
+      "affix": "anti-",
+      "type": "prefix",
+      "meaning": "反对",
+      "chinese": "反对",
+      "examples": [],
+      "source": "LexiFlow curated + Wiktionary cross-check",
+      "confidence": "high",
+      "notes": "由 LexiFlow 人工审校的基础构词表；用于现代构词提示，不等同于历史词源。"
+    },
+    {
+      "affix": "auto-",
+      "type": "prefix",
+      "meaning": "自己/自动",
+      "chinese": "自己/自动",
+      "examples": [],
+      "source": "LexiFlow curated + Wiktionary cross-check",
+      "confidence": "high",
+      "notes": "由 LexiFlow 人工审校的基础构词表；用于现代构词提示，不等同于历史词源。"
+    },
+    {
+      "affix": "over-",
+      "type": "prefix",
+      "meaning": "过度/在上",
+      "chinese": "过度/在上",
+      "examples": [],
+      "source": "LexiFlow curated + Wiktionary cross-check",
+      "confidence": "high",
+      "notes": "由 LexiFlow 人工审校的基础构词表；用于现代构词提示，不等同于历史词源。"
+    },
+    {
+      "affix": "post-",
+      "type": "prefix",
+      "meaning": "在…之后",
+      "chinese": "在…之后",
+      "examples": [],
+      "source": "LexiFlow curated + Wiktionary cross-check",
+      "confidence": "high",
+      "notes": "由 LexiFlow 人工审校的基础构词表；用于现代构词提示，不等同于历史词源。"
+    },
+    {
+      "affix": "pre-",
+      "type": "prefix",
+      "meaning": "在…之前",
+      "chinese": "在…之前",
+      "examples": [],
+      "source": "LexiFlow curated + Wiktionary cross-check",
+      "confidence": "high",
+      "notes": "由 LexiFlow 人工审校的基础构词表；用于现代构词提示，不等同于历史词源。"
+    },
+    {
+      "affix": "pro-",
+      "type": "prefix",
+      "meaning": "向前/支持",
+      "chinese": "向前/支持",
+      "examples": [],
+      "source": "LexiFlow curated + Wiktionary cross-check",
+      "confidence": "high",
+      "notes": "由 LexiFlow 人工审校的基础构词表；用于现代构词提示，不等同于历史词源。"
+    },
+    {
+      "affix": "sub-",
+      "type": "prefix",
+      "meaning": "在下/次",
+      "chinese": "在下/次",
+      "examples": [],
+      "source": "LexiFlow curated + Wiktionary cross-check",
+      "confidence": "high",
+      "notes": "由 LexiFlow 人工审校的基础构词表；用于现代构词提示，不等同于历史词源。"
+    },
+    {
+      "affix": "tele-",
+      "type": "prefix",
+      "meaning": "远距离",
+      "chinese": "远距离",
+      "examples": [],
+      "source": "LexiFlow curated + Wiktionary cross-check",
+      "confidence": "high",
+      "notes": "由 LexiFlow 人工审校的基础构词表；用于现代构词提示，不等同于历史词源。"
+    },
+    {
+      "affix": "dis-",
+      "type": "prefix",
+      "meaning": "不/分开",
+      "chinese": "不/分开",
+      "examples": [],
+      "source": "LexiFlow curated + Wiktionary cross-check",
+      "confidence": "high",
+      "notes": "由 LexiFlow 人工审校的基础构词表；用于现代构词提示，不等同于历史词源。"
+    },
+    {
+      "affix": "mis-",
+      "type": "prefix",
+      "meaning": "错误",
+      "chinese": "错误",
+      "examples": [],
+      "source": "LexiFlow curated + Wiktionary cross-check",
+      "confidence": "high",
+      "notes": "由 LexiFlow 人工审校的基础构词表；用于现代构词提示，不等同于历史词源。"
+    },
+    {
+      "affix": "non-",
+      "type": "prefix",
+      "meaning": "非",
+      "chinese": "非",
+      "examples": [],
+      "source": "LexiFlow curated + Wiktionary cross-check",
+      "confidence": "high",
+      "notes": "由 LexiFlow 人工审校的基础构词表；用于现代构词提示，不等同于历史词源。"
+    },
+    {
+      "affix": "out-",
+      "type": "prefix",
+      "meaning": "向外/超过",
+      "chinese": "向外/超过",
+      "examples": [],
+      "source": "LexiFlow curated + Wiktionary cross-check",
+      "confidence": "high",
+      "notes": "由 LexiFlow 人工审校的基础构词表；用于现代构词提示，不等同于历史词源。"
+    },
+    {
+      "affix": "bio-",
+      "type": "prefix",
+      "meaning": "生命",
+      "chinese": "生命",
+      "examples": [],
+      "source": "LexiFlow curated + Wiktionary cross-check",
+      "confidence": "high",
+      "notes": "由 LexiFlow 人工审校的基础构词表；用于现代构词提示，不等同于历史词源。"
+    },
+    {
+      "affix": "geo-",
+      "type": "prefix",
+      "meaning": "地球",
+      "chinese": "地球",
+      "examples": [],
+      "source": "LexiFlow curated + Wiktionary cross-check",
+      "confidence": "high",
+      "notes": "由 LexiFlow 人工审校的基础构词表；用于现代构词提示，不等同于历史词源。"
+    },
+    {
+      "affix": "co-",
+      "type": "prefix",
+      "meaning": "共同",
+      "chinese": "共同",
+      "examples": [],
+      "source": "LexiFlow curated + Wiktionary cross-check",
+      "confidence": "high",
+      "notes": "由 LexiFlow 人工审校的基础构词表；用于现代构词提示，不等同于历史词源。"
+    },
+    {
+      "affix": "con-",
+      "type": "prefix",
+      "meaning": "共同/一起",
+      "chinese": "共同/一起",
+      "examples": [],
+      "source": "LexiFlow curated + Wiktionary cross-check",
+      "confidence": "high",
+      "notes": "由 LexiFlow 人工审校的基础构词表；用于现代构词提示，不等同于历史词源。"
+    },
+    {
+      "affix": "com-",
+      "type": "prefix",
+      "meaning": "共同/一起",
+      "chinese": "共同/一起",
+      "examples": [],
+      "source": "LexiFlow curated + Wiktionary cross-check",
+      "confidence": "high",
+      "notes": "由 LexiFlow 人工审校的基础构词表；用于现代构词提示，不等同于历史词源。"
+    },
+    {
+      "affix": "de-",
+      "type": "prefix",
+      "meaning": "向下/去除",
+      "chinese": "向下/去除",
+      "examples": [],
+      "source": "LexiFlow curated + Wiktionary cross-check",
+      "confidence": "high",
+      "notes": "由 LexiFlow 人工审校的基础构词表；用于现代构词提示，不等同于历史词源。"
+    },
+    {
+      "affix": "en-",
+      "type": "prefix",
+      "meaning": "使…",
+      "chinese": "使…",
+      "examples": [],
+      "source": "LexiFlow curated + Wiktionary cross-check",
+      "confidence": "high",
+      "notes": "由 LexiFlow 人工审校的基础构词表；用于现代构词提示，不等同于历史词源。"
+    },
+    {
+      "affix": "em-",
+      "type": "prefix",
+      "meaning": "使…",
+      "chinese": "使…",
+      "examples": [],
+      "source": "LexiFlow curated + Wiktionary cross-check",
+      "confidence": "high",
+      "notes": "由 LexiFlow 人工审校的基础构词表；用于现代构词提示，不等同于历史词源。"
+    },
+    {
+      "affix": "ex-",
+      "type": "prefix",
+      "meaning": "向外/前任",
+      "chinese": "向外/前任",
+      "examples": [],
+      "source": "LexiFlow curated + Wiktionary cross-check",
+      "confidence": "high",
+      "notes": "由 LexiFlow 人工审校的基础构词表；用于现代构词提示，不等同于历史词源。"
+    },
+    {
+      "affix": "in-",
+      "type": "prefix",
+      "meaning": "不/向内",
+      "chinese": "不/向内",
+      "examples": [],
+      "source": "LexiFlow curated + Wiktionary cross-check",
+      "confidence": "high",
+      "notes": "由 LexiFlow 人工审校的基础构词表；用于现代构词提示，不等同于历史词源。"
+    },
+    {
+      "affix": "im-",
+      "type": "prefix",
+      "meaning": "不/向内",
+      "chinese": "不/向内",
+      "examples": [],
+      "source": "LexiFlow curated + Wiktionary cross-check",
+      "confidence": "high",
+      "notes": "由 LexiFlow 人工审校的基础构词表；用于现代构词提示，不等同于历史词源。"
+    },
+    {
+      "affix": "re-",
+      "type": "prefix",
+      "meaning": "再次/回",
+      "chinese": "再次/回",
+      "examples": [],
+      "source": "LexiFlow curated + Wiktionary cross-check",
+      "confidence": "high",
+      "notes": "由 LexiFlow 人工审校的基础构词表；用于现代构词提示，不等同于历史词源。"
+    },
+    {
+      "affix": "un-",
+      "type": "prefix",
+      "meaning": "不/相反",
+      "chinese": "不/相反",
+      "examples": [],
+      "source": "LexiFlow curated + Wiktionary cross-check",
+      "confidence": "high",
+      "notes": "由 LexiFlow 人工审校的基础构词表；用于现代构词提示，不等同于历史词源。"
+    },
+    {
+      "affix": "uni-",
+      "type": "prefix",
+      "meaning": "单一",
+      "chinese": "单一",
+      "examples": [],
+      "source": "LexiFlow curated + Wiktionary cross-check",
+      "confidence": "high",
+      "notes": "由 LexiFlow 人工审校的基础构词表；用于现代构词提示，不等同于历史词源。"
+    },
+    {
+      "affix": "mono-",
+      "type": "prefix",
+      "meaning": "单一",
+      "chinese": "单一",
+      "examples": [],
+      "source": "LexiFlow curated + Wiktionary cross-check",
+      "confidence": "high",
+      "notes": "由 LexiFlow 人工审校的基础构词表；用于现代构词提示，不等同于历史词源。"
+    },
+    {
+      "affix": "poly-",
+      "type": "prefix",
+      "meaning": "多",
+      "chinese": "多",
+      "examples": [],
+      "source": "LexiFlow curated + Wiktionary cross-check",
+      "confidence": "high",
+      "notes": "由 LexiFlow 人工审校的基础构词表；用于现代构词提示，不等同于历史词源。"
+    },
+    {
+      "affix": "per-",
+      "type": "prefix",
+      "meaning": "贯穿/完全",
+      "chinese": "贯穿/完全",
+      "examples": [],
+      "source": "LexiFlow curated + Wiktionary cross-check",
+      "confidence": "high",
+      "notes": "由 LexiFlow 人工审校的基础构词表；用于现代构词提示，不等同于历史词源。"
+    },
+    {
+      "affix": "-ization",
+      "type": "suffix",
+      "meaning": "名词：…化过程",
+      "chinese": "名词：…化过程",
+      "examples": [],
+      "source": "LexiFlow curated + Wiktionary cross-check",
+      "confidence": "high",
+      "notes": "由 LexiFlow 人工审校的基础构词表；用于现代构词提示，不等同于历史词源。"
+    },
+    {
+      "affix": "-ation",
+      "type": "suffix",
+      "meaning": "名词：行为/结果",
+      "chinese": "名词：行为/结果",
+      "examples": [],
+      "source": "LexiFlow curated + Wiktionary cross-check",
+      "confidence": "high",
+      "notes": "由 LexiFlow 人工审校的基础构词表；用于现代构词提示，不等同于历史词源。"
+    },
+    {
+      "affix": "-ition",
+      "type": "suffix",
+      "meaning": "名词：行为/状态",
+      "chinese": "名词：行为/状态",
+      "examples": [],
+      "source": "LexiFlow curated + Wiktionary cross-check",
+      "confidence": "high",
+      "notes": "由 LexiFlow 人工审校的基础构词表；用于现代构词提示，不等同于历史词源。"
+    },
+    {
+      "affix": "-tion",
+      "type": "suffix",
+      "meaning": "名词：行为/状态",
+      "chinese": "名词：行为/状态",
+      "examples": [],
+      "source": "LexiFlow curated + Wiktionary cross-check",
+      "confidence": "high",
+      "notes": "由 LexiFlow 人工审校的基础构词表；用于现代构词提示，不等同于历史词源。"
+    },
+    {
+      "affix": "-sion",
+      "type": "suffix",
+      "meaning": "名词：行为/结果",
+      "chinese": "名词：行为/结果",
+      "examples": [],
+      "source": "LexiFlow curated + Wiktionary cross-check",
+      "confidence": "high",
+      "notes": "由 LexiFlow 人工审校的基础构词表；用于现代构词提示，不等同于历史词源。"
+    },
+    {
+      "affix": "-ment",
+      "type": "suffix",
+      "meaning": "名词：行为/结果",
+      "chinese": "名词：行为/结果",
+      "examples": [],
+      "source": "LexiFlow curated + Wiktionary cross-check",
+      "confidence": "high",
+      "notes": "由 LexiFlow 人工审校的基础构词表；用于现代构词提示，不等同于历史词源。"
+    },
+    {
+      "affix": "-ness",
+      "type": "suffix",
+      "meaning": "名词：性质/状态",
+      "chinese": "名词：性质/状态",
+      "examples": [],
+      "source": "LexiFlow curated + Wiktionary cross-check",
+      "confidence": "high",
+      "notes": "由 LexiFlow 人工审校的基础构词表；用于现代构词提示，不等同于历史词源。"
+    },
+    {
+      "affix": "-ship",
+      "type": "suffix",
+      "meaning": "名词：身份/状态",
+      "chinese": "名词：身份/状态",
+      "examples": [],
+      "source": "LexiFlow curated + Wiktionary cross-check",
+      "confidence": "high",
+      "notes": "由 LexiFlow 人工审校的基础构词表；用于现代构词提示，不等同于历史词源。"
+    },
+    {
+      "affix": "-hood",
+      "type": "suffix",
+      "meaning": "名词：时期/状态",
+      "chinese": "名词：时期/状态",
+      "examples": [],
+      "source": "LexiFlow curated + Wiktionary cross-check",
+      "confidence": "high",
+      "notes": "由 LexiFlow 人工审校的基础构词表；用于现代构词提示，不等同于历史词源。"
+    },
+    {
+      "affix": "-ity",
+      "type": "suffix",
+      "meaning": "名词：性质/状态",
+      "chinese": "名词：性质/状态",
+      "examples": [],
+      "source": "LexiFlow curated + Wiktionary cross-check",
+      "confidence": "high",
+      "notes": "由 LexiFlow 人工审校的基础构词表；用于现代构词提示，不等同于历史词源。"
+    },
+    {
+      "affix": "-ance",
+      "type": "suffix",
+      "meaning": "名词：性质/行为",
+      "chinese": "名词：性质/行为",
+      "examples": [],
+      "source": "LexiFlow curated + Wiktionary cross-check",
+      "confidence": "high",
+      "notes": "由 LexiFlow 人工审校的基础构词表；用于现代构词提示，不等同于历史词源。"
+    },
+    {
+      "affix": "-ence",
+      "type": "suffix",
+      "meaning": "名词：性质/状态",
+      "chinese": "名词：性质/状态",
+      "examples": [],
+      "source": "LexiFlow curated + Wiktionary cross-check",
+      "confidence": "high",
+      "notes": "由 LexiFlow 人工审校的基础构词表；用于现代构词提示，不等同于历史词源。"
+    },
+    {
+      "affix": "-able",
+      "type": "suffix",
+      "meaning": "形容词：可…的",
+      "chinese": "形容词：可…的",
+      "examples": [],
+      "source": "LexiFlow curated + Wiktionary cross-check",
+      "confidence": "high",
+      "notes": "由 LexiFlow 人工审校的基础构词表；用于现代构词提示，不等同于历史词源。"
+    },
+    {
+      "affix": "-ible",
+      "type": "suffix",
+      "meaning": "形容词：可…的",
+      "chinese": "形容词：可…的",
+      "examples": [],
+      "source": "LexiFlow curated + Wiktionary cross-check",
+      "confidence": "high",
+      "notes": "由 LexiFlow 人工审校的基础构词表；用于现代构词提示，不等同于历史词源。"
+    },
+    {
+      "affix": "-ful",
+      "type": "suffix",
+      "meaning": "形容词：充满…的",
+      "chinese": "形容词：充满…的",
+      "examples": [],
+      "source": "LexiFlow curated + Wiktionary cross-check",
+      "confidence": "high",
+      "notes": "由 LexiFlow 人工审校的基础构词表；用于现代构词提示，不等同于历史词源。"
+    },
+    {
+      "affix": "-less",
+      "type": "suffix",
+      "meaning": "形容词：无…的",
+      "chinese": "形容词：无…的",
+      "examples": [],
+      "source": "LexiFlow curated + Wiktionary cross-check",
+      "confidence": "high",
+      "notes": "由 LexiFlow 人工审校的基础构词表；用于现代构词提示，不等同于历史词源。"
+    },
+    {
+      "affix": "-ous",
+      "type": "suffix",
+      "meaning": "形容词：有…性质的",
+      "chinese": "形容词：有…性质的",
+      "examples": [],
+      "source": "LexiFlow curated + Wiktionary cross-check",
+      "confidence": "high",
+      "notes": "由 LexiFlow 人工审校的基础构词表；用于现代构词提示，不等同于历史词源。"
+    },
+    {
+      "affix": "-ive",
+      "type": "suffix",
+      "meaning": "形容词：有…倾向的",
+      "chinese": "形容词：有…倾向的",
+      "examples": [],
+      "source": "LexiFlow curated + Wiktionary cross-check",
+      "confidence": "high",
+      "notes": "由 LexiFlow 人工审校的基础构词表；用于现代构词提示，不等同于历史词源。"
+    },
+    {
+      "affix": "-al",
+      "type": "suffix",
+      "meaning": "形容词：…的",
+      "chinese": "形容词：…的",
+      "examples": [],
+      "source": "LexiFlow curated + Wiktionary cross-check",
+      "confidence": "high",
+      "notes": "由 LexiFlow 人工审校的基础构词表；用于现代构词提示，不等同于历史词源。"
+    },
+    {
+      "affix": "-ic",
+      "type": "suffix",
+      "meaning": "形容词：…的",
+      "chinese": "形容词：…的",
+      "examples": [],
+      "source": "LexiFlow curated + Wiktionary cross-check",
+      "confidence": "high",
+      "notes": "由 LexiFlow 人工审校的基础构词表；用于现代构词提示，不等同于历史词源。"
+    },
+    {
+      "affix": "-ical",
+      "type": "suffix",
+      "meaning": "形容词：…的",
+      "chinese": "形容词：…的",
+      "examples": [],
+      "source": "LexiFlow curated + Wiktionary cross-check",
+      "confidence": "high",
+      "notes": "由 LexiFlow 人工审校的基础构词表；用于现代构词提示，不等同于历史词源。"
+    },
+    {
+      "affix": "-ary",
+      "type": "suffix",
+      "meaning": "形容词/名词：…的/场所",
+      "chinese": "形容词/名词：…的/场所",
+      "examples": [],
+      "source": "LexiFlow curated + Wiktionary cross-check",
+      "confidence": "high",
+      "notes": "由 LexiFlow 人工审校的基础构词表；用于现代构词提示，不等同于历史词源。"
+    },
+    {
+      "affix": "-ant",
+      "type": "suffix",
+      "meaning": "形容词/名词：…的/人",
+      "chinese": "形容词/名词：…的/人",
+      "examples": [],
+      "source": "LexiFlow curated + Wiktionary cross-check",
+      "confidence": "high",
+      "notes": "由 LexiFlow 人工审校的基础构词表；用于现代构词提示，不等同于历史词源。"
+    },
+    {
+      "affix": "-ent",
+      "type": "suffix",
+      "meaning": "形容词/名词：…的/人",
+      "chinese": "形容词/名词：…的/人",
+      "examples": [],
+      "source": "LexiFlow curated + Wiktionary cross-check",
+      "confidence": "high",
+      "notes": "由 LexiFlow 人工审校的基础构词表；用于现代构词提示，不等同于历史词源。"
+    },
+    {
+      "affix": "-ly",
+      "type": "suffix",
+      "meaning": "副词：…地；形容词：…的",
+      "chinese": "副词：…地；形容词：…的",
+      "examples": [],
+      "source": "LexiFlow curated + Wiktionary cross-check",
+      "confidence": "high",
+      "notes": "由 LexiFlow 人工审校的基础构词表；用于现代构词提示，不等同于历史词源。"
+    },
+    {
+      "affix": "-ize",
+      "type": "suffix",
+      "meaning": "动词：使…",
+      "chinese": "动词：使…",
+      "examples": [],
+      "source": "LexiFlow curated + Wiktionary cross-check",
+      "confidence": "high",
+      "notes": "由 LexiFlow 人工审校的基础构词表；用于现代构词提示，不等同于历史词源。"
+    },
+    {
+      "affix": "-ise",
+      "type": "suffix",
+      "meaning": "动词：使…",
+      "chinese": "动词：使…",
+      "examples": [],
+      "source": "LexiFlow curated + Wiktionary cross-check",
+      "confidence": "high",
+      "notes": "由 LexiFlow 人工审校的基础构词表；用于现代构词提示，不等同于历史词源。"
+    },
+    {
+      "affix": "-ify",
+      "type": "suffix",
+      "meaning": "动词：使…",
+      "chinese": "动词：使…",
+      "examples": [],
+      "source": "LexiFlow curated + Wiktionary cross-check",
+      "confidence": "high",
+      "notes": "由 LexiFlow 人工审校的基础构词表；用于现代构词提示，不等同于历史词源。"
+    },
+    {
+      "affix": "-ate",
+      "type": "suffix",
+      "meaning": "动词：使…/做",
+      "chinese": "动词：使…/做",
+      "examples": [],
+      "source": "LexiFlow curated + Wiktionary cross-check",
+      "confidence": "high",
+      "notes": "由 LexiFlow 人工审校的基础构词表；用于现代构词提示，不等同于历史词源。"
+    },
+    {
+      "affix": "-ist",
+      "type": "suffix",
+      "meaning": "名词：人/从事者",
+      "chinese": "名词：人/从事者",
+      "examples": [],
+      "source": "LexiFlow curated + Wiktionary cross-check",
+      "confidence": "high",
+      "notes": "由 LexiFlow 人工审校的基础构词表；用于现代构词提示，不等同于历史词源。"
+    },
+    {
+      "affix": "-ism",
+      "type": "suffix",
+      "meaning": "名词：主义/学说",
+      "chinese": "名词：主义/学说",
+      "examples": [],
+      "source": "LexiFlow curated + Wiktionary cross-check",
+      "confidence": "high",
+      "notes": "由 LexiFlow 人工审校的基础构词表；用于现代构词提示，不等同于历史词源。"
+    },
+    {
+      "affix": "-er",
+      "type": "suffix",
+      "meaning": "名词：人/物",
+      "chinese": "名词：人/物",
+      "examples": [],
+      "source": "LexiFlow curated + Wiktionary cross-check",
+      "confidence": "high",
+      "notes": "由 LexiFlow 人工审校的基础构词表；用于现代构词提示，不等同于历史词源。"
+    },
+    {
+      "affix": "-or",
+      "type": "suffix",
+      "meaning": "名词：人/物",
+      "chinese": "名词：人/物",
+      "examples": [],
+      "source": "LexiFlow curated + Wiktionary cross-check",
+      "confidence": "high",
+      "notes": "由 LexiFlow 人工审校的基础构词表；用于现代构词提示，不等同于历史词源。"
+    },
+    {
+      "affix": "-ing",
+      "type": "suffix",
+      "meaning": "动名词/现在分词",
+      "chinese": "动名词/现在分词",
+      "examples": [],
+      "source": "LexiFlow curated + Wiktionary cross-check",
+      "confidence": "high",
+      "notes": "由 LexiFlow 人工审校的基础构词表；用于现代构词提示，不等同于历史词源。"
+    },
+    {
+      "affix": "-ed",
+      "type": "suffix",
+      "meaning": "过去式/过去分词",
+      "chinese": "过去式/过去分词",
+      "examples": [],
+      "source": "LexiFlow curated + Wiktionary cross-check",
+      "confidence": "high",
+      "notes": "由 LexiFlow 人工审校的基础构词表；用于现代构词提示，不等同于历史词源。"
+    },
+    {
+      "affix": "-ward",
+      "type": "suffix",
+      "meaning": "副词：向…方向",
+      "chinese": "副词：向…方向",
+      "examples": [],
+      "source": "LexiFlow curated + Wiktionary cross-check",
+      "confidence": "high",
+      "notes": "由 LexiFlow 人工审校的基础构词表；用于现代构词提示，不等同于历史词源。"
+    },
+    {
+      "affix": "-es",
+      "type": "suffix",
+      "meaning": "复数/第三人称单数",
+      "chinese": "复数/第三人称单数",
+      "examples": [],
+      "source": "LexiFlow curated + Wiktionary cross-check",
+      "confidence": "high",
+      "notes": "由 LexiFlow 人工审校的基础构词表；用于现代构词提示，不等同于历史词源。"
+    },
+    {
+      "affix": "-s",
+      "type": "suffix",
+      "meaning": "复数/第三人称单数",
+      "chinese": "复数/第三人称单数",
+      "examples": [],
+      "source": "LexiFlow curated + Wiktionary cross-check",
+      "confidence": "high",
+      "notes": "由 LexiFlow 人工审校的基础构词表；用于现代构词提示，不等同于历史词源。"
+    },
+    {
+      "affix": "spect",
+      "type": "root",
+      "meaning": "看",
+      "chinese": "看",
+      "examples": [],
+      "source": "LexiFlow curated + Wiktionary cross-check",
+      "confidence": "medium",
+      "notes": "由 LexiFlow 人工审校的基础构词表；用于现代构词提示，不等同于历史词源。"
+    },
+    {
+      "affix": "struct",
+      "type": "root",
+      "meaning": "建造",
+      "chinese": "建造",
+      "examples": [],
+      "source": "LexiFlow curated + Wiktionary cross-check",
+      "confidence": "medium",
+      "notes": "由 LexiFlow 人工审校的基础构词表；用于现代构词提示，不等同于历史词源。"
+    },
+    {
+      "affix": "script",
+      "type": "root",
+      "meaning": "写",
+      "chinese": "写",
+      "examples": [],
+      "source": "LexiFlow curated + Wiktionary cross-check",
+      "confidence": "medium",
+      "notes": "由 LexiFlow 人工审校的基础构词表；用于现代构词提示，不等同于历史词源。"
+    },
+    {
+      "affix": "scrib",
+      "type": "root",
+      "meaning": "写",
+      "chinese": "写",
+      "examples": [],
+      "source": "LexiFlow curated + Wiktionary cross-check",
+      "confidence": "medium",
+      "notes": "由 LexiFlow 人工审校的基础构词表；用于现代构词提示，不等同于历史词源。"
+    },
+    {
+      "affix": "cred",
+      "type": "root",
+      "meaning": "相信",
+      "chinese": "相信",
+      "examples": [],
+      "source": "LexiFlow curated + Wiktionary cross-check",
+      "confidence": "medium",
+      "notes": "由 LexiFlow 人工审校的基础构词表；用于现代构词提示，不等同于历史词源。"
+    },
+    {
+      "affix": "duct",
+      "type": "root",
+      "meaning": "引导",
+      "chinese": "引导",
+      "examples": [],
+      "source": "LexiFlow curated + Wiktionary cross-check",
+      "confidence": "medium",
+      "notes": "由 LexiFlow 人工审校的基础构词表；用于现代构词提示，不等同于历史词源。"
+    },
+    {
+      "affix": "duc",
+      "type": "root",
+      "meaning": "引导",
+      "chinese": "引导",
+      "examples": [],
+      "source": "LexiFlow curated + Wiktionary cross-check",
+      "confidence": "medium",
+      "notes": "由 LexiFlow 人工审校的基础构词表；用于现代构词提示，不等同于历史词源。"
+    },
+    {
+      "affix": "miss",
+      "type": "root",
+      "meaning": "送/派",
+      "chinese": "送/派",
+      "examples": [],
+      "source": "LexiFlow curated + Wiktionary cross-check",
+      "confidence": "medium",
+      "notes": "由 LexiFlow 人工审校的基础构词表；用于现代构词提示，不等同于历史词源。"
+    },
+    {
+      "affix": "mit",
+      "type": "root",
+      "meaning": "送/派",
+      "chinese": "送/派",
+      "examples": [],
+      "source": "LexiFlow curated + Wiktionary cross-check",
+      "confidence": "medium",
+      "notes": "由 LexiFlow 人工审校的基础构词表；用于现代构词提示，不等同于历史词源。"
+    },
+    {
+      "affix": "tract",
+      "type": "root",
+      "meaning": "拉/拖",
+      "chinese": "拉/拖",
+      "examples": [],
+      "source": "LexiFlow curated + Wiktionary cross-check",
+      "confidence": "medium",
+      "notes": "由 LexiFlow 人工审校的基础构词表；用于现代构词提示，不等同于历史词源。"
+    },
+    {
+      "affix": "ject",
+      "type": "root",
+      "meaning": "投/扔",
+      "chinese": "投/扔",
+      "examples": [],
+      "source": "LexiFlow curated + Wiktionary cross-check",
+      "confidence": "medium",
+      "notes": "由 LexiFlow 人工审校的基础构词表；用于现代构词提示，不等同于历史词源。"
+    },
+    {
+      "affix": "vis",
+      "type": "root",
+      "meaning": "看",
+      "chinese": "看",
+      "examples": [],
+      "source": "LexiFlow curated + Wiktionary cross-check",
+      "confidence": "medium",
+      "notes": "由 LexiFlow 人工审校的基础构词表；用于现代构词提示，不等同于历史词源。"
+    },
+    {
+      "affix": "vid",
+      "type": "root",
+      "meaning": "看",
+      "chinese": "看",
+      "examples": [],
+      "source": "LexiFlow curated + Wiktionary cross-check",
+      "confidence": "medium",
+      "notes": "由 LexiFlow 人工审校的基础构词表；用于现代构词提示，不等同于历史词源。"
+    },
+    {
+      "affix": "aud",
+      "type": "root",
+      "meaning": "听",
+      "chinese": "听",
+      "examples": [],
+      "source": "LexiFlow curated + Wiktionary cross-check",
+      "confidence": "medium",
+      "notes": "由 LexiFlow 人工审校的基础构词表；用于现代构词提示，不等同于历史词源。"
+    },
+    {
+      "affix": "graph",
+      "type": "root",
+      "meaning": "写/画",
+      "chinese": "写/画",
+      "examples": [],
+      "source": "LexiFlow curated + Wiktionary cross-check",
+      "confidence": "medium",
+      "notes": "由 LexiFlow 人工审校的基础构词表；用于现代构词提示，不等同于历史词源。"
+    },
+    {
+      "affix": "phon",
+      "type": "root",
+      "meaning": "声音",
+      "chinese": "声音",
+      "examples": [],
+      "source": "LexiFlow curated + Wiktionary cross-check",
+      "confidence": "medium",
+      "notes": "由 LexiFlow 人工审校的基础构词表；用于现代构词提示，不等同于历史词源。"
+    },
+    {
+      "affix": "log",
+      "type": "root",
+      "meaning": "言语/学科",
+      "chinese": "言语/学科",
+      "examples": [],
+      "source": "LexiFlow curated + Wiktionary cross-check",
+      "confidence": "medium",
+      "notes": "由 LexiFlow 人工审校的基础构词表；用于现代构词提示，不等同于历史词源。"
+    },
+    {
+      "affix": "bio",
+      "type": "root",
+      "meaning": "生命",
+      "chinese": "生命",
+      "examples": [],
+      "source": "LexiFlow curated + Wiktionary cross-check",
+      "confidence": "medium",
+      "notes": "由 LexiFlow 人工审校的基础构词表；用于现代构词提示，不等同于历史词源。"
+    },
+    {
+      "affix": "geo",
+      "type": "root",
+      "meaning": "地球",
+      "chinese": "地球",
+      "examples": [],
+      "source": "LexiFlow curated + Wiktionary cross-check",
+      "confidence": "medium",
+      "notes": "由 LexiFlow 人工审校的基础构词表；用于现代构词提示，不等同于历史词源。"
+    },
+    {
+      "affix": "hydro",
+      "type": "root",
+      "meaning": "水",
+      "chinese": "水",
+      "examples": [],
+      "source": "LexiFlow curated + Wiktionary cross-check",
+      "confidence": "medium",
+      "notes": "由 LexiFlow 人工审校的基础构词表；用于现代构词提示，不等同于历史词源。"
+    },
+    {
+      "affix": "therm",
+      "type": "root",
+      "meaning": "热",
+      "chinese": "热",
+      "examples": [],
+      "source": "LexiFlow curated + Wiktionary cross-check",
+      "confidence": "medium",
+      "notes": "由 LexiFlow 人工审校的基础构词表；用于现代构词提示，不等同于历史词源。"
+    },
+    {
+      "affix": "chron",
+      "type": "root",
+      "meaning": "时间",
+      "chinese": "时间",
+      "examples": [],
+      "source": "LexiFlow curated + Wiktionary cross-check",
+      "confidence": "medium",
+      "notes": "由 LexiFlow 人工审校的基础构词表；用于现代构词提示，不等同于历史词源。"
+    },
+    {
+      "affix": "cycl",
+      "type": "root",
+      "meaning": "圆/环",
+      "chinese": "圆/环",
+      "examples": [],
+      "source": "LexiFlow curated + Wiktionary cross-check",
+      "confidence": "medium",
+      "notes": "由 LexiFlow 人工审校的基础构词表；用于现代构词提示，不等同于历史词源。"
+    },
+    {
+      "affix": "fect",
+      "type": "root",
+      "meaning": "做",
+      "chinese": "做",
+      "examples": [],
+      "source": "LexiFlow curated + Wiktionary cross-check",
+      "confidence": "medium",
+      "notes": "由 LexiFlow 人工审校的基础构词表；用于现代构词提示，不等同于历史词源。"
+    },
+    {
+      "affix": "fact",
+      "type": "root",
+      "meaning": "做",
+      "chinese": "做",
+      "examples": [],
+      "source": "LexiFlow curated + Wiktionary cross-check",
+      "confidence": "medium",
+      "notes": "由 LexiFlow 人工审校的基础构词表；用于现代构词提示，不等同于历史词源。"
+    },
+    {
+      "affix": "form",
+      "type": "root",
+      "meaning": "形状",
+      "chinese": "形状",
+      "examples": [],
+      "source": "LexiFlow curated + Wiktionary cross-check",
+      "confidence": "medium",
+      "notes": "由 LexiFlow 人工审校的基础构词表；用于现代构词提示，不等同于历史词源。"
+    },
+    {
+      "affix": "gener",
+      "type": "root",
+      "meaning": "产生",
+      "chinese": "产生",
+      "examples": [],
+      "source": "LexiFlow curated + Wiktionary cross-check",
+      "confidence": "medium",
+      "notes": "由 LexiFlow 人工审校的基础构词表；用于现代构词提示，不等同于历史词源。"
+    },
+    {
+      "affix": "gress",
+      "type": "root",
+      "meaning": "行走",
+      "chinese": "行走",
+      "examples": [],
+      "source": "LexiFlow curated + Wiktionary cross-check",
+      "confidence": "medium",
+      "notes": "由 LexiFlow 人工审校的基础构词表；用于现代构词提示，不等同于历史词源。"
+    },
+    {
+      "affix": "grad",
+      "type": "root",
+      "meaning": "步/级",
+      "chinese": "步/级",
+      "examples": [],
+      "source": "LexiFlow curated + Wiktionary cross-check",
+      "confidence": "medium",
+      "notes": "由 LexiFlow 人工审校的基础构词表；用于现代构词提示，不等同于历史词源。"
+    },
+    {
+      "affix": "lect",
+      "type": "root",
+      "meaning": "选择/读",
+      "chinese": "选择/读",
+      "examples": [],
+      "source": "LexiFlow curated + Wiktionary cross-check",
+      "confidence": "medium",
+      "notes": "由 LexiFlow 人工审校的基础构词表；用于现代构词提示，不等同于历史词源。"
+    },
+    {
+      "affix": "leg",
+      "type": "root",
+      "meaning": "读/选择",
+      "chinese": "读/选择",
+      "examples": [],
+      "source": "LexiFlow curated + Wiktionary cross-check",
+      "confidence": "medium",
+      "notes": "由 LexiFlow 人工审校的基础构词表；用于现代构词提示，不等同于历史词源。"
+    },
+    {
+      "affix": "mot",
+      "type": "root",
+      "meaning": "移动",
+      "chinese": "移动",
+      "examples": [],
+      "source": "LexiFlow curated + Wiktionary cross-check",
+      "confidence": "medium",
+      "notes": "由 LexiFlow 人工审校的基础构词表；用于现代构词提示，不等同于历史词源。"
+    },
+    {
+      "affix": "mov",
+      "type": "root",
+      "meaning": "移动",
+      "chinese": "移动",
+      "examples": [],
+      "source": "LexiFlow curated + Wiktionary cross-check",
+      "confidence": "medium",
+      "notes": "由 LexiFlow 人工审校的基础构词表；用于现代构词提示，不等同于历史词源。"
+    },
+    {
+      "affix": "nat",
+      "type": "root",
+      "meaning": "出生",
+      "chinese": "出生",
+      "examples": [],
+      "source": "LexiFlow curated + Wiktionary cross-check",
+      "confidence": "medium",
+      "notes": "由 LexiFlow 人工审校的基础构词表；用于现代构词提示，不等同于历史词源。"
+    },
+    {
+      "affix": "nov",
+      "type": "root",
+      "meaning": "新",
+      "chinese": "新",
+      "examples": [],
+      "source": "LexiFlow curated + Wiktionary cross-check",
+      "confidence": "medium",
+      "notes": "由 LexiFlow 人工审校的基础构词表；用于现代构词提示，不等同于历史词源。"
+    },
+    {
+      "affix": "path",
+      "type": "root",
+      "meaning": "感觉/疾病",
+      "chinese": "感觉/疾病",
+      "examples": [],
+      "source": "LexiFlow curated + Wiktionary cross-check",
+      "confidence": "medium",
+      "notes": "由 LexiFlow 人工审校的基础构词表；用于现代构词提示，不等同于历史词源。"
+    },
+    {
+      "affix": "ped",
+      "type": "root",
+      "meaning": "脚",
+      "chinese": "脚",
+      "examples": [],
+      "source": "LexiFlow curated + Wiktionary cross-check",
+      "confidence": "medium",
+      "notes": "由 LexiFlow 人工审校的基础构词表；用于现代构词提示，不等同于历史词源。"
+    },
+    {
+      "affix": "puls",
+      "type": "root",
+      "meaning": "推/驱动",
+      "chinese": "推/驱动",
+      "examples": [],
+      "source": "LexiFlow curated + Wiktionary cross-check",
+      "confidence": "medium",
+      "notes": "由 LexiFlow 人工审校的基础构词表；用于现代构词提示，不等同于历史词源。"
+    },
+    {
+      "affix": "pel",
+      "type": "root",
+      "meaning": "推/驱动",
+      "chinese": "推/驱动",
+      "examples": [],
+      "source": "LexiFlow curated + Wiktionary cross-check",
+      "confidence": "medium",
+      "notes": "由 LexiFlow 人工审校的基础构词表；用于现代构词提示，不等同于历史词源。"
+    },
+    {
+      "affix": "pend",
+      "type": "root",
+      "meaning": "悬挂/称量",
+      "chinese": "悬挂/称量",
+      "examples": [],
+      "source": "LexiFlow curated + Wiktionary cross-check",
+      "confidence": "medium",
+      "notes": "由 LexiFlow 人工审校的基础构词表；用于现代构词提示，不等同于历史词源。"
+    },
+    {
+      "affix": "rupt",
+      "type": "root",
+      "meaning": "断裂",
+      "chinese": "断裂",
+      "examples": [],
+      "source": "LexiFlow curated + Wiktionary cross-check",
+      "confidence": "medium",
+      "notes": "由 LexiFlow 人工审校的基础构词表；用于现代构词提示，不等同于历史词源。"
+    },
+    {
+      "affix": "sect",
+      "type": "root",
+      "meaning": "切/割",
+      "chinese": "切/割",
+      "examples": [],
+      "source": "LexiFlow curated + Wiktionary cross-check",
+      "confidence": "medium",
+      "notes": "由 LexiFlow 人工审校的基础构词表；用于现代构词提示，不等同于历史词源。"
+    },
+    {
+      "affix": "sens",
+      "type": "root",
+      "meaning": "感觉",
+      "chinese": "感觉",
+      "examples": [],
+      "source": "LexiFlow curated + Wiktionary cross-check",
+      "confidence": "medium",
+      "notes": "由 LexiFlow 人工审校的基础构词表；用于现代构词提示，不等同于历史词源。"
+    },
+    {
+      "affix": "sequ",
+      "type": "root",
+      "meaning": "跟随",
+      "chinese": "跟随",
+      "examples": [],
+      "source": "LexiFlow curated + Wiktionary cross-check",
+      "confidence": "medium",
+      "notes": "由 LexiFlow 人工审校的基础构词表；用于现代构词提示，不等同于历史词源。"
+    },
+    {
+      "affix": "sol",
+      "type": "root",
+      "meaning": "太阳/单独",
+      "chinese": "太阳/单独",
+      "examples": [],
+      "source": "LexiFlow curated + Wiktionary cross-check",
+      "confidence": "medium",
+      "notes": "由 LexiFlow 人工审校的基础构词表；用于现代构词提示，不等同于历史词源。"
+    },
+    {
+      "affix": "tempor",
+      "type": "root",
+      "meaning": "时间",
+      "chinese": "时间",
+      "examples": [],
+      "source": "LexiFlow curated + Wiktionary cross-check",
+      "confidence": "medium",
+      "notes": "由 LexiFlow 人工审校的基础构词表；用于现代构词提示，不等同于历史词源。"
+    },
+    {
+      "affix": "terr",
+      "type": "root",
+      "meaning": "土地",
+      "chinese": "土地",
+      "examples": [],
+      "source": "LexiFlow curated + Wiktionary cross-check",
+      "confidence": "medium",
+      "notes": "由 LexiFlow 人工审校的基础构词表；用于现代构词提示，不等同于历史词源。"
+    },
+    {
+      "affix": "vers",
+      "type": "root",
+      "meaning": "转",
+      "chinese": "转",
+      "examples": [],
+      "source": "LexiFlow curated + Wiktionary cross-check",
+      "confidence": "medium",
+      "notes": "由 LexiFlow 人工审校的基础构词表；用于现代构词提示，不等同于历史词源。"
+    },
+    {
+      "affix": "vert",
+      "type": "root",
+      "meaning": "转",
+      "chinese": "转",
+      "examples": [],
+      "source": "LexiFlow curated + Wiktionary cross-check",
+      "confidence": "medium",
+      "notes": "由 LexiFlow 人工审校的基础构词表；用于现代构词提示，不等同于历史词源。"
+    },
+    {
+      "affix": "voc",
+      "type": "root",
+      "meaning": "声音/叫喊",
+      "chinese": "声音/叫喊",
+      "examples": [],
+      "source": "LexiFlow curated + Wiktionary cross-check",
+      "confidence": "medium",
+      "notes": "由 LexiFlow 人工审校的基础构词表；用于现代构词提示，不等同于历史词源。"
+    },
+    {
+      "affix": "viv",
+      "type": "root",
+      "meaning": "生命",
+      "chinese": "生命",
+      "examples": [],
+      "source": "LexiFlow curated + Wiktionary cross-check",
+      "confidence": "medium",
+      "notes": "由 LexiFlow 人工审校的基础构词表；用于现代构词提示，不等同于历史词源。"
+    },
+    {
+      "affix": "vit",
+      "type": "root",
+      "meaning": "生命",
+      "chinese": "生命",
+      "examples": [],
+      "source": "LexiFlow curated + Wiktionary cross-check",
+      "confidence": "medium",
+      "notes": "由 LexiFlow 人工审校的基础构词表；用于现代构词提示，不等同于历史词源。"
+    },
+    {
+      "affix": "ann",
+      "type": "root",
+      "meaning": "年",
+      "chinese": "年",
+      "examples": [],
+      "source": "LexiFlow curated + Wiktionary cross-check",
+      "confidence": "medium",
+      "notes": "由 LexiFlow 人工审校的基础构词表；用于现代构词提示，不等同于历史词源。"
+    },
+    {
+      "affix": "aqua",
+      "type": "root",
+      "meaning": "水",
+      "chinese": "水",
+      "examples": [],
+      "source": "LexiFlow curated + Wiktionary cross-check",
+      "confidence": "medium",
+      "notes": "由 LexiFlow 人工审校的基础构词表；用于现代构词提示，不等同于历史词源。"
+    },
+    {
+      "affix": "bibl",
+      "type": "root",
+      "meaning": "书",
+      "chinese": "书",
+      "examples": [],
+      "source": "LexiFlow curated + Wiktionary cross-check",
+      "confidence": "medium",
+      "notes": "由 LexiFlow 人工审校的基础构词表；用于现代构词提示，不等同于历史词源。"
+    },
+    {
+      "affix": "cent",
+      "type": "root",
+      "meaning": "百",
+      "chinese": "百",
+      "examples": [],
+      "source": "LexiFlow curated + Wiktionary cross-check",
+      "confidence": "medium",
+      "notes": "由 LexiFlow 人工审校的基础构词表；用于现代构词提示，不等同于历史词源。"
+    },
+    {
+      "affix": "circ",
+      "type": "root",
+      "meaning": "圆",
+      "chinese": "圆",
+      "examples": [],
+      "source": "LexiFlow curated + Wiktionary cross-check",
+      "confidence": "medium",
+      "notes": "由 LexiFlow 人工审校的基础构词表；用于现代构词提示，不等同于历史词源。"
+    },
+    {
+      "affix": "corp",
+      "type": "root",
+      "meaning": "身体",
+      "chinese": "身体",
+      "examples": [],
+      "source": "LexiFlow curated + Wiktionary cross-check",
+      "confidence": "medium",
+      "notes": "由 LexiFlow 人工审校的基础构词表；用于现代构词提示，不等同于历史词源。"
+    },
+    {
+      "affix": "dent",
+      "type": "root",
+      "meaning": "牙齿",
+      "chinese": "牙齿",
+      "examples": [],
+      "source": "LexiFlow curated + Wiktionary cross-check",
+      "confidence": "medium",
+      "notes": "由 LexiFlow 人工审校的基础构词表；用于现代构词提示，不等同于历史词源。"
+    },
+    {
+      "affix": "equ",
+      "type": "root",
+      "meaning": "相等",
+      "chinese": "相等",
+      "examples": [],
+      "source": "LexiFlow curated + Wiktionary cross-check",
+      "confidence": "medium",
+      "notes": "由 LexiFlow 人工审校的基础构词表；用于现代构词提示，不等同于历史词源。"
+    },
+    {
+      "affix": "fin",
+      "type": "root",
+      "meaning": "结束/界限",
+      "chinese": "结束/界限",
+      "examples": [],
+      "source": "LexiFlow curated + Wiktionary cross-check",
+      "confidence": "medium",
+      "notes": "由 LexiFlow 人工审校的基础构词表；用于现代构词提示，不等同于历史词源。"
+    },
+    {
+      "affix": "flu",
+      "type": "root",
+      "meaning": "流动",
+      "chinese": "流动",
+      "examples": [],
+      "source": "LexiFlow curated + Wiktionary cross-check",
+      "confidence": "medium",
+      "notes": "由 LexiFlow 人工审校的基础构词表；用于现代构词提示，不等同于历史词源。"
+    },
+    {
+      "affix": "fract",
+      "type": "root",
+      "meaning": "打破",
+      "chinese": "打破",
+      "examples": [],
+      "source": "LexiFlow curated + Wiktionary cross-check",
+      "confidence": "medium",
+      "notes": "由 LexiFlow 人工审校的基础构词表；用于现代构词提示，不等同于历史词源。"
+    },
+    {
+      "affix": "grat",
+      "type": "root",
+      "meaning": "感谢/令人愉快",
+      "chinese": "感谢/令人愉快",
+      "examples": [],
+      "source": "LexiFlow curated + Wiktionary cross-check",
+      "confidence": "medium",
+      "notes": "由 LexiFlow 人工审校的基础构词表；用于现代构词提示，不等同于历史词源。"
+    },
+    {
+      "affix": "lingu",
+      "type": "root",
+      "meaning": "语言",
+      "chinese": "语言",
+      "examples": [],
+      "source": "LexiFlow curated + Wiktionary cross-check",
+      "confidence": "medium",
+      "notes": "由 LexiFlow 人工审校的基础构词表；用于现代构词提示，不等同于历史词源。"
+    },
+    {
+      "affix": "loc",
+      "type": "root",
+      "meaning": "地方",
+      "chinese": "地方",
+      "examples": [],
+      "source": "LexiFlow curated + Wiktionary cross-check",
+      "confidence": "medium",
+      "notes": "由 LexiFlow 人工审校的基础构词表；用于现代构词提示，不等同于历史词源。"
+    },
+    {
+      "affix": "magn",
+      "type": "root",
+      "meaning": "大",
+      "chinese": "大",
+      "examples": [],
+      "source": "LexiFlow curated + Wiktionary cross-check",
+      "confidence": "medium",
+      "notes": "由 LexiFlow 人工审校的基础构词表；用于现代构词提示，不等同于历史词源。"
+    },
+    {
+      "affix": "mal",
+      "type": "root",
+      "meaning": "坏",
+      "chinese": "坏",
+      "examples": [],
+      "source": "LexiFlow curated + Wiktionary cross-check",
+      "confidence": "medium",
+      "notes": "由 LexiFlow 人工审校的基础构词表；用于现代构词提示，不等同于历史词源。"
+    },
+    {
+      "affix": "mar",
+      "type": "root",
+      "meaning": "海",
+      "chinese": "海",
+      "examples": [],
+      "source": "LexiFlow curated + Wiktionary cross-check",
+      "confidence": "medium",
+      "notes": "由 LexiFlow 人工审校的基础构词表；用于现代构词提示，不等同于历史词源。"
+    },
+    {
+      "affix": "medi",
+      "type": "root",
+      "meaning": "中间",
+      "chinese": "中间",
+      "examples": [],
+      "source": "LexiFlow curated + Wiktionary cross-check",
+      "confidence": "medium",
+      "notes": "由 LexiFlow 人工审校的基础构词表；用于现代构词提示，不等同于历史词源。"
+    },
+    {
+      "affix": "memor",
+      "type": "root",
+      "meaning": "记忆",
+      "chinese": "记忆",
+      "examples": [],
+      "source": "LexiFlow curated + Wiktionary cross-check",
+      "confidence": "medium",
+      "notes": "由 LexiFlow 人工审校的基础构词表；用于现代构词提示，不等同于历史词源。"
+    },
+    {
+      "affix": "meter",
+      "type": "root",
+      "meaning": "测量",
+      "chinese": "测量",
+      "examples": [],
+      "source": "LexiFlow curated + Wiktionary cross-check",
+      "confidence": "medium",
+      "notes": "由 LexiFlow 人工审校的基础构词表；用于现代构词提示，不等同于历史词源。"
+    },
+    {
+      "affix": "migr",
+      "type": "root",
+      "meaning": "迁移",
+      "chinese": "迁移",
+      "examples": [],
+      "source": "LexiFlow curated + Wiktionary cross-check",
+      "confidence": "medium",
+      "notes": "由 LexiFlow 人工审校的基础构词表；用于现代构词提示，不等同于历史词源。"
+    },
+    {
+      "affix": "norm",
+      "type": "root",
+      "meaning": "标准",
+      "chinese": "标准",
+      "examples": [],
+      "source": "LexiFlow curated + Wiktionary cross-check",
+      "confidence": "medium",
+      "notes": "由 LexiFlow 人工审校的基础构词表；用于现代构词提示，不等同于历史词源。"
+    },
+    {
+      "affix": "oper",
+      "type": "root",
+      "meaning": "工作",
+      "chinese": "工作",
+      "examples": [],
+      "source": "LexiFlow curated + Wiktionary cross-check",
+      "confidence": "medium",
+      "notes": "由 LexiFlow 人工审校的基础构词表；用于现代构词提示，不等同于历史词源。"
+    },
+    {
+      "affix": "ordin",
+      "type": "root",
+      "meaning": "顺序",
+      "chinese": "顺序",
+      "examples": [],
+      "source": "LexiFlow curated + Wiktionary cross-check",
+      "confidence": "medium",
+      "notes": "由 LexiFlow 人工审校的基础构词表；用于现代构词提示，不等同于历史词源。"
+    },
+    {
+      "affix": "part",
+      "type": "root",
+      "meaning": "部分",
+      "chinese": "部分",
+      "examples": [],
+      "source": "LexiFlow curated + Wiktionary cross-check",
+      "confidence": "medium",
+      "notes": "由 LexiFlow 人工审校的基础构词表；用于现代构词提示，不等同于历史词源。"
+    },
+    {
+      "affix": "pass",
+      "type": "root",
+      "meaning": "通过",
+      "chinese": "通过",
+      "examples": [],
+      "source": "LexiFlow curated + Wiktionary cross-check",
+      "confidence": "medium",
+      "notes": "由 LexiFlow 人工审校的基础构词表；用于现代构词提示，不等同于历史词源。"
+    },
+    {
+      "affix": "phil",
+      "type": "root",
+      "meaning": "爱",
+      "chinese": "爱",
+      "examples": [],
+      "source": "LexiFlow curated + Wiktionary cross-check",
+      "confidence": "medium",
+      "notes": "由 LexiFlow 人工审校的基础构词表；用于现代构词提示，不等同于历史词源。"
+    },
+    {
+      "affix": "photo",
+      "type": "root",
+      "meaning": "光",
+      "chinese": "光",
+      "examples": [],
+      "source": "LexiFlow curated + Wiktionary cross-check",
+      "confidence": "medium",
+      "notes": "由 LexiFlow 人工审校的基础构词表；用于现代构词提示，不等同于历史词源。"
+    },
+    {
+      "affix": "prim",
+      "type": "root",
+      "meaning": "第一",
+      "chinese": "第一",
+      "examples": [],
+      "source": "LexiFlow curated + Wiktionary cross-check",
+      "confidence": "medium",
+      "notes": "由 LexiFlow 人工审校的基础构词表；用于现代构词提示，不等同于历史词源。"
+    },
+    {
+      "affix": "psych",
+      "type": "root",
+      "meaning": "心理",
+      "chinese": "心理",
+      "examples": [],
+      "source": "LexiFlow curated + Wiktionary cross-check",
+      "confidence": "medium",
+      "notes": "由 LexiFlow 人工审校的基础构词表；用于现代构词提示，不等同于历史词源。"
+    },
+    {
+      "affix": "reg",
+      "type": "root",
+      "meaning": "规则/统治",
+      "chinese": "规则/统治",
+      "examples": [],
+      "source": "LexiFlow curated + Wiktionary cross-check",
+      "confidence": "medium",
+      "notes": "由 LexiFlow 人工审校的基础构词表；用于现代构词提示，不等同于历史词源。"
+    },
+    {
+      "affix": "simil",
+      "type": "root",
+      "meaning": "相似",
+      "chinese": "相似",
+      "examples": [],
+      "source": "LexiFlow curated + Wiktionary cross-check",
+      "confidence": "medium",
+      "notes": "由 LexiFlow 人工审校的基础构词表；用于现代构词提示，不等同于历史词源。"
+    },
+    {
+      "affix": "soci",
+      "type": "root",
+      "meaning": "社会",
+      "chinese": "社会",
+      "examples": [],
+      "source": "LexiFlow curated + Wiktionary cross-check",
+      "confidence": "medium",
+      "notes": "由 LexiFlow 人工审校的基础构词表；用于现代构词提示，不等同于历史词源。"
+    },
+    {
+      "affix": "spir",
+      "type": "root",
+      "meaning": "呼吸/精神",
+      "chinese": "呼吸/精神",
+      "examples": [],
+      "source": "LexiFlow curated + Wiktionary cross-check",
+      "confidence": "medium",
+      "notes": "由 LexiFlow 人工审校的基础构词表；用于现代构词提示，不等同于历史词源。"
+    },
+    {
+      "affix": "stat",
+      "type": "root",
+      "meaning": "站立/状态",
+      "chinese": "站立/状态",
+      "examples": [],
+      "source": "LexiFlow curated + Wiktionary cross-check",
+      "confidence": "medium",
+      "notes": "由 LexiFlow 人工审校的基础构词表；用于现代构词提示，不等同于历史词源。"
+    },
+    {
+      "affix": "tang",
+      "type": "root",
+      "meaning": "触摸",
+      "chinese": "触摸",
+      "examples": [],
+      "source": "LexiFlow curated + Wiktionary cross-check",
+      "confidence": "medium",
+      "notes": "由 LexiFlow 人工审校的基础构词表；用于现代构词提示，不等同于历史词源。"
+    },
+    {
+      "affix": "techn",
+      "type": "root",
+      "meaning": "技术",
+      "chinese": "技术",
+      "examples": [],
+      "source": "LexiFlow curated + Wiktionary cross-check",
+      "confidence": "medium",
+      "notes": "由 LexiFlow 人工审校的基础构词表；用于现代构词提示，不等同于历史词源。"
+    },
+    {
+      "affix": "tend",
+      "type": "root",
+      "meaning": "伸展",
+      "chinese": "伸展",
+      "examples": [],
+      "source": "LexiFlow curated + Wiktionary cross-check",
+      "confidence": "medium",
+      "notes": "由 LexiFlow 人工审校的基础构词表；用于现代构词提示，不等同于历史词源。"
+    },
+    {
+      "affix": "termin",
+      "type": "root",
+      "meaning": "边界/结束",
+      "chinese": "边界/结束",
+      "examples": [],
+      "source": "LexiFlow curated + Wiktionary cross-check",
+      "confidence": "medium",
+      "notes": "由 LexiFlow 人工审校的基础构词表；用于现代构词提示，不等同于历史词源。"
+    },
+    {
+      "affix": "urb",
+      "type": "root",
+      "meaning": "城市",
+      "chinese": "城市",
+      "examples": [],
+      "source": "LexiFlow curated + Wiktionary cross-check",
+      "confidence": "medium",
+      "notes": "由 LexiFlow 人工审校的基础构词表；用于现代构词提示，不等同于历史词源。"
+    },
+    {
+      "affix": "vac",
+      "type": "root",
+      "meaning": "空",
+      "chinese": "空",
+      "examples": [],
+      "source": "LexiFlow curated + Wiktionary cross-check",
+      "confidence": "medium",
+      "notes": "由 LexiFlow 人工审校的基础构词表；用于现代构词提示，不等同于历史词源。"
+    },
+    {
+      "affix": "val",
+      "type": "root",
+      "meaning": "价值",
+      "chinese": "价值",
+      "examples": [],
+      "source": "LexiFlow curated + Wiktionary cross-check",
+      "confidence": "medium",
+      "notes": "由 LexiFlow 人工审校的基础构词表；用于现代构词提示，不等同于历史词源。"
+    },
+    {
+      "affix": "ven",
+      "type": "root",
+      "meaning": "来",
+      "chinese": "来",
+      "examples": [],
+      "source": "LexiFlow curated + Wiktionary cross-check",
+      "confidence": "medium",
+      "notes": "由 LexiFlow 人工审校的基础构词表；用于现代构词提示，不等同于历史词源。"
+    },
+    {
+      "affix": "ver",
+      "type": "root",
+      "meaning": "真实",
+      "chinese": "真实",
+      "examples": [],
+      "source": "LexiFlow curated + Wiktionary cross-check",
+      "confidence": "medium",
+      "notes": "由 LexiFlow 人工审校的基础构词表；用于现代构词提示，不等同于历史词源。"
+    },
+    {
+      "affix": "via",
+      "type": "root",
+      "meaning": "道路",
+      "chinese": "道路",
+      "examples": [],
+      "source": "LexiFlow curated + Wiktionary cross-check",
+      "confidence": "medium",
+      "notes": "由 LexiFlow 人工审校的基础构词表；用于现代构词提示，不等同于历史词源。"
+    },
+    {
+      "affix": "dict",
+      "type": "root",
+      "meaning": "说",
+      "chinese": "说",
+      "examples": [],
+      "source": "LexiFlow curated + Wiktionary cross-check",
+      "confidence": "medium",
+      "notes": "由 LexiFlow 人工审校的基础构词表；用于现代构词提示，不等同于历史词源。"
+    },
+    {
+      "affix": "port",
+      "type": "root",
+      "meaning": "拿/运送",
+      "chinese": "拿/运送",
+      "examples": [],
+      "source": "LexiFlow curated + Wiktionary cross-check",
+      "confidence": "medium",
+      "notes": "由 LexiFlow 人工审校的基础构词表；用于现代构词提示，不等同于历史词源。"
+    },
+    {
+      "affix": "pos",
+      "type": "root",
+      "meaning": "放置",
+      "chinese": "放置",
+      "examples": [],
+      "source": "LexiFlow curated + Wiktionary cross-check",
+      "confidence": "medium",
+      "notes": "由 LexiFlow 人工审校的基础构词表；用于现代构词提示，不等同于历史词源。"
+    }
+  ]
+}

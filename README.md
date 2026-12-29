@@ -1,0 +1,164 @@
+# LexiFlow
+
+**Understand words. Master language.**  
+一款以翻译为入口、词汇积累为核心、长期语言能力提升为目标的 **原生 macOS 语言学习工作台**。
+
+<p>
+  <a href="https://KaelZhang321.github.io/LexiFlow/"><img alt="Website" src="https://img.shields.io/badge/Website-KaelZhang321.github.io%2FLexiFlow-6875E5"></a>
+  <a href="https://github.com/KaelZhang321/LexiFlow/releases/latest"><img alt="Release" src="https://img.shields.io/github/v/release/KaelZhang321/LexiFlow"></a>
+  <img alt="Platform" src="https://img.shields.io/badge/platform-macOS%2015%2B-161826">
+  <img alt="Swift" src="https://img.shields.io/badge/Swift-SwiftUI%20%2B%20AppKit-F05138">
+  <img alt="License" src="https://img.shields.io/badge/code%20license-MIT-1F9D7A">
+</p>
+
+🌐 **产品官网**: <https://KaelZhang321.github.io/LexiFlow/>  
+⬇️ **下载最新版**: <https://github.com/KaelZhang321/LexiFlow/releases/latest>  
+📚 **词库数据规范**: [docs/LexiFlow-Open-Dictionary-Data-Specification.md](docs/LexiFlow-Open-Dictionary-Data-Specification.md)
+
+---
+
+## 产品定位
+
+LexiFlow 不只是“翻译 + 背单词”。它把真实阅读中遇到的内容连成闭环：
+
+**翻译 → 理解 → 收藏 → 复习 → 掌握**
+
+- 不离开当前应用就能查词：全局快捷键 `⌥D` 划词，浮窗显示专业词典详解。
+- 查询单词不只是给中文释义：英美发音、词根词缀、常见搭配、同义词/反义词、词形变化、双语例句、语法与用法、离线单词微课一起呈现。
+- 收藏时自动带入原句语境与来源；之后由 FSRS 间隔重复安排复习，让“查过的词”真正进入长期记忆。
+- 原生 Swift + SwiftUI + AppKit，不使用 Electron / WebView；核心流程完全离线、无账号、无遥测。
+
+## 核心功能
+
+### 翻译与词典
+- **划词翻译 `⌥D`**：AX 辅助功能读取选区（带所在句子上下文），支持时模拟一次 `⌘C` 并完整恢复剪贴板；安全输入框与密码管理器（1Password / Bitwarden / KeePassXC 等）直接阻止。
+- **剪贴板翻译 `⌥V`**：只读当前剪贴板，不写入、不监听。
+- **截图 OCR 翻译 `⌥⇧D`**：ScreenCaptureKit 截屏 + 框选 + Vision 识别（需屏幕录制权限）。
+- **文档翻译**：导入 PDF / TXT / Markdown / DOCX，自动清洗断行并进入翻译流程。
+- **设备端翻译**：基于 macOS 15+ Translation 框架与系统语言包；不自动回退云端。
+- **翻译历史**：本地保存最近翻译，可回填/清空；支持收藏句子。
+- **单词详解**：音标与美式/英式朗读（系统 TTS）、多词性释义、**词根词缀**、**固定搭配**（点击继续查词）、**同义词/反义词**（点击继续查词）、**词形变化**、**中英例句**（含朗读）、**语法与用法**、考试标签与词频。
+- **单词微课视频**：离线生成的五幕分镜微课，自动播放 + 语音朗读 + 进度控制；可跳转外部讲解视频搜索。
+
+### 学习系统
+- **生词本**：搜索、筛选（学习/今日新增/待复习/已掌握/已归档）、标签、备注、语境快照（1 词 N 句不覆盖）、归档/删除、手动添加、CSV 导入导出、本地备份。
+- **FSRS 间隔重复**：记忆稳定度/难度排程，默认保留率 0.90；每日新词 10 / 复习 30 可调；逻辑日 04:00 切换；查询频次加权提前复习。
+- **五种模式**：闪卡、语境填空、拼写训练、听力辨词、口语跟读提示；菜单栏迷你复习（`⌥L`）与主窗口学习中心共享队列。
+- **学习统计**：累计复习、连续天数、保留率估计、14 天复习柱状图、词汇量区间估算。
+- **今日概览**：待复习、新词、生词总数、连续学习、最近收藏与快捷入口。
+
+### 界面与体验
+- 顶部极简导航：左上角用户菜单（今日概览 / 生词本 / 词典中心 / 学习统计 / 用户与许可证 / 引导），右上角“学习”“设置”；启动即进入翻译。
+- Editorial + Modern Intelligence 品牌视觉：紫蓝色板（`#6875E5` / `#8871E8` / `#A68AEF`），浅色默认（`#F7F7FA`）、深色适配（`#151722`），默认窗口 1280×850。
+- 菜单栏常驻助手、非激活 NSPanel 悬浮词卡、首次启动两步引导。
+- 14 天全功能试用与离线 Ed25519 许可证（买断制；到期后已有数据可读、可复习、可导出）。
+
+## 离线词典数据
+
+构建产物：`Resources/dictionary.sqlite`（只读，schema v2）+ `Resources/dictionary_manifest.json` + `Resources/THIRD_PARTY_NOTICES.md`。
+
+| 数据源 | 提供内容 | 许可 | 当前状态 |
+| --- | --- | --- | --- |
+| [ECDICT](https://github.com/skywind3000/ECDICT) | 英汉释义、音标、词频、词形、考试标签 | MIT | 已内置，44,051 词条 |
+| [Tatoeba](https://tatoeba.org/) | 中英双语例句、搭配语料 | CC BY 2.0 FR | 已内置，12,123 例句 / 13,703 搭配 |
+| [Princeton WordNet 3.1](https://wordnet.princeton.edu/) | 同义词、反义词、语义关系 | WordNet License | 已内置，67,252 关系 |
+| [CMU Pronouncing Dictionary](https://github.com/cmusphinx/cmudict) | 美式音素、IPA、音节 | BSD-2-Clause | 已内置，65,735 发音记录 |
+| macOS AVSpeechSynthesizer | 美式/英式朗读兜底（非真人录音） | 系统框架 | 系统内置 |
+| Kaikki / Wiktionary、FreeDict、CC-CEDICT、OEWN、Common Voice | 英英释义/词源、双语补充、语义网络、语音语料 | 逐源独立许可 | 数据结构与注册已就绪，规划导入 |
+
+当前数据统计：**44,051** 词条 · **128,043** 结构化释义 · **67,252** 同反义关系 · **12,123** 双语例句 · **13,703** 常见搭配 · **65,735** 发音记录 · **174** 词根词缀 · **10** 条来源许可登记。
+
+> 词库构建由独立的 Python ETL（`DictionaryBuilder/`）完成，不进入 App 运行时；许可审计与质量校验是构建门禁。详见 [数据规范](docs/LexiFlow-Open-Dictionary-Data-Specification.md) 与 [THIRD_PARTY_NOTICES.md](Resources/THIRD_PARTY_NOTICES.md)。
+
+## 快捷键
+
+| 快捷键 | 功能 |
+| --- | --- |
+| `⌥D` | 划词翻译（AX → 剪贴板回退 → 手动） |
+| `⌥⇧D` | 截图 OCR 翻译 |
+| `⌥V` | 翻译剪贴板 |
+| `⌥B` | 打开生词本 |
+| `⌥L` | 菜单栏迷你复习 |
+| `⌘⇧F` | 主窗口搜索 |
+| `⌘↩` | 翻译当前输入 |
+| `Space` / `1`-`4` / `⌘Z` | 复习翻面 / 评分 / 撤销 |
+
+## 技术栈
+
+- **语言**：Swift 5 语言模式，Swift 6 严格并发习惯
+- **UI**：SwiftUI + AppKit（NSPanel、NSStatusItem、NSWindow、NSVisualEffectView）
+- **数据**：系统 SQLite3（WAL，词典只读 / 用户库可写分离）
+- **翻译**：Apple Translation 框架（macOS 15+，设备端语言包）+ `.translationTask` 隐藏宿主队列
+- **系统能力**：Accessibility（AXUIElement）、CoreGraphics 事件、Vision OCR、ScreenCaptureKit、PDFKit、AVSpeechSynthesizer、CryptoKit
+- **构建**：SwiftPM 6 (`Package.swift`) + XcodeGen (`project.yml`)；非沙盒 + Hardened Runtime
+- **词库 ETL**：Python 3.11+，仅构建期使用
+
+## 目录结构
+
+```text
+.
+├── Sources/
+│   ├── LexiFlowCore/          # 纯逻辑与平台适配：模型、SQLite、词典、FSRS、文本清洗、抓取、翻译、OCR、文档抽取
+│   └── LexiFlowApp/           # SwiftUI/AppKit 应用：App 生命周期、浮窗、菜单栏、翻译/学习/词典/统计/设置页面
+├── Tests/LexiFlowCoreTests/   # 40 条核心单测（文本、FSRS、存储、导入导出、许可、词典、词根语法微课）
+├── DictionaryBuilder/         # 离线词库构建工具（parsers/normalizers/validators/license_audit）
+├── Tools/etl/                 # 早期 ETL 脚本与缓存（构建辅助）
+├── Resources/                 # dictionary.sqlite、manifest、第三方声明、许可、xcstrings、PrivacyInfo
+├── Config/                    # Info.plist 生成配置、entitlements
+├── Scripts/                   # build-preview-dmg.sh、audit-privacy.py
+├── docs/                      # 词库数据规范
+├── website/                   # GitHub Pages 产品官网（index.html / styles.css / main.js）
+├── LexiFlow-详细产品设计.md      # 详细产品设计（17 章）
+└── 百度翻译桌面端-产品分析报告.md  # 竞品分析（REA）
+```
+
+## 开发与构建
+
+环境：macOS 15+、Xcode 16+（含 Swift 5/6 工具链）、Python 3.11+、[XcodeGen](https://github.com/yonaskolb/XcodeGen)。
+
+```bash
+# 1. 运行核心测试
+swift test
+
+# 2. 生成 Xcode 工程并编译
+USER=kael xcodegen generate
+xcodebuild build -project LexiFlow.xcodeproj -scheme LexiFlow -configuration Debug \
+  -destination 'platform=macOS,arch=arm64'
+
+# 3. 重建离线词典（首次会下载 ECDICT/Tatoeba/WordNet/CMUdict 到缓存）
+python3 DictionaryBuilder/build_database.py
+
+# 4. 隐私审计
+python3 Scripts/audit-privacy.py
+
+# 5. 打包 Release DMG（本地签名）
+KAELTALK_CODESIGN_IDENTITY="kaelShot Local Signing" ./Scripts/build-preview-dmg.sh
+# 产物：build/LexiFlow-1.0.0.dmg 与 .sha256
+```
+
+### 隐私与安全
+- 零分析 SDK、零遥测、零账号；核心查词/收藏/复习/导出完全离线。
+- 剪贴板仅在用户热键触发时读取并恢复；禁止后台轮询；安全输入框与密码管理器硬阻止。
+- 日志与诊断不包含查询文本、剪贴板、译文、API Key 或绝对主目录路径；`Scripts/audit-privacy.py` 作为发布门禁。
+- Info.plist 不开 `NSAllowsArbitraryLoads`；仅声明辅助功能与屏幕录制中文用途说明；不请求麦克风/摄像头。
+- 许可证采用离线 Ed25519 验签，不强制联网激活。
+
+## 文档
+
+- [详细产品设计](LexiFlow-详细产品设计.md)
+- [词库数据规范](docs/LexiFlow-Open-Dictionary-Data-Specification.md)
+- [第三方数据声明](Resources/THIRD_PARTY_NOTICES.md)
+- [百度翻译桌面端产品分析报告](百度翻译桌面端-产品分析报告.md)
+
+## 已知限制与路线
+
+- 当前公开构建为 **本地签名（非 Apple 公证）**，首次打开可能需在“系统隐私与安全性”中放行。
+- 仅提供 Apple Silicon（arm64）构建；macOS 15.0+。
+- 例句/搭配来自 Tatoeba 语料，覆盖率有限；Kaikki/Wiktionary 英英释义与词源、FreeDict、CC-CEDICT、OEWN、Common Voice 尚未导入（表结构与许可注册已就绪）。
+- 截图 OCR 首次使用需授予“屏幕录制”权限；翻译功能依赖系统已下载的对应语言包。
+- 规划：AI BYOK 语境增强、长文/双栏阅读、更多训练模式、扩展词库包、可选 CloudKit 同步。
+
+## 许可
+
+- **源代码**：MIT（见 [LICENSE](LICENSE)）。
+- **词典与语料数据**：遵循各来源许可，详见 [THIRD_PARTY_NOTICES.md](Resources/THIRD_PARTY_NOTICES.md) 与 `Resources/Licenses/`。第三方数据不适用 MIT 许可。

@@ -1,0 +1,5826 @@
+{
+  "sourceLanguage": "zh-Hans",
+  "strings": {
+    "10分钟": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "10分钟"
+          }
+        }
+      }
+    },
+    "14 天全功能试用，无需注册与支付信息。试用到期后，已有词条可继续查询、复习与导出；新增收藏、语境与导入会被限制。正式版为一次性买断，AI 增强（V2）为自带密钥、不另收费。": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "14 天全功能试用，无需注册与支付信息。试用到期后，已有词条可继续查询、复习与导出；新增收藏、语境与导入会被限制。正式版为一次性买断，AI 增强（V2）为自带密钥、不另收费。"
+          }
+        }
+      }
+    },
+    "14 天全功能试用；核心查词、收藏与复习完全离线运行。你的文本与学习记录只保存在本机。": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "14 天全功能试用；核心查词、收藏与复习完全离线运行。你的文本与学习记录只保存在本机。"
+          }
+        }
+      }
+    },
+    "CSV 不是有效的 UTF-8 文件": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "CSV 不是有效的 UTF-8 文件"
+          }
+        }
+      }
+    },
+    "CSV 包含词条、标签、备注、查询次数与全部语境；备份文件为一致性 SQLite 快照，不含许可证、钥匙串与设置。": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "CSV 包含词条、标签、备注、查询次数与全部语境；备份文件为一致性 SQLite 快照，不含许可证、钥匙串与设置。"
+          }
+        }
+      }
+    },
+    "FSRS 以目标保留率计算下次复习间隔，默认 90%": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "FSRS 以目标保留率计算下次复习间隔，默认 90%"
+          }
+        }
+      }
+    },
+    "FSRS 间隔复习 · 查词频次优先级 · 每日限额": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "FSRS 间隔复习 · 查词频次优先级 · 每日限额"
+          }
+        }
+      }
+    },
+    "LexiFlow 是一款原生 macOS 语言学习工具：划词/截图 → 词典与设备端翻译 → 词形归并与语境收藏 → FSRS 间隔复习。核心功能完全离线，无账号、无广告、无埋点、无远程热更新。": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "LexiFlow 是一款原生 macOS 语言学习工具：划词/截图 → 词典与设备端翻译 → 词形归并与语境收藏 → FSRS 间隔复习。核心功能完全离线，无账号、无广告、无埋点、无远程热更新。"
+          }
+        }
+      }
+    },
+    "LexiFlow 迷你复习": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "LexiFlow 迷你复习"
+          }
+        }
+      }
+    },
+    "LexiFlow-生词本.csv": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "LexiFlow-生词本.csv"
+          }
+        }
+      }
+    },
+    "M月d日 EEEE": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "M月d日 EEEE"
+          }
+        }
+      }
+    },
+    "V1 暂不支持在应用内覆盖恢复，请将备份文件替换后重启": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "V1 暂不支持在应用内覆盖恢复，请将备份文件替换后重启"
+          }
+        }
+      }
+    },
+    "· 内容较长，建议分段翻译": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "· 内容较长，建议分段翻译"
+          }
+        }
+      }
+    },
+    "⌥D 划词翻译 · ⌥V 剪贴板翻译 · ⌥L 迷你复习 · ⌘⇧F 词典搜索（主窗口词典页聚焦）": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "⌥D 划词翻译 · ⌥V 剪贴板翻译 · ⌥L 迷你复习 · ⌘⇧F 词典搜索（主窗口词典页聚焦）"
+          }
+        }
+      }
+    },
+    "上一步": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "上一步"
+          }
+        }
+      }
+    },
+    "下一步": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "下一步"
+          }
+        }
+      }
+    },
+    "下午好": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "下午好"
+          }
+        }
+      }
+    },
+    "中 → 英": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "中 → 英"
+          }
+        }
+      }
+    },
+    "主窗口": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "主窗口"
+          }
+        }
+      }
+    },
+    "主窗口搜索（词典）": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "主窗口搜索（词典）"
+          }
+        }
+      }
+    },
+    "交换语言并交换原文与译文": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "交换语言并交换原文与译文"
+          }
+        }
+      }
+    },
+    "仅在按下 ⌥D 时模拟一次 ⌘C，并在读取后恢复原剪贴板；不做后台轮询。密码管理器与安全输入框始终阻止。": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "仅在按下 ⌥D 时模拟一次 ⌘C，并在读取后恢复原剪贴板；不做后台轮询。密码管理器与安全输入框始终阻止。"
+          }
+        }
+      }
+    },
+    "今天已完成或暂无到期卡片": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "今天已完成或暂无到期卡片"
+          }
+        }
+      }
+    },
+    "今天没有到期卡片了。按 FSRS 排程，它们会在合适的时间再次出现。": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "今天没有到期卡片了。按 FSRS 排程，它们会在合适的时间再次出现。"
+          }
+        }
+      }
+    },
+    "今天没有待复习的词": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "今天没有待复习的词"
+          }
+        }
+      }
+    },
+    "今天的复习完成了": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "今天的复习完成了"
+          }
+        }
+      }
+    },
+    "今天的复习完成了，去读点什么吧。": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "今天的复习完成了，去读点什么吧。"
+          }
+        }
+      }
+    },
+    "今日": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "今日"
+          }
+        }
+      }
+    },
+    "今日任务": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "今日任务"
+          }
+        }
+      }
+    },
+    "今日已复习": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "今日已复习"
+          }
+        }
+      }
+    },
+    "今日待复习": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "今日待复习"
+          }
+        }
+      }
+    },
+    "优先级 +%.2f": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "优先级 +%.2f"
+          }
+        }
+      }
+    },
+    "保存": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "保存"
+          }
+        }
+      }
+    },
+    "保存备注失败": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "保存备注失败"
+          }
+        }
+      }
+    },
+    "保存标签失败": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "保存标签失败"
+          }
+        }
+      }
+    },
+    "保留率估计": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "保留率估计"
+          }
+        }
+      }
+    },
+    "偏好设置": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "偏好设置"
+          }
+        }
+      }
+    },
+    "偏好设置…": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "偏好设置…"
+          }
+        }
+      }
+    },
+    "先在心中回忆它的含义，再显示答案。": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "先在心中回忆它的含义，再显示答案。"
+          }
+        }
+      }
+    },
+    "先在心里回忆它的意思，再显示答案": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "先在心里回忆它的意思，再显示答案"
+          }
+        }
+      }
+    },
+    "先选中文字按 ⌥D 划词并收藏，开始你的第一条词汇。": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "先选中文字按 ⌥D 划词并收藏，开始你的第一条词汇。"
+          }
+        }
+      }
+    },
+    "全部": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "全部"
+          }
+        }
+      }
+    },
+    "全部数据仅保存在本机，用于回顾自己的学习节奏": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "全部数据仅保存在本机，用于回顾自己的学习节奏"
+          }
+        }
+      }
+    },
+    "全部设置与数据保存在本机；无账号、无遥测、无云端同步": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "全部设置与数据保存在本机；无账号、无遥测、无云端同步"
+          }
+        }
+      }
+    },
+    "关于与隐私": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "关于与隐私"
+          }
+        }
+      }
+    },
+    "关闭浮窗": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "关闭浮窗"
+          }
+        }
+      }
+    },
+    "内置离线词库": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "内置离线词库"
+          }
+        }
+      }
+    },
+    "再加载一组": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "再加载一组"
+          }
+        }
+      }
+    },
+    "再存一个语境": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "再存一个语境"
+          }
+        }
+      }
+    },
+    "划词与权限": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "划词与权限"
+          }
+        }
+      }
+    },
+    "划词翻译": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "划词翻译"
+          }
+        }
+      }
+    },
+    "划词读取需要辅助功能权限": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "划词读取需要辅助功能权限"
+          }
+        }
+      }
+    },
+    "删除": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "删除"
+          }
+        }
+      }
+    },
+    "删除失败": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "删除失败"
+          }
+        }
+      }
+    },
+    "删除词条": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "删除词条"
+          }
+        }
+      }
+    },
+    "删除词条？": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "删除词条？"
+          }
+        }
+      }
+    },
+    "删除语境失败": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "删除语境失败"
+          }
+        }
+      }
+    },
+    "删除这条语境": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "删除这条语境"
+          }
+        }
+      }
+    },
+    "刷新": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "刷新"
+          }
+        }
+      }
+    },
+    "刷新队列": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "刷新队列"
+          }
+        }
+      }
+    },
+    "剪贴板翻译": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "剪贴板翻译"
+          }
+        }
+      }
+    },
+    "剪贴板里没有可翻译的文本": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "剪贴板里没有可翻译的文本"
+          }
+        }
+      }
+    },
+    "原文": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "原文"
+          }
+        }
+      }
+    },
+    "原文输入框": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "原文输入框"
+          }
+        }
+      }
+    },
+    "去读点什么吧": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "去读点什么吧"
+          }
+        }
+      }
+    },
+    "取消": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "取消"
+          }
+        }
+      }
+    },
+    "取消归档": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "取消归档"
+          }
+        }
+      }
+    },
+    "可学新词": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "可学新词"
+          }
+        }
+      }
+    },
+    "可尝试输入词根或前缀；划词时若本地未收录会回退到系统词典与翻译。": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "可尝试输入词根或前缀；划词时若本地未收录会回退到系统词典与翻译。"
+          }
+        }
+      }
+    },
+    "困难": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "困难"
+          }
+        }
+      }
+    },
+    "填空": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "填空"
+          }
+        }
+      }
+    },
+    "填空模式会从语境原句中挖去目标词，考查在真实语境中的回忆；没有语境的词会自动跳过填空。": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "填空模式会从语境原句中挖去目标词，考查在真实语境中的回忆；没有语境的词会自动跳过填空。"
+          }
+        }
+      }
+    },
+    "备注与标签": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "备注与标签"
+          }
+        }
+      }
+    },
+    "复习": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "复习"
+          }
+        }
+      }
+    },
+    "复习模式": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "复习模式"
+          }
+        }
+      }
+    },
+    "复位浮窗位置": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "复位浮窗位置"
+          }
+        }
+      }
+    },
+    "复制": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "复制"
+          }
+        }
+      }
+    },
+    "复制释义": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "复制释义"
+          }
+        }
+      }
+    },
+    "学习": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "学习"
+          }
+        }
+      }
+    },
+    "学习中": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "学习中"
+          }
+        }
+      }
+    },
+    "学习统计": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "学习统计"
+          }
+        }
+      }
+    },
+    "导入 CSV": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "导入 CSV"
+          }
+        }
+      }
+    },
+    "导出本地备份": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "导出本地备份"
+          }
+        }
+      }
+    },
+    "导出生词 CSV": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "导出生词 CSV"
+          }
+        }
+      }
+    },
+    "将同时删除该词的全部语境与复习记录，且不可恢复。": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "将同时删除该词的全部语境与复习记录，且不可恢复。"
+          }
+        }
+      }
+    },
+    "尚未授权": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "尚未授权"
+          }
+        }
+      }
+    },
+    "工具": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "工具"
+          }
+        }
+      }
+    },
+    "已保存": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已保存"
+          }
+        }
+      }
+    },
+    "已删除词条": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已删除词条"
+          }
+        }
+      }
+    },
+    "已发起授权请求；如未弹窗，请在系统设置 → 隐私与安全性 → 辅助功能中手动勾选 LexiFlow。": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已发起授权请求；如未弹窗，请在系统设置 → 隐私与安全性 → 辅助功能中手动勾选 LexiFlow。"
+          }
+        }
+      }
+    },
+    "已取消。": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已取消。"
+          }
+        }
+      }
+    },
+    "已复制": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已复制"
+          }
+        }
+      }
+    },
+    "已复制词条": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已复制词条"
+          }
+        }
+      }
+    },
+    "已复制译文": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已复制译文"
+          }
+        }
+      }
+    },
+    "已复制释义": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已复制释义"
+          }
+        }
+      }
+    },
+    "已导出本地备份": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已导出本地备份"
+          }
+        }
+      }
+    },
+    "已归档": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已归档"
+          }
+        }
+      }
+    },
+    "已整理空白": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已整理空白"
+          }
+        }
+      }
+    },
+    "已添加上下文": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已添加上下文"
+          }
+        }
+      }
+    },
+    "已激活正式版许可": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已激活正式版许可"
+          }
+        }
+      }
+    },
+    "已装词典与许可": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已装词典与许可"
+          }
+        }
+      }
+    },
+    "已装词库与许可": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已装词库与许可"
+          }
+        }
+      }
+    },
+    "已阻止：安全输入框中的内容不会被读取。": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已阻止：安全输入框中的内容不会被读取。"
+          }
+        }
+      }
+    },
+    "应用": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "应用"
+          }
+        }
+      }
+    },
+    "开始一组复习": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "开始一组复习"
+          }
+        }
+      }
+    },
+    "开始使用": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "开始使用"
+          }
+        }
+      }
+    },
+    "开始复习": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "开始复习"
+          }
+        }
+      }
+    },
+    "归档": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "归档"
+          }
+        }
+      }
+    },
+    "归档操作失败": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "归档操作失败"
+          }
+        }
+      }
+    },
+    "当前学习概况": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "当前学习概况"
+          }
+        }
+      }
+    },
+    "当前环境": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "当前环境"
+          }
+        }
+      }
+    },
+    "当前系统不支持该语言对": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "当前系统不支持该语言对"
+          }
+        }
+      }
+    },
+    "快捷入口": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "快捷入口"
+          }
+        }
+      }
+    },
+    "快捷键": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "快捷键"
+          }
+        }
+      }
+    },
+    "手动查询": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "手动查询"
+          }
+        }
+      }
+    },
+    "手动输入": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "手动输入"
+          }
+        }
+      }
+    },
+    "手动输入要查询的单词或句子": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "手动输入要查询的单词或句子"
+          }
+        }
+      }
+    },
+    "打开 LexiFlow": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "打开 LexiFlow"
+          }
+        }
+      }
+    },
+    "打开主窗口": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "打开主窗口"
+          }
+        }
+      }
+    },
+    "打开主窗口学习页": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "打开主窗口学习页"
+          }
+        }
+      }
+    },
+    "打开系统设置": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "打开系统设置"
+          }
+        }
+      }
+    },
+    "打开翻译中心": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "打开翻译中心"
+          }
+        }
+      }
+    },
+    "按 1–4 评分 · Space 翻面": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "按 1–4 评分 · Space 翻面"
+          }
+        }
+      }
+    },
+    "按 FSRS 排程 + 查词频次优先级排列": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "按 FSRS 排程 + 查词频次优先级排列"
+          }
+        }
+      }
+    },
+    "按下 ⌥D 时，LexiFlow 通过系统的辅助功能接口读取当前选中的文字（以及所在句子作为语境）。它不会在后台监听键盘或鼠标，也不会读取密码框。\n\n可以现在授权，也可以跳过——之后仍可用手动粘贴、剪贴板翻译（⌥V）与翻译中心。": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "按下 ⌥D 时，LexiFlow 通过系统的辅助功能接口读取当前选中的文字（以及所在句子作为语境）。它不会在后台监听键盘或鼠标，也不会读取密码框。\n\n可以现在授权，也可以跳过——之后仍可用手动粘贴、剪贴板翻译（⌥V）与翻译中心。"
+          }
+        }
+      }
+    },
+    "按已稳固比例估算，仅供参考": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "按已稳固比例估算，仅供参考"
+          }
+        }
+      }
+    },
+    "换个关键词或筛选条件试试。": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "换个关键词或筛选条件试试。"
+          }
+        }
+      }
+    },
+    "掌握": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "掌握"
+          }
+        }
+      }
+    },
+    "提前复习": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "提前复习"
+          }
+        }
+      }
+    },
+    "搜索生词": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "搜索生词"
+          }
+        }
+      }
+    },
+    "搜索生词…": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "搜索生词…"
+          }
+        }
+      }
+    },
+    "搜索离线词典": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "搜索离线词典"
+          }
+        }
+      }
+    },
+    "撤销上一次评分 (⌘Z)": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "撤销上一次评分 (⌘Z)"
+          }
+        }
+      }
+    },
+    "撤销清洗": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "撤销清洗"
+          }
+        }
+      }
+    },
+    "支持精确单词、词形归并与释义关键词（如 architecture 或 建筑）。": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "支持精确单词、词形归并与释义关键词（如 architecture 或 建筑）。"
+          }
+        }
+      }
+    },
+    "收藏": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "收藏"
+          }
+        }
+      }
+    },
+    "收藏时捕获的原句，按新增时间倒序排列，互不覆盖": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "收藏时捕获的原句，按新增时间倒序排列，互不覆盖"
+          }
+        }
+      }
+    },
+    "收藏的词会出现在这里，并自动按原形归并。": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "收藏的词会出现在这里，并自动按原形归并。"
+          }
+        }
+      }
+    },
+    "数据与备份": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "数据与备份"
+          }
+        }
+      }
+    },
+    "数据存储于本机 Application Support/LexiFlow；建议定期导出备份": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "数据存储于本机 Application Support/LexiFlow；建议定期导出备份"
+          }
+        }
+      }
+    },
+    "数据迁移失败，已保留原数据。": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "数据迁移失败，已保留原数据。"
+          }
+        }
+      }
+    },
+    "文本仅在本机处理；未配置任何云端翻译服务，也不会上传任何内容。": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "文本仅在本机处理；未配置任何云端翻译服务，也不会上传任何内容。"
+          }
+        }
+      }
+    },
+    "新词": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "新词"
+          }
+        }
+      }
+    },
+    "新语境原句": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "新语境原句"
+          }
+        }
+      }
+    },
+    "无法启动 LexiFlow": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法启动 LexiFlow"
+          }
+        }
+      }
+    },
+    "无需登录、无需 API Key、无需付费": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无需登录、无需 API Key、无需付费"
+          }
+        }
+      }
+    },
+    "早上好": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "早上好"
+          }
+        }
+      }
+    },
+    "显示答案": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "显示答案"
+          }
+        }
+      }
+    },
+    "显示答案  (Space)": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "显示答案  (Space)"
+          }
+        }
+      }
+    },
+    "晚上好": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "晚上好"
+          }
+        }
+      }
+    },
+    "暂不支持该语言组合。": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "暂不支持该语言组合。"
+          }
+        }
+      }
+    },
+    "暂无语境。可以在下方补充一条原句，或在划词前选中整句。": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "暂无语境。可以在下方补充一条原句，或在划词前选中整句。"
+          }
+        }
+      }
+    },
+    "最近收藏": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "最近收藏"
+          }
+        }
+      }
+    },
+    "朗读": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "朗读"
+          }
+        }
+      }
+    },
+    "朗读单词": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "朗读单词"
+          }
+        }
+      }
+    },
+    "未找到结果": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未找到结果"
+          }
+        }
+      }
+    },
+    "未知应用": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未知应用"
+          }
+        }
+      }
+    },
+    "未知词典": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未知词典"
+          }
+        }
+      }
+    },
+    "本地数据读取异常，已保留原文件，请查看备份。": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "本地数据读取异常，已保留原文件，请查看备份。"
+          }
+        }
+      }
+    },
+    "本地词典尚未就绪": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "本地词典尚未就绪"
+          }
+        }
+      }
+    },
+    "本地词典暂不可用，仍可使用系统词典与翻译。": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "本地词典暂不可用，仍可使用系统词典与翻译。"
+          }
+        }
+      }
+    },
+    "本地词典未找到": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "本地词典未找到"
+          }
+        }
+      }
+    },
+    "本地词库与翻译环境": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "本地词库与翻译环境"
+          }
+        }
+      }
+    },
+    "本组复习完成": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "本组复习完成"
+          }
+        }
+      }
+    },
+    "查看全部": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "查看全部"
+          }
+        }
+      }
+    },
+    "查看统计": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "查看统计"
+          }
+        }
+      }
+    },
+    "查看音标、考纲标签、词频排名与完整释义。": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "查看音标、考纲标签、词频排名与完整释义。"
+          }
+        }
+      }
+    },
+    "查询内容": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "查询内容"
+          }
+        }
+      }
+    },
+    "柱高为当日复习张数，橙色为“重来”评分次数": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "柱高为当日复习张数，橙色为“重来”评分次数"
+          }
+        }
+      }
+    },
+    "标签，用逗号分隔": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "标签，用逗号分隔"
+          }
+        }
+      }
+    },
+    "检查中…": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "检查中…"
+          }
+        }
+      }
+    },
+    "检查状态": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "检查状态"
+          }
+        }
+      }
+    },
+    "模式": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "模式"
+          }
+        }
+      }
+    },
+    "欢迎使用 LexiFlow": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "欢迎使用 LexiFlow"
+          }
+        }
+      }
+    },
+    "正在使用设备端语言包翻译…": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在使用设备端语言包翻译…"
+          }
+        }
+      }
+    },
+    "正在加载…": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在加载…"
+          }
+        }
+      }
+    },
+    "正在加载词库信息…": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在加载词库信息…"
+          }
+        }
+      }
+    },
+    "正在查询…": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在查询…"
+          }
+        }
+      }
+    },
+    "正在翻译…": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在翻译…"
+          }
+        }
+      }
+    },
+    "正在读取词库信息…": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在读取词库信息…"
+          }
+        }
+      }
+    },
+    "每个词条包含释义、语境、备注、标签与复习信息。": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "每个词条包含释义、语境、备注、标签与复习信息。"
+          }
+        }
+      }
+    },
+    "每日复习上限": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "每日复习上限"
+          }
+        }
+      }
+    },
+    "每日新词上限": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "每日新词上限"
+          }
+        }
+      }
+    },
+    "没有匹配的词": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "没有匹配的词"
+          }
+        }
+      }
+    },
+    "没有读到选中文本，请手动输入": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "没有读到选中文本，请手动输入"
+          }
+        }
+      }
+    },
+    "没有读到选中文本，请手动输入或粘贴。": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "没有读到选中文本，请手动输入或粘贴。"
+          }
+        }
+      }
+    },
+    "没有读到选中文本，请粘贴或输入要查询的内容。": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "没有读到选中文本，请粘贴或输入要查询的内容。"
+          }
+        }
+      }
+    },
+    "深度学习": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "深度学习"
+          }
+        }
+      }
+    },
+    "添加上下文失败": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "添加上下文失败"
+          }
+        }
+      }
+    },
+    "添加语境": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "添加语境"
+          }
+        }
+      }
+    },
+    "清空": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "清空"
+          }
+        }
+      }
+    },
+    "清除搜索": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "清除搜索"
+          }
+        }
+      }
+    },
+    "清除词典搜索": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "清除词典搜索"
+          }
+        }
+      }
+    },
+    "激活": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "激活"
+          }
+        }
+      }
+    },
+    "生词总数": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "生词总数"
+          }
+        }
+      }
+    },
+    "生词本": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "生词本"
+          }
+        }
+      }
+    },
+    "用于按下 ⌥D 时通过 Accessibility 读取当前选中的文字；未授权时仍可用临时复制回退或手动粘贴。": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "用于按下 ⌥D 时通过 Accessibility 读取当前选中的文字；未授权时仍可用临时复制回退或手动粘贴。"
+          }
+        }
+      }
+    },
+    "目标保留率": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "目标保留率"
+          }
+        }
+      }
+    },
+    "相关词": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "相关词"
+          }
+        }
+      }
+    },
+    "离线查询 · ECDICT mini · 系统词典兜底 · 前缀与释义检索": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "离线查询 · ECDICT mini · 系统词典兜底 · 前缀与释义检索"
+          }
+        }
+      }
+    },
+    "筛选": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "筛选"
+          }
+        }
+      }
+    },
+    "简体中文 → 英语": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "简体中文 → 英语"
+          }
+        }
+      }
+    },
+    "简体中文翻译为英语": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "简体中文翻译为英语"
+          }
+        }
+      }
+    },
+    "粘贴": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "粘贴"
+          }
+        }
+      }
+    },
+    "粘贴剪贴板": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "粘贴剪贴板"
+          }
+        }
+      }
+    },
+    "粘贴或输入要查的单词或句子…": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "粘贴或输入要查的单词或句子…"
+          }
+        }
+      }
+    },
+    "粘贴许可证密钥（LEX1-…）": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "粘贴许可证密钥（LEX1-…）"
+          }
+        }
+      }
+    },
+    "系统词典": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "系统词典"
+          }
+        }
+      }
+    },
+    "系统词典释义": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "系统词典释义"
+          }
+        }
+      }
+    },
+    "累计复习": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "累计复习"
+          }
+        }
+      }
+    },
+    "结束本组": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "结束本组"
+          }
+        }
+      }
+    },
+    "统计口径：保留率为良好/掌握评分占总评分比例；词汇量估算依据已稳固比例给出范围，不是精确测试结果。": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "统计口径：保留率为良好/掌握评分占总评分比例；词汇量估算依据已稳固比例给出范围，不是精确测试结果。"
+          }
+        }
+      }
+    },
+    "翻译": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "翻译"
+          }
+        }
+      }
+    },
+    "翻译中心": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "翻译中心"
+          }
+        }
+      }
+    },
+    "翻译已取消。": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "翻译已取消。"
+          }
+        }
+      }
+    },
+    "自定义备注…": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "自定义备注…"
+          }
+        }
+      }
+    },
+    "良好": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "良好"
+          }
+        }
+      }
+    },
+    "良好及以上评分占比": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "良好及以上评分占比"
+          }
+        }
+      }
+    },
+    "英 → 中": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "英 → 中"
+          }
+        }
+      }
+    },
+    "英文释义": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "英文释义"
+          }
+        }
+      }
+    },
+    "英语 → 简体中文": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "英语 → 简体中文"
+          }
+        }
+      }
+    },
+    "英语 → 简体中文 语言包已安装（设备端）": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "英语 → 简体中文 语言包已安装（设备端）"
+          }
+        }
+      }
+    },
+    "英语翻译为简体中文": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "英语翻译为简体中文"
+          }
+        }
+      }
+    },
+    "补充一条语境原句…": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "补充一条语境原句…"
+          }
+        }
+      }
+    },
+    "许可与试用": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "许可与试用"
+          }
+        }
+      }
+    },
+    "许可证密钥": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "许可证密钥"
+          }
+        }
+      }
+    },
+    "许可证无效或已损坏": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "许可证无效或已损坏"
+          }
+        }
+      }
+    },
+    "许可证无效或已损坏。": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "许可证无效或已损坏。"
+          }
+        }
+      }
+    },
+    "许可证离线校验（Ed25519），激活不联网、不上报设备信息。": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "许可证离线校验（Ed25519），激活不联网、不上报设备信息。"
+          }
+        }
+      }
+    },
+    "设备端翻译": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "设备端翻译"
+          }
+        }
+      }
+    },
+    "设备端翻译 · PDF 断行清洗 · 文本仅在本机处理": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "设备端翻译 · PDF 断行清洗 · 文本仅在本机处理"
+          }
+        }
+      }
+    },
+    "词典中心": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "词典中心"
+          }
+        }
+      }
+    },
+    "词典搜索": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "词典搜索"
+          }
+        }
+      }
+    },
+    "词库加载中…": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "词库加载中…"
+          }
+        }
+      }
+    },
+    "词条备注": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "词条备注"
+          }
+        }
+      }
+    },
+    "词条标签": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "词条标签"
+          }
+        }
+      }
+    },
+    "词汇量估算": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "词汇量估算"
+          }
+        }
+      }
+    },
+    "译文": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "译文"
+          }
+        }
+      }
+    },
+    "译文将显示在这里": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "译文将显示在这里"
+          }
+        }
+      }
+    },
+    "试用已到期，暂时无法新增收藏；已有词条仍可复习和导出": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "试用已到期，暂时无法新增收藏；已有词条仍可复习和导出"
+          }
+        }
+      }
+    },
+    "试用已结束 · 只读模式": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "试用已结束 · 只读模式"
+          }
+        }
+      }
+    },
+    "语境总数": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "语境总数"
+          }
+        }
+      }
+    },
+    "请求授权": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "请求授权"
+          }
+        }
+      }
+    },
+    "请输入要查询的内容": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "请输入要查询的内容"
+          }
+        }
+      }
+    },
+    "请输入许可证密钥": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "请输入许可证密钥"
+          }
+        }
+      }
+    },
+    "读取词条详情失败": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "读取词条详情失败"
+          }
+        }
+      }
+    },
+    "读取选中文本超时，请手动输入或粘贴。": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "读取选中文本超时，请手动输入或粘贴。"
+          }
+        }
+      }
+    },
+    "读取选中文本超时，请重试或手动输入。": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "读取选中文本超时，请重试或手动输入。"
+          }
+        }
+      }
+    },
+    "跳过": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "跳过"
+          }
+        }
+      }
+    },
+    "辅助功能不可用时使用临时复制回退": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "辅助功能不可用时使用临时复制回退"
+          }
+        }
+      }
+    },
+    "辅助功能已授权": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "辅助功能已授权"
+          }
+        }
+      }
+    },
+    "辅助功能未授权": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "辅助功能未授权"
+          }
+        }
+      }
+    },
+    "辅助功能未授权（可手动粘贴兜底）": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "辅助功能未授权（可手动粘贴兜底）"
+          }
+        }
+      }
+    },
+    "输入单词或前缀…": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "输入单词或前缀…"
+          }
+        }
+      }
+    },
+    "输入或粘贴要翻译的文本…": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "输入或粘贴要翻译的文本…"
+          }
+        }
+      }
+    },
+    "近 14 天复习量": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "近 14 天复习量"
+          }
+        }
+      }
+    },
+    "返回概览": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "返回概览"
+          }
+        }
+      }
+    },
+    "还没有复习记录。完成一组复习后，这里会出现趋势。": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "还没有复习记录。完成一组复习后，这里会出现趋势。"
+          }
+        }
+      }
+    },
+    "还没有收藏的词。先用 ⌥D 划词并收藏，再回来复习。": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "还没有收藏的词。先用 ⌥D 划词并收藏，再回来复习。"
+          }
+        }
+      }
+    },
+    "还没有收藏的词。按 ⌥D 划词并收藏，开始积累第一条词汇。": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "还没有收藏的词。按 ⌥D 划词并收藏，开始积累第一条词汇。"
+          }
+        }
+      }
+    },
+    "还没有生词": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "还没有生词"
+          }
+        }
+      }
+    },
+    "这是安全输入字段，LexiFlow 不会读取其中的内容。": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这是安全输入字段，LexiFlow 不会读取其中的内容。"
+          }
+        }
+      }
+    },
+    "连续学习": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "连续学习"
+          }
+        }
+      }
+    },
+    "迷你复习": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "迷你复习"
+          }
+        }
+      }
+    },
+    "退出 LexiFlow": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "退出 LexiFlow"
+          }
+        }
+      }
+    },
+    "选中文字按 ⌥D 划词，在浮窗中点击“收藏”。": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "选中文字按 ⌥D 划词，在浮窗中点击“收藏”。"
+          }
+        }
+      }
+    },
+    "选择一个词条": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "选择一个词条"
+          }
+        }
+      }
+    },
+    "选择左侧词条查看详情": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "选择左侧词条查看详情"
+          }
+        }
+      }
+    },
+    "逻辑日 04:00 切换": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "逻辑日 04:00 切换"
+          }
+        }
+      }
+    },
+    "释义": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "释义"
+          }
+        }
+      }
+    },
+    "重学": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "重学"
+          }
+        }
+      }
+    },
+    "重新查看引导": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "重新查看引导"
+          }
+        }
+      }
+    },
+    "重来": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "重来"
+          }
+        }
+      }
+    },
+    "重试": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "重试"
+          }
+        }
+      }
+    },
+    "闪卡": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "闪卡"
+          }
+        }
+      }
+    },
+    "闪卡模式先回忆词义，再翻面查看释义与语境。": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "闪卡模式先回忆词义，再翻面查看释义与语境。"
+          }
+        }
+      }
+    },
+    "隐私承诺": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "隐私承诺"
+          }
+        }
+      }
+    },
+    "需要下载离线语言包后才能翻译。": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "需要下载离线语言包后才能翻译。"
+          }
+        }
+      }
+    },
+    "需要下载语言包（系统设置 → 翻译）": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "需要下载语言包（系统设置 → 翻译）"
+          }
+        }
+      }
+    },
+    "需要辅助功能权限才能自动读取选中文字，可在系统设置中授权，或直接粘贴文本。": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "需要辅助功能权限才能自动读取选中文字，可在系统设置中授权，或直接粘贴文本。"
+          }
+        }
+      }
+    },
+    "需要辅助功能权限才能自动读取选中文字；可在偏好设置中授权，或直接在这里粘贴。": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "需要辅助功能权限才能自动读取选中文字；可在偏好设置中授权，或直接在这里粘贴。"
+          }
+        }
+      }
+    },
+    "默认复习模式": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "默认复习模式"
+          }
+        }
+      }
+    },
+    "暂无可收藏的词条": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "暂无可收藏的词条"
+          }
+        }
+      }
+    },
+    "试用已到期：已有词条仍可学习和导出": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "试用已到期：已有词条仍可学习和导出"
+          }
+        }
+      }
+    },
+    "试用已到期：已有内容仍可学习和导出": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "试用已到期：已有内容仍可学习和导出"
+          }
+        }
+      }
+    },
+    "已收藏句子": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已收藏句子"
+          }
+        }
+      }
+    },
+    "收藏句子失败": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "收藏句子失败"
+          }
+        }
+      }
+    },
+    "关闭单词微课": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "关闭单词微课"
+          }
+        }
+      }
+    },
+    "上一幕": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "上一幕"
+          }
+        }
+      }
+    },
+    "暂停": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "暂停"
+          }
+        }
+      }
+    },
+    "播放": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "播放"
+          }
+        }
+      }
+    },
+    "下一幕": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "下一幕"
+          }
+        }
+      }
+    },
+    "读音": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "读音"
+          }
+        }
+      }
+    },
+    "例句": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "例句"
+          }
+        }
+      }
+    },
+    "• 不包含任何分析、广告或崩溃上报 SDK；静置时无任何出站网络请求。\n• 选中文本、译文、截图与剪贴板快照仅在本机内存/本地数据库处理，不上传。\n• 辅助功能仅在按下 ⌥D 时读取选中文本；密码管理器与安全输入框直接阻止。\n• 日志与诊断导出不包含查询内容、译文、剪贴板或密钥。": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "• 不包含任何分析、广告或崩溃上报 SDK；静置时无任何出站网络请求。\n• 选中文本、译文、截图与剪贴板快照仅在本机内存/本地数据库处理，不上传。\n• 辅助功能仅在按下 ⌥D 时读取选中文本；密码管理器与安全输入框直接阻止。\n• 日志与诊断导出不包含查询内容、译文、剪贴板或密钥。"
+          }
+        }
+      }
+    },
+    "单词详解（词根词缀 · 例句 · 语法 · 英美读音 · 微课）与设备端翻译": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "单词详解（词根词缀 · 例句 · 语法 · 英美读音 · 微课）与设备端翻译"
+          }
+        }
+      }
+    },
+    "输入单词、短语或句子；单词将展示词根词缀、例句、语法与英美读音…": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "输入单词、短语或句子；单词将展示词根词缀、例句、语法与英美读音…"
+          }
+        }
+      }
+    },
+    "提示：按 ⌥D 划词取词 · ⌥V 翻译剪贴板 · ⌥L 迷你复习": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "提示：按 ⌥D 划词取词 · ⌥V 翻译剪贴板 · ⌥L 迷你复习"
+          }
+        }
+      }
+    },
+    "译文与单词详解": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "译文与单词详解"
+          }
+        }
+      }
+    },
+    "收藏句子": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "收藏句子"
+          }
+        }
+      }
+    },
+    "正在加载词典详解…": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在加载词典详解…"
+          }
+        }
+      }
+    },
+    "本地词库暂未收录该词，已使用设备端翻译；可尝试词典中心或更换输入。": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "本地词库暂未收录该词，已使用设备端翻译；可尝试词典中心或更换输入。"
+          }
+        }
+      }
+    },
+    "文本仅在本机处理；词根词缀、例句与语法来自本地数据，发音由系统语音合成，微课离线生成，不收集任何内容。": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "文本仅在本机处理；词根词缀、例句与语法来自本地数据，发音由系统语音合成，微课离线生成，不收集任何内容。"
+          }
+        }
+      }
+    },
+    "返回翻译": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "返回翻译"
+          }
+        }
+      }
+    },
+    "返回翻译首页": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "返回翻译首页"
+          }
+        }
+      }
+    },
+    "设置": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "设置"
+          }
+        }
+      }
+    },
+    "我的": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "我的"
+          }
+        }
+      }
+    },
+    "今日概览": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "今日概览"
+          }
+        }
+      }
+    },
+    "用户": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "用户"
+          }
+        }
+      }
+    },
+    "美式": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "美式"
+          }
+        }
+      }
+    },
+    "英式": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "英式"
+          }
+        }
+      }
+    },
+    "已收藏": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已收藏"
+          }
+        }
+      }
+    },
+    "已收藏到生词本": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已收藏到生词本"
+          }
+        }
+      }
+    },
+    "收藏到生词本": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "收藏到生词本"
+          }
+        }
+      }
+    },
+    "单词微课视频": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "单词微课视频"
+          }
+        }
+      }
+    },
+    "搜索讲解视频": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "搜索讲解视频"
+          }
+        }
+      }
+    },
+    "暂无本地释义": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "暂无本地释义"
+          }
+        }
+      }
+    },
+    "词根词缀": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "词根词缀"
+          }
+        }
+      }
+    },
+    "本地例句库暂未收录该词，可在词典中心查看释义或在阅读中积累语境。": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "本地例句库暂未收录该词，可在词典中心查看释义或在阅读中积累语境。"
+          }
+        }
+      }
+    },
+    "朗读例句": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "朗读例句"
+          }
+        }
+      }
+    },
+    "例句来源：Tatoeba（CC BY 2.0）": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "例句来源：Tatoeba（CC BY 2.0）"
+          }
+        }
+      }
+    },
+    "语法与用法": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "语法与用法"
+          }
+        }
+      }
+    },
+    "暂无额外语法说明": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "暂无额外语法说明"
+          }
+        }
+      }
+    },
+    "前缀": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "前缀"
+          }
+        }
+      }
+    },
+    "词根": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "词根"
+          }
+        }
+      }
+    },
+    "后缀": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "后缀"
+          }
+        }
+      }
+    },
+    "记忆提示": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "记忆提示"
+          }
+        }
+      }
+    },
+    "反对/相反": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "反对/相反"
+          }
+        }
+      }
+    },
+    "在…之间/相互": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在…之间/相互"
+          }
+        }
+      }
+    },
+    "跨越/转变": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "跨越/转变"
+          }
+        }
+      }
+    },
+    "超过/超级": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "超过/超级"
+          }
+        }
+      }
+    },
+    "不足/在…下": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "不足/在…下"
+          }
+        }
+      }
+    },
+    "微小": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "微小"
+          }
+        }
+      }
+    },
+    "多": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "多"
+          }
+        }
+      }
+    },
+    "反对": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "反对"
+          }
+        }
+      }
+    },
+    "自己/自动": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "自己/自动"
+          }
+        }
+      }
+    },
+    "过度/在上": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "过度/在上"
+          }
+        }
+      }
+    },
+    "在…之后": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在…之后"
+          }
+        }
+      }
+    },
+    "在…之前": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在…之前"
+          }
+        }
+      }
+    },
+    "向前/支持": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "向前/支持"
+          }
+        }
+      }
+    },
+    "在下/次": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在下/次"
+          }
+        }
+      }
+    },
+    "远距离": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "远距离"
+          }
+        }
+      }
+    },
+    "不/分开": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "不/分开"
+          }
+        }
+      }
+    },
+    "错误": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "错误"
+          }
+        }
+      }
+    },
+    "非": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "非"
+          }
+        }
+      }
+    },
+    "向外/超过": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "向外/超过"
+          }
+        }
+      }
+    },
+    "生命": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "生命"
+          }
+        }
+      }
+    },
+    "地球": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "地球"
+          }
+        }
+      }
+    },
+    "共同": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "共同"
+          }
+        }
+      }
+    },
+    "共同/一起": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "共同/一起"
+          }
+        }
+      }
+    },
+    "向下/去除": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "向下/去除"
+          }
+        }
+      }
+    },
+    "使…": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "使…"
+          }
+        }
+      }
+    },
+    "向外/前任": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "向外/前任"
+          }
+        }
+      }
+    },
+    "不/向内": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "不/向内"
+          }
+        }
+      }
+    },
+    "再次/回": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "再次/回"
+          }
+        }
+      }
+    },
+    "不/相反": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "不/相反"
+          }
+        }
+      }
+    },
+    "单一": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "单一"
+          }
+        }
+      }
+    },
+    "贯穿/完全": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "贯穿/完全"
+          }
+        }
+      }
+    },
+    "预先": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "预先"
+          }
+        }
+      }
+    },
+    "名词：…化过程": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "名词：…化过程"
+          }
+        }
+      }
+    },
+    "名词：行为/结果": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "名词：行为/结果"
+          }
+        }
+      }
+    },
+    "名词：行为/状态": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "名词：行为/状态"
+          }
+        }
+      }
+    },
+    "名词：性质/状态": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "名词：性质/状态"
+          }
+        }
+      }
+    },
+    "名词：身份/状态": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "名词：身份/状态"
+          }
+        }
+      }
+    },
+    "名词：时期/状态": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "名词：时期/状态"
+          }
+        }
+      }
+    },
+    "名词：性质/行为": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "名词：性质/行为"
+          }
+        }
+      }
+    },
+    "形容词：可…的": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "形容词：可…的"
+          }
+        }
+      }
+    },
+    "形容词：充满…的": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "形容词：充满…的"
+          }
+        }
+      }
+    },
+    "形容词：无…的": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "形容词：无…的"
+          }
+        }
+      }
+    },
+    "形容词：有…性质的": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "形容词：有…性质的"
+          }
+        }
+      }
+    },
+    "形容词：有…倾向的": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "形容词：有…倾向的"
+          }
+        }
+      }
+    },
+    "形容词：…的": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "形容词：…的"
+          }
+        }
+      }
+    },
+    "形容词/名词：…的/场所": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "形容词/名词：…的/场所"
+          }
+        }
+      }
+    },
+    "形容词/名词：…的/人": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "形容词/名词：…的/人"
+          }
+        }
+      }
+    },
+    "副词：…地；形容词：…的": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "副词：…地；形容词：…的"
+          }
+        }
+      }
+    },
+    "动词：使…": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "动词：使…"
+          }
+        }
+      }
+    },
+    "动词：使…/做": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "动词：使…/做"
+          }
+        }
+      }
+    },
+    "名词：人/从事者": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "名词：人/从事者"
+          }
+        }
+      }
+    },
+    "名词：主义/学说": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "名词：主义/学说"
+          }
+        }
+      }
+    },
+    "名词：人/物": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "名词：人/物"
+          }
+        }
+      }
+    },
+    "动名词/现在分词": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "动名词/现在分词"
+          }
+        }
+      }
+    },
+    "过去式/过去分词": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "过去式/过去分词"
+          }
+        }
+      }
+    },
+    "副词：向…方向": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "副词：向…方向"
+          }
+        }
+      }
+    },
+    "复数/第三人称单数": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "复数/第三人称单数"
+          }
+        }
+      }
+    },
+    "看": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "看"
+          }
+        }
+      }
+    },
+    "建造": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "建造"
+          }
+        }
+      }
+    },
+    "写": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "写"
+          }
+        }
+      }
+    },
+    "相信": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "相信"
+          }
+        }
+      }
+    },
+    "引导": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "引导"
+          }
+        }
+      }
+    },
+    "送/派": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "送/派"
+          }
+        }
+      }
+    },
+    "拉/拖": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "拉/拖"
+          }
+        }
+      }
+    },
+    "投/扔": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "投/扔"
+          }
+        }
+      }
+    },
+    "听": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "听"
+          }
+        }
+      }
+    },
+    "写/画": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "写/画"
+          }
+        }
+      }
+    },
+    "声音": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "声音"
+          }
+        }
+      }
+    },
+    "言语/学科": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "言语/学科"
+          }
+        }
+      }
+    },
+    "水": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "水"
+          }
+        }
+      }
+    },
+    "热": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "热"
+          }
+        }
+      }
+    },
+    "时间": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "时间"
+          }
+        }
+      }
+    },
+    "圆/环": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "圆/环"
+          }
+        }
+      }
+    },
+    "做": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "做"
+          }
+        }
+      }
+    },
+    "形状": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "形状"
+          }
+        }
+      }
+    },
+    "产生": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "产生"
+          }
+        }
+      }
+    },
+    "行走": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "行走"
+          }
+        }
+      }
+    },
+    "步/级": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "步/级"
+          }
+        }
+      }
+    },
+    "选择/读": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "选择/读"
+          }
+        }
+      }
+    },
+    "读/选择": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "读/选择"
+          }
+        }
+      }
+    },
+    "移动": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "移动"
+          }
+        }
+      }
+    },
+    "出生": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "出生"
+          }
+        }
+      }
+    },
+    "新": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "新"
+          }
+        }
+      }
+    },
+    "感觉/疾病": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "感觉/疾病"
+          }
+        }
+      }
+    },
+    "脚": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "脚"
+          }
+        }
+      }
+    },
+    "推/驱动": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "推/驱动"
+          }
+        }
+      }
+    },
+    "悬挂/称量": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "悬挂/称量"
+          }
+        }
+      }
+    },
+    "断裂": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "断裂"
+          }
+        }
+      }
+    },
+    "切/割": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "切/割"
+          }
+        }
+      }
+    },
+    "感觉": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "感觉"
+          }
+        }
+      }
+    },
+    "跟随": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "跟随"
+          }
+        }
+      }
+    },
+    "太阳/单独": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "太阳/单独"
+          }
+        }
+      }
+    },
+    "土地": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "土地"
+          }
+        }
+      }
+    },
+    "转": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "转"
+          }
+        }
+      }
+    },
+    "声音/叫喊": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "声音/叫喊"
+          }
+        }
+      }
+    },
+    "年": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "年"
+          }
+        }
+      }
+    },
+    "书": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "书"
+          }
+        }
+      }
+    },
+    "百": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "百"
+          }
+        }
+      }
+    },
+    "圆": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "圆"
+          }
+        }
+      }
+    },
+    "身体": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "身体"
+          }
+        }
+      }
+    },
+    "牙齿": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "牙齿"
+          }
+        }
+      }
+    },
+    "相等": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "相等"
+          }
+        }
+      }
+    },
+    "结束/界限": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "结束/界限"
+          }
+        }
+      }
+    },
+    "流动": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "流动"
+          }
+        }
+      }
+    },
+    "打破": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "打破"
+          }
+        }
+      }
+    },
+    "感谢/令人愉快": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "感谢/令人愉快"
+          }
+        }
+      }
+    },
+    "语言": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "语言"
+          }
+        }
+      }
+    },
+    "地方": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "地方"
+          }
+        }
+      }
+    },
+    "大": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "大"
+          }
+        }
+      }
+    },
+    "坏": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "坏"
+          }
+        }
+      }
+    },
+    "海": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "海"
+          }
+        }
+      }
+    },
+    "中间": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "中间"
+          }
+        }
+      }
+    },
+    "记忆": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "记忆"
+          }
+        }
+      }
+    },
+    "测量": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "测量"
+          }
+        }
+      }
+    },
+    "迁移": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "迁移"
+          }
+        }
+      }
+    },
+    "标准": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "标准"
+          }
+        }
+      }
+    },
+    "工作": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "工作"
+          }
+        }
+      }
+    },
+    "顺序": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "顺序"
+          }
+        }
+      }
+    },
+    "部分": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "部分"
+          }
+        }
+      }
+    },
+    "通过": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "通过"
+          }
+        }
+      }
+    },
+    "爱": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "爱"
+          }
+        }
+      }
+    },
+    "光": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "光"
+          }
+        }
+      }
+    },
+    "第一": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "第一"
+          }
+        }
+      }
+    },
+    "心理": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "心理"
+          }
+        }
+      }
+    },
+    "规则/统治": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "规则/统治"
+          }
+        }
+      }
+    },
+    "相似": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "相似"
+          }
+        }
+      }
+    },
+    "社会": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "社会"
+          }
+        }
+      }
+    },
+    "呼吸/精神": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "呼吸/精神"
+          }
+        }
+      }
+    },
+    "站立/状态": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "站立/状态"
+          }
+        }
+      }
+    },
+    "触摸": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "触摸"
+          }
+        }
+      }
+    },
+    "技术": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "技术"
+          }
+        }
+      }
+    },
+    "伸展": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "伸展"
+          }
+        }
+      }
+    },
+    "边界/结束": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "边界/结束"
+          }
+        }
+      }
+    },
+    "城市": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "城市"
+          }
+        }
+      }
+    },
+    "空": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "空"
+          }
+        }
+      }
+    },
+    "价值": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "价值"
+          }
+        }
+      }
+    },
+    "来": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "来"
+          }
+        }
+      }
+    },
+    "真实": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "真实"
+          }
+        }
+      }
+    },
+    "道路": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "道路"
+          }
+        }
+      }
+    },
+    "说": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "说"
+          }
+        }
+      }
+    },
+    "拿/运送": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "拿/运送"
+          }
+        }
+      }
+    },
+    "放置": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "放置"
+          }
+        }
+      }
+    },
+    "基础词或外来词，可整体记忆，并结合发音与例句巩固。": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "基础词或外来词，可整体记忆，并结合发音与例句巩固。"
+          }
+        }
+      }
+    },
+    "中考": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "中考"
+          }
+        }
+      }
+    },
+    "高考": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "高考"
+          }
+        }
+      }
+    },
+    "四级": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "四级"
+          }
+        }
+      }
+    },
+    "六级": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "六级"
+          }
+        }
+      }
+    },
+    "考研": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "考研"
+          }
+        }
+      }
+    },
+    "托福": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "托福"
+          }
+        }
+      }
+    },
+    "雅思": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "雅思"
+          }
+        }
+      }
+    },
+    "过去式 ": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "过去式 "
+          }
+        }
+      }
+    },
+    "过去分词 ": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "过去分词 "
+          }
+        }
+      }
+    },
+    "现在分词 ": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "现在分词 "
+          }
+        }
+      }
+    },
+    "第三人称单数 ": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "第三人称单数 "
+          }
+        }
+      }
+    },
+    "动词变化": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "动词变化"
+          }
+        }
+      }
+    },
+    "名词复数": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "名词复数"
+          }
+        }
+      }
+    },
+    "比较级 ": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "比较级 "
+          }
+        }
+      }
+    },
+    "最高级 ": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "最高级 "
+          }
+        }
+      }
+    },
+    "比较等级": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "比较等级"
+          }
+        }
+      }
+    },
+    "词性分布": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "词性分布"
+          }
+        }
+      }
+    },
+    "名词": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "名词"
+          }
+        }
+      }
+    },
+    "名词：注意可数与不可数、单复数变化及常见搭配（如 a/an、of 短语）。": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "名词：注意可数与不可数、单复数变化及常见搭配（如 a/an、of 短语）。"
+          }
+        }
+      }
+    },
+    "动词": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "动词"
+          }
+        }
+      }
+    },
+    "动词：注意时态、语态变化及是否接宾语（及物/不及物）。": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "动词：注意时态、语态变化及是否接宾语（及物/不及物）。"
+          }
+        }
+      }
+    },
+    "形容词": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "形容词"
+          }
+        }
+      }
+    },
+    "形容词：可作定语修饰名词或作表语，注意比较级与最高级。": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "形容词：可作定语修饰名词或作表语，注意比较级与最高级。"
+          }
+        }
+      }
+    },
+    "副词": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "副词"
+          }
+        }
+      }
+    },
+    "副词：常修饰动词、形容词或整个句子，注意在句中的位置。": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "副词：常修饰动词、形容词或整个句子，注意在句中的位置。"
+          }
+        }
+      }
+    },
+    "结合例句观察该词在句中的位置与搭配。": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "结合例句观察该词在句中的位置与搭配。"
+          }
+        }
+      }
+    },
+    "用法提示": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "用法提示"
+          }
+        }
+      }
+    },
+    "考试范围": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "考试范围"
+          }
+        }
+      }
+    },
+    "牛津 3000 核心词": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "牛津 3000 核心词"
+          }
+        }
+      }
+    },
+    "词频与分级": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "词频与分级"
+          }
+        }
+      }
+    },
+    "介词": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "介词"
+          }
+        }
+      }
+    },
+    "连词": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "连词"
+          }
+        }
+      }
+    },
+    "代词": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "代词"
+          }
+        }
+      }
+    },
+    "第 1 幕 · 读音": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "第 1 幕 · 读音"
+          }
+        }
+      }
+    },
+    "听美式与英式发音，跟读 3 次": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "听美式与英式发音，跟读 3 次"
+          }
+        }
+      }
+    },
+    "第 2 幕 · 释义": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "第 2 幕 · 释义"
+          }
+        }
+      }
+    },
+    "暂无释义": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "暂无释义"
+          }
+        }
+      }
+    },
+    "第 3 幕 · 词根词缀": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "第 3 幕 · 词根词缀"
+          }
+        }
+      }
+    },
+    "第 4 幕 · 例句": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "第 4 幕 · 例句"
+          }
+        }
+      }
+    },
+    "在语境中记忆": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在语境中记忆"
+          }
+        }
+      }
+    },
+    "结合例句与搭配记忆": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "结合例句与搭配记忆"
+          }
+        }
+      }
+    },
+    "第 4 幕 · 用法": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "第 4 幕 · 用法"
+          }
+        }
+      }
+    },
+    "第 5 幕 · 随堂小测": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "第 5 幕 · 随堂小测"
+          }
+        }
+      }
+    },
+    "填空自测": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "填空自测"
+          }
+        }
+      }
+    },
+    "已清空翻译历史": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已清空翻译历史"
+          }
+        }
+      }
+    },
+    "清空翻译历史失败": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "清空翻译历史失败"
+          }
+        }
+      }
+    },
+    "文档翻译": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "文档翻译"
+          }
+        }
+      }
+    },
+    "手动添加": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "手动添加"
+          }
+        }
+      }
+    },
+    "截图 OCR": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "截图 OCR"
+          }
+        }
+      }
+    },
+    "播放发音": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "播放发音"
+          }
+        }
+      }
+    },
+    "听发音，输入你听到的单词（可重复播放）": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "听发音，输入你听到的单词（可重复播放）"
+          }
+        }
+      }
+    },
+    "根据释义拼写单词": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "根据释义拼写单词"
+          }
+        }
+      }
+    },
+    "输入单词": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "输入单词"
+          }
+        }
+      }
+    },
+    "听写答案输入框": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "听写答案输入框"
+          }
+        }
+      }
+    },
+    "拼写答案输入框": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "拼写答案输入框"
+          }
+        }
+      }
+    },
+    "检查": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "检查"
+          }
+        }
+      }
+    },
+    "回答正确 ✓": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "回答正确 ✓"
+          }
+        }
+      }
+    },
+    "拼写还不正确，可以再试一次，或点击“显示答案”。": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "拼写还不正确，可以再试一次，或点击“显示答案”。"
+          }
+        }
+      }
+    },
+    "需要屏幕录制权限": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "需要屏幕录制权限"
+          }
+        }
+      }
+    },
+    "截图翻译需要读取屏幕内容进行本地文字识别。请前往系统设置 → 隐私与安全性 → 屏幕录制，授权 LexiFlow 后重试。截图仅在本机内存中处理，不会上传或保存。": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "截图翻译需要读取屏幕内容进行本地文字识别。请前往系统设置 → 隐私与安全性 → 屏幕录制，授权 LexiFlow 后重试。截图仅在本机内存中处理，不会上传或保存。"
+          }
+        }
+      }
+    },
+    "稍后": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "稍后"
+          }
+        }
+      }
+    },
+    "未获取到屏幕图像": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未获取到屏幕图像"
+          }
+        }
+      }
+    },
+    "拖动框选需要识别与翻译的区域 · Esc 取消": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "拖动框选需要识别与翻译的区域 · Esc 取消"
+          }
+        }
+      }
+    },
+    "大声朗读并尝试造句，再显示答案": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "大声朗读并尝试造句，再显示答案"
+          }
+        }
+      }
+    },
+    "⌥D 划词翻译 · ⌥⇧D 截图 OCR · ⌥V 剪贴板翻译 · ⌥B 生词本 · ⌥L 迷你复习 · ⌘⇧F 词典搜索": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "⌥D 划词翻译 · ⌥⇧D 截图 OCR · ⌥V 剪贴板翻译 · ⌥B 生词本 · ⌥L 迷你复习 · ⌘⇧F 词典搜索"
+          }
+        }
+      }
+    },
+    "暂无翻译历史": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "暂无翻译历史"
+          }
+        }
+      }
+    },
+    "清空翻译历史": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "清空翻译历史"
+          }
+        }
+      }
+    },
+    "历史": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "历史"
+          }
+        }
+      }
+    },
+    "最近翻译历史": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "最近翻译历史"
+          }
+        }
+      }
+    },
+    "导入文档": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "导入文档"
+          }
+        }
+      }
+    },
+    "导入 PDF、TXT、Markdown 或 DOCX 文档": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "导入 PDF、TXT、Markdown 或 DOCX 文档"
+          }
+        }
+      }
+    },
+    "提示：⌥D 划词 · ⌥⇧D 截图 OCR · ⌥V 剪贴板 · ⌥B 生词本 · ⌥L 迷你复习": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "提示：⌥D 划词 · ⌥⇧D 截图 OCR · ⌥V 剪贴板 · ⌥B 生词本 · ⌥L 迷你复习"
+          }
+        }
+      }
+    },
+    "先大声读出单词与例句，再尝试用它造一个句子；完成后显示答案自评。": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "先大声读出单词与例句，再尝试用它造一个句子；完成后显示答案自评。"
+          }
+        }
+      }
+    },
+    "拼写模式根据中文释义输入正确单词，适合检验主动拼写能力。": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "拼写模式根据中文释义输入正确单词，适合检验主动拼写能力。"
+          }
+        }
+      }
+    },
+    "听写模式播放单词发音，根据听到的声音输入单词；可重复播放。": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "听写模式播放单词发音，根据听到的声音输入单词；可重复播放。"
+          }
+        }
+      }
+    },
+    "口语模式展示单词与例句，跟读并尝试造句后自评。": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "口语模式展示单词与例句，跟读并尝试造句后自评。"
+          }
+        }
+      }
+    },
+    "手动添加单词": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "手动添加单词"
+          }
+        }
+      }
+    },
+    "将自动补全本地词典释义、音标与例句；按原形归并。": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "将自动补全本地词典释义、音标与例句；按原形归并。"
+          }
+        }
+      }
+    },
+    "输入单词或短语": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "输入单词或短语"
+          }
+        }
+      }
+    },
+    "要添加的单词": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "要添加的单词"
+          }
+        }
+      }
+    },
+    "添加": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "添加"
+          }
+        }
+      }
+    },
+    "今日新增": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "今日新增"
+          }
+        }
+      }
+    },
+    "待复习": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "待复习"
+          }
+        }
+      }
+    },
+    "已掌握": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已掌握"
+          }
+        }
+      }
+    },
+    "需要屏幕录制权限才能使用截图翻译；请在系统设置中授权后重试。": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "需要屏幕录制权限才能使用截图翻译；请在系统设置中授权后重试。"
+          }
+        }
+      }
+    },
+    "未识别到文字，请框选包含文字的区域后重试。": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未识别到文字，请框选包含文字的区域后重试。"
+          }
+        }
+      }
+    },
+    "拼写": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "拼写"
+          }
+        }
+      }
+    },
+    "听写": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "听写"
+          }
+        }
+      }
+    },
+    "口语": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "口语"
+          }
+        }
+      }
+    },
+    "文档过大（超过 20 MB），请拆分后再导入。": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "文档过大（超过 20 MB），请拆分后再导入。"
+          }
+        }
+      }
+    },
+    "文档中未提取到文字（可能是扫描版 PDF），可尝试截图翻译或复制文本。": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "文档中未提取到文字（可能是扫描版 PDF），可尝试截图翻译或复制文本。"
+          }
+        }
+      }
+    },
+    "PDF 无法打开": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "PDF 无法打开"
+          }
+        }
+      }
+    },
+    "textutil 失败": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "textutil 失败"
+          }
+        }
+      }
+    },
+    "翻译，让理解更简单。": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "翻译，让理解更简单。"
+          }
+        }
+      }
+    },
+    "输入单词、句子或文章，开始探索语言。词根词缀、例句、语法、英美读音与单词微课都在这里。": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "输入单词、句子或文章，开始探索语言。词根词缀、例句、语法、英美读音与单词微课都在这里。"
+          }
+        }
+      }
+    },
+    "⌥D 划词取词": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "⌥D 划词取词"
+          }
+        }
+      }
+    },
+    "⌥⇧D 截图 OCR": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "⌥⇧D 截图 OCR"
+          }
+        }
+      }
+    },
+    "⌥V 剪贴板": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "⌥V 剪贴板"
+          }
+        }
+      }
+    },
+    "本地词库 · 设备端翻译": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "本地词库 · 设备端翻译"
+          }
+        }
+      }
+    },
+    "过去式": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "过去式"
+          }
+        }
+      }
+    },
+    "过去分词": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "过去分词"
+          }
+        }
+      }
+    },
+    "现在分词": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "现在分词"
+          }
+        }
+      }
+    },
+    "第三人称单数": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "第三人称单数"
+          }
+        }
+      }
+    },
+    "复数": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "复数"
+          }
+        }
+      }
+    },
+    "比较级": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "比较级"
+          }
+        }
+      }
+    },
+    "最高级": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "最高级"
+          }
+        }
+      }
+    },
+    "原形": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "原形"
+          }
+        }
+      }
+    },
+    "常见搭配": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "常见搭配"
+          }
+        }
+      }
+    },
+    "同义词与反义词": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "同义词与反义词"
+          }
+        }
+      }
+    },
+    "近义 / 同义": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "近义 / 同义"
+          }
+        }
+      }
+    },
+    "反义词": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "反义词"
+          }
+        }
+      }
+    },
+    "词形变化": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "词形变化"
+          }
+        }
+      }
+    }
+  },
+  "version": "1.0"
+}

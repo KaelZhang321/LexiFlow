@@ -1,0 +1,14 @@
+.DS_Store
+build/
+.swiftpm/
+*.xcodeproj/
+Tests/.build/
+Tools/etl/.cache/
+Tools/etl/.venv/
+Tools/etl/build.log
+DictionaryBuilder/.cache/
+.analysis/
+*.xcresult
+.build/
+.ruff_cache/
+*.log

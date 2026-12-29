@@ -1,0 +1,347 @@
+import Foundation
+import SwiftUI
+import AppKit
+import LexiFlowCore
+
+extension LanguagePair {
+    static func detect(for text: String) -> LanguagePair {
+        let hasCJK = text.unicodeScalars.contains { scalar in
+            (0x4E00...0x9FFF).contains(scalar.value) ||
+            (0x3400...0x4DBF).contains(scalar.value) ||
+            (0xF900...0xFAFF).contains(scalar.value)
+        }
+        return hasCJK ? .zhToEn : .enToZh
+    }
+}
+
+@MainActor
+final class PanelViewModel: ObservableObject {
+    @Published var query = ""
+    @Published var isManual = false
+    @Published var isLoading = false
+    @Published var wordEntry: WordEntry?
+    @Published var systemGroups: [DefinitionGroup] = []
+    @Published var resolution: LemmaResolution?
+    @Published var lookupCount = 0
+    @Published var isCollected = false
+    @Published var contextSentence: String?
+    @Published var translation: String?
+    @Published var translationPair: LanguagePair = .enToZh
+    @Published var cleaned: CleanedText?
+    @Published var errorMessage: String?
+    @Published var statusMessage: String?
+    @Published var sourceLabel: String?
+    @Published var isTranslating = false
+    @Published var isSentenceMode = false
+    @Published var isCollecting = false
+    @Published var manualFocusToken = 0
+
+    private unowned let appModel: AppModel
+    private var currentSource: CaptureResult?
+    private var generation = 0
+
+    init(appModel: AppModel) {
+        self.appModel = appModel
+    }
+
+    var displayWord: String {
+        if let lemma = resolution?.lemma, !lemma.isEmpty { return lemma }
+        return wordEntry?.word ?? query.trimmed
+    }
+
+    var canShowWordSection: Bool {
+        wordEntry != nil || !systemGroups.isEmpty
+    }
+
+    var lookupStatusText: String? {
+        if let statusMessage, !statusMessage.isEmpty { return statusMessage }
+        guard canShowWordSection else { return nil }
+        if isCollected { return "已查询 \(max(1, lookupCount)) 次 · 学习中" }
+        return "已查询 \(max(1, lookupCount)) 次 · 未收藏"
+    }
+
+    static func isWordLike(_ raw: String) -> Bool {
+        let text = raw.trimmed
+        guard !text.isEmpty, text.count <= 40 else { return false }
+        if text.contains(where: { "。！？!?;；\n".contains($0) }) { return false }
+        let tokens = text.split(whereSeparator: { $0.isWhitespace })
+        return !tokens.isEmpty && tokens.count <= 3
+    }
+
+    // MARK: Lifecycle
+
+    func show(capture: CaptureResult?) {
+        resetState()
+        guard let capture else {
+            isManual = true
+            manualFocusToken += 1
+            statusMessage = "手动输入要查询的单词或句子"
+            return
+        }
+        currentSource = capture
+        sourceLabel = capture.appName
+        query = capture.text
+        contextSentence = capture.context
+        let text = capture.text.trimmed
+        guard !text.isEmpty else {
+            isManual = true
+            errorMessage = "没有读到选中文本，请手动输入"
+            manualFocusToken += 1
+            return
+        }
+        if Self.isWordLike(text) {
+            Task { await handleWordQuery(text) }
+        } else {
+            Task { await handleSentence(text) }
+        }
+    }
+
+    func showManual(initialText: String? = nil) {
+        let keepContext = contextSentence
+        let keepSource = currentSource
+        let keepLabel = sourceLabel
+        resetState()
+        currentSource = keepSource
+        contextSentence = keepContext
+        sourceLabel = keepLabel
+        isManual = true
+        query = initialText ?? ""
+        manualFocusToken += 1
+    }
+
+    func submitManual() {
+        let text = query.trimmed
+        guard !text.isEmpty else {
+            statusMessage = "请输入要查询的内容"
+            manualFocusToken += 1
+            return
+        }
+        isManual = false
+        errorMessage = nil
+        if Self.isWordLike(text) {
+            Task { await handleWordQuery(text) }
+        } else {
+            Task { await handleSentence(text) }
+        }
+    }
+
+    private func resetState() {
+        generation += 1
+        query = ""
+        isManual = false
+        isLoading = false
+        wordEntry = nil
+        systemGroups = []
+        resolution = nil
+        lookupCount = 0
+        isCollected = false
+        contextSentence = nil
+        translation = nil
+        cleaned = nil
+        errorMessage = nil
+        statusMessage = nil
+        sourceLabel = nil
+        isTranslating = false
+        isSentenceMode = false
+        isCollecting = false
+        currentSource = nil
+    }
+
+    // MARK: Word path
+
+    private func handleWordQuery(_ text: String) async {
+        generation += 1
+        let token = generation
+        isLoading = true
+        isSentenceMode = false
+        wordEntry = nil
+        systemGroups = []
+        translation = nil
+        cleaned = nil
+        errorMessage = nil
+        statusMessage = nil
+        isCollected = false
+        resolution = nil
+
+        guard let store = appModel.dictionaryStore else {
+            isLoading = false
+            errorMessage = "本地词典尚未就绪"
+            return
+        }
+        let outcome = await store.lookup(text)
+        guard token == generation else { return }
+
+        resolution = outcome.resolution
+        wordEntry = outcome.entry
+        if let system = outcome.systemDefinition, !system.isEmpty {
+            systemGroups = DictionaryDefinitionFormatter.parseSystemDefinition(system)
+        }
+
+        let lemma = outcome.resolution.lemma ?? text.normalizedWordKey
+        if let userStore = appModel.userStore {
+            _ = try? await userStore.recordLookup(
+                query: text,
+                normalizedLemma: lemma,
+                queryType: "word",
+                sourceApp: currentSource?.appName,
+                now: Date()
+            )
+            if let info = try? await userStore.lookupInfo(normalizedLemma: lemma) {
+                guard token == generation else { return }
+                lookupCount = info.lookupCount
+                isCollected = info.existsInVocab
+            }
+        }
+
+        if outcome.entry == nil && systemGroups.isEmpty {
+            isLoading = false
+            await handleSentence(text, fallbackFromWord: true)
+            return
+        }
+        isLoading = false
+        Task { [weak appModel] in
+            await appModel?.refreshVocab()
+            await appModel?.refreshStats()
+        }
+    }
+
+    // MARK: Sentence path
+
+    private func handleSentence(_ text: String, fallbackFromWord: Bool = false) async {
+        generation += 1
+        let token = generation
+        isSentenceMode = true
+        isTranslating = true
+        isLoading = true
+        errorMessage = nil
+        translation = nil
+        if !fallbackFromWord {
+            wordEntry = nil
+            systemGroups = []
+            resolution = nil
+        }
+
+        let cleanedResult = await Task.detached(priority: .userInitiated) {
+            TextCleaner.clean(text, hint: .auto)
+        }.value
+        guard token == generation else { return }
+        cleaned = cleanedResult
+
+        let pair = LanguagePair.detect(for: cleanedResult.text)
+        translationPair = pair
+        do {
+            let result = try await appModel.translationService.translate(
+                text: cleanedResult.text,
+                source: pair.source,
+                target: pair.target,
+                wasCleaned: cleanedResult.wasCleaned
+            )
+            guard token == generation else { return }
+            translation = result.text
+            if cleanedResult.wasCleaned {
+                statusMessage = cleanedResult.summary
+            }
+        } catch is CancellationError {
+            return
+        } catch {
+            guard token == generation else { return }
+            errorMessage = error.localizedDescription
+        }
+        isTranslating = false
+        isLoading = false
+    }
+
+    func undoCleaning() {
+        guard let cleaned else { return }
+        let original = cleaned.original
+        Task { await handleSentence(original) }
+    }
+
+    // MARK: Collect / copy / speak
+
+    func collectCurrent() {
+        guard let userStore = appModel.userStore else { return }
+        guard appModel.canAddContent else {
+            statusMessage = "试用已到期，暂时无法新增收藏；已有词条仍可复习和导出"
+            return
+        }
+        let queryText = query.trimmed
+        guard !queryText.isEmpty else { return }
+        let lemma = resolution?.lemma ?? wordEntry?.word ?? queryText
+        let displayWord = lemma
+        let normalized = (wordEntry?.normalizedWord ?? lemma).normalizedWordKey
+        let phonetic = wordEntry?.phoneticUS
+        let request = CollectRequest(
+            word: displayWord,
+            lemma: lemma,
+            normalizedLemma: normalized,
+            phonetic: phonetic,
+            context: contextSentence,
+            contextTranslation: translation,
+            sourceApp: currentSource?.appName,
+            sourceBundleID: currentSource?.bundleID,
+            sourceRef: nil,
+            tags: wordEntry?.examTags ?? [],
+            now: Date()
+        )
+        isCollecting = true
+        Task {
+            do {
+                let outcome = try await userStore.collect(request)
+                guard appModel.dictionaryStore != nil else { return }
+                isCollected = true
+                lookupCount = outcome.lookupCount
+                if outcome.isNew {
+                    statusMessage = outcome.contextAdded ? "已按原形 \(displayWord) 收藏并保存语境" : "已按原形 \(displayWord) 收藏"
+                } else if outcome.contextAdded {
+                    statusMessage = "已保存新语境 · 共 \(max(2, lookupCount)) 次查询"
+                } else {
+                    statusMessage = "已在生词本中 · 已查询 \(max(1, lookupCount)) 次"
+                }
+                if outcome.isNew {
+                    await appModel.refreshVocab()
+                    await appModel.refreshStats()
+                }
+            } catch {
+                statusMessage = "收藏失败：\(error.localizedDescription)"
+            }
+            isCollecting = false
+        }
+    }
+
+    func copyCurrent() {
+        let pasteboard = NSPasteboard.general
+        pasteboard.clearContents()
+        if let translation, !translation.isEmpty, isSentenceMode {
+            pasteboard.setString(translation, forType: .string)
+            statusMessage = "已复制译文"
+            return
+        }
+        if let entry = wordEntry {
+            let groups = DictionaryDefinitionFormatter.parseChinese(entry.definitionZH)
+            let defs = groups.flatMap { $0.senses }.joined(separator: "；")
+            pasteboard.setString("\(entry.word) \(entry.phoneticUS ?? "")\n\(defs)", forType: .string)
+            statusMessage = "已复制词条"
+            return
+        }
+        if !systemGroups.isEmpty {
+            let defs = systemGroups.flatMap { $0.senses }.joined(separator: "；")
+            pasteboard.setString(defs, forType: .string)
+            statusMessage = "已复制释义"
+            return
+        }
+        pasteboard.setString(query, forType: .string)
+        statusMessage = "已复制"
+    }
+
+    func speakWord(accent: String = "us") {
+        let text = wordEntry?.word ?? displayWord
+        appModel.speech.speak(text: text, language: "en", accent: accent)
+    }
+
+    func speakSentence() {
+        let text = translation ?? cleaned?.text ?? query
+        let pair = isSentenceMode ? translationPair : .detect(for: query)
+        appModel.speech.speak(text: text, language: pair.source)
+    }
+}

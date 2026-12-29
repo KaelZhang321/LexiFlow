@@ -1,0 +1,194 @@
+{
+  "schema_version": 2,
+  "builder_version": "2.0.0",
+  "generated_at": "2026-12-29T15:10:42Z",
+  "database_file": "dictionary.sqlite",
+  "database_sha256": "196e6f0a45809188727490a3b635bd68a11800706a2c86b8f15ba791f314f3cf",
+  "size_bytes": 55099392,
+  "counts": {
+    "dictionary_sources": 4,
+    "dictionary_entries": 44051,
+    "word_forms": 51710,
+    "word_relations": 67252,
+    "example_sentences": 12123,
+    "collocations": 13703,
+    "source_licenses": 10,
+    "words": 44051,
+    "definitions": 128043,
+    "pronunciations": 65735,
+    "etymologies": 0,
+    "morphemes": 174,
+    "examples": 12123,
+    "media_resources": 0,
+    "dictionary_fts": 44051
+  },
+  "sources": [
+    {
+      "id": "ecdict-mini",
+      "name": "ECDICT (精简版)",
+      "url": "https://github.com/skywind3000/ECDICT",
+      "license": "MIT",
+      "attribution": "ECDICT — Copyright (c) skywind3000, licensed under the MIT License. https://github.com/skywind3000/ECDICT",
+      "share_alike": false,
+      "commercial_use": true,
+      "redistribution_allowed": true,
+      "version": "2026.01",
+      "bundled": true,
+      "notes": "仓库代码为 MIT；词条数据来源需发布前复核。用于英汉基础释义、音标、词频、词形。"
+    },
+    {
+      "id": "tatoeba-cmn",
+      "name": "Tatoeba 中英例句",
+      "url": "https://tatoeba.org",
+      "license": "CC BY 2.0 FR",
+      "attribution": "Tatoeba sentences — CC BY 2.0 France, https://tatoeba.org (including contributions mirrored from tatoeba.org #user)",
+      "share_alike": false,
+      "commercial_use": true,
+      "redistribution_allowed": true,
+      "version": "2026-12",
+      "bundled": true,
+      "notes": "仅文本例句；音频许可单独审核，未随包分发音频。"
+    },
+    {
+      "id": "wordnet",
+      "name": "Princeton WordNet 3.1",
+      "url": "https://wordnet.princeton.edu/",
+      "license": "WordNet License",
+      "attribution": "Princeton WordNet 3.1 — Copyright © 2011 Princeton University. Licensed under the WordNet License. https://wordnet.princeton.edu/",
+      "share_alike": false,
+      "commercial_use": true,
+      "redistribution_allowed": true,
+      "version": "3.1",
+      "bundled": true,
+      "notes": "同义词、反义词等语义关系；保留版权与免责声明，不得用 Princeton 名义背书。"
+    },
+    {
+      "id": "cmudict",
+      "name": "CMU Pronouncing Dictionary",
+      "url": "https://github.com/cmusphinx/cmudict",
+      "license": "BSD-2-Clause",
+      "attribution": "CMU Pronouncing Dictionary — Copyright (C) 1993-2015 Carnegie Mellon University. All rights reserved. Licensed under a BSD-2-Clause style license.",
+      "share_alike": false,
+      "commercial_use": true,
+      "redistribution_allowed": true,
+      "version": "0.7b",
+      "bundled": true,
+      "notes": "美式英语 ARPAbet 音素及重音，转换为 IPA 作为美式音标辅助；非英式发音。"
+    },
+    {
+      "id": "cc-cedict",
+      "name": "CC-CEDICT",
+      "url": "https://www.mdbg.net/chinese/dictionary?page=cc-cedict",
+      "license": "CC BY-SA 4.0",
+      "attribution": "CC-CEDICT — © MDBG, licensed under CC BY-SA 4.0",
+      "share_alike": true,
+      "commercial_use": true,
+      "redistribution_allowed": true,
+      "version": "planned",
+      "bundled": false,
+      "notes": "计划用于中→英反向查询；相同方式共享义务，独立包或可分离数据集分发。"
+    },
+    {
+      "id": "kaikki-wiktionary",
+      "name": "Kaikki / Wiktionary (English)",
+      "url": "https://kaikki.org/dictionary/English/",
+      "license": "CC BY-SA 4.0 AND GFDL",
+      "attribution": "Wiktionary contributors — CC BY-SA 4.0 / GFDL; extracted by Kaikki.org (Wiktextract)",
+      "share_alike": true,
+      "commercial_use": true,
+      "redistribution_allowed": true,
+      "version": "optional",
+      "bundled": false,
+      "notes": "计划用于英英释义、词源、词形、例句；全量 JSONL 体积大，按需导入，数据与 App 自有数据分层。"
+    },
+    {
+      "id": "oewn",
+      "name": "Open English WordNet",
+      "url": "https://github.com/globalwordnet/english-wordnet",
+      "license": "CC BY 4.0",
+      "attribution": "Open English WordNet contributors — CC BY 4.0",
+      "share_alike": false,
+      "commercial_use": true,
+      "redistribution_allowed": true,
+      "version": "planned",
+      "bundled": false,
+      "notes": "计划替代/补充 WordNet 3.1 语义关系；当前使用 Princeton WordNet 3.1。"
+    },
+    {
+      "id": "freedict",
+      "name": "FreeDict",
+      "url": "https://freedict.org/",
+      "license": "Per-dictionary (many GPL)",
+      "attribution": "FreeDict dictionaries — see per-dictionary TEI header for license and attribution",
+      "share_alike": true,
+      "commercial_use": true,
+      "redistribution_allowed": true,
+      "version": "planned",
+      "bundled": false,
+      "notes": "逐个词典审核 TEI Header；GPL 词典需评估与闭源 App 的分发边界。"
+    },
+    {
+      "id": "common-voice",
+      "name": "Mozilla Common Voice",
+      "url": "https://commonvoice.mozilla.org/",
+      "license": "CC0 1.0",
+      "attribution": "Mozilla Common Voice — CC0 1.0 dataset",
+      "share_alike": false,
+      "commercial_use": true,
+      "redistribution_allowed": true,
+      "version": "planned",
+      "bundled": false,
+      "notes": "语音语料需筛选对齐，不是现成单词发音词典。"
+    },
+    {
+      "id": "macos-speech",
+      "name": "macOS AVSpeechSynthesizer",
+      "url": "https://developer.apple.com/documentation/avfaudio/avspeechsynthesizer",
+      "license": "Apple System Framework",
+      "attribution": "System TTS — AVSpeechSynthesizer (en-US / en-GB)",
+      "share_alike": false,
+      "commercial_use": true,
+      "redistribution_allowed": false,
+      "version": "system",
+      "bundled": false,
+      "notes": "离线兜底朗读；界面明确为系统合成语音，不标注为真人发音。"
+    }
+  ],
+  "license_audit": {
+    "summary": {
+      "total_sources": 10,
+      "bundled_sources": [
+        "ecdict-mini",
+        "tatoeba-cmn",
+        "wordnet",
+        "cmudict"
+      ],
+      "planned_sources": [
+        "cc-cedict",
+        "kaikki-wiktionary",
+        "oewn",
+        "freedict",
+        "common-voice",
+        "macos-speech"
+      ],
+      "issues": 0
+    },
+    "issues": []
+  },
+  "validation": {
+    "ok": true,
+    "issues": []
+  },
+  "compatibility": {
+    "min_app_version": "1.0.0",
+    "legacy_tables": [
+      "dictionary_sources",
+      "dictionary_entries",
+      "word_forms",
+      "word_relations",
+      "example_sentences",
+      "collocations"
+    ],
+    "notes": "字典库独立于 App 版本发布；支持整库离线替换，旧版 App 仍可读取 legacy 表。"
+  }
+}
