@@ -49,6 +49,15 @@ final class PanelViewModel: ObservableObject {
         self.appModel = appModel
     }
 
+    var doubleClickLookupEnabled: Bool {
+        appModel.prefs.doubleClickLookupEnabled
+    }
+
+    func setDoubleClickLookupEnabled(_ enabled: Bool) {
+        appModel.updatePrefs { $0.doubleClickLookupEnabled = enabled }
+        objectWillChange.send()
+    }
+
     var displayWord: String {
         if let lemma = resolution?.lemma, !lemma.isEmpty { return lemma }
         return wordEntry?.word ?? query.trimmed
@@ -94,7 +103,9 @@ final class PanelViewModel: ObservableObject {
             manualFocusToken += 1
             return
         }
-        if Self.isWordLike(text) {
+        if LanguagePair.detect(for: text) == .zhToEn {
+            Task { await handleSentence(text) }
+        } else if Self.isWordLike(text) {
             Task { await handleWordQuery(text) }
         } else {
             Task { await handleSentence(text) }
@@ -123,7 +134,9 @@ final class PanelViewModel: ObservableObject {
         }
         isManual = false
         errorMessage = nil
-        if Self.isWordLike(text) {
+        if LanguagePair.detect(for: text) == .zhToEn {
+            Task { await handleSentence(text) }
+        } else if Self.isWordLike(text) {
             Task { await handleWordQuery(text) }
         } else {
             Task { await handleSentence(text) }
@@ -206,6 +219,10 @@ final class PanelViewModel: ObservableObject {
             return
         }
         isLoading = false
+        // 划词弹出时自动美式发音
+        if let entry = outcome.entry, entry.language == "en" {
+            appModel.speech.speak(text: entry.word, language: "en-US", accent: "us")
+        }
         if appModel.prefs.autoCollectAfterLookup,
            outcome.entry != nil,
            !isCollected,

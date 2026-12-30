@@ -19,9 +19,17 @@ final class FloatingPanelController: NSObject, NSWindowDelegate {
     let viewModel: PanelViewModel
     private let hosting: NSHostingController<AnyView>
     private let originKey = "lexiflow.floatingPanelOrigin"
+    private let widthKey = "lexiflow.floatingPanelWidth"
+    private let defaultCompactWidth: CGFloat = 320
     private var userMoved = false
     private var isProgrammaticPositioning = false
     private var cancellables = Set<AnyCancellable>()
+
+    private var currentPanelWidth: CGFloat {
+        let saved = UserDefaults.standard.double(forKey: widthKey)
+        if saved >= 280 && saved <= 560 { return CGFloat(saved) }
+        return defaultCompactWidth
+    }
 
     init(appModel: AppModel) {
         let model = PanelViewModel(appModel: appModel)
@@ -32,14 +40,21 @@ final class FloatingPanelController: NSObject, NSWindowDelegate {
             .environment(\.lfAccentStyle, appModel.prefs.accentStyle)
         self.hosting = NSHostingController(rootView: AnyView(root))
 
-        let rect = NSRect(x: 0, y: 0, width: LFSpacing.panelWidth, height: 200)
+        let initialWidth: CGFloat = {
+            let saved = UserDefaults.standard.double(forKey: "lexiflow.floatingPanelWidth")
+            return (saved >= 280 && saved <= 560) ? CGFloat(saved) : 320
+        }()
+        let rect = NSRect(x: 0, y: 0, width: initialWidth, height: 220)
         self.panel = FloatingPanel(
             contentRect: rect,
-            styleMask: [.borderless, .nonactivatingPanel, .fullSizeContentView],
+            styleMask: [.borderless, .nonactivatingPanel, .fullSizeContentView, .resizable],
             backing: .buffered,
             defer: false
         )
         super.init()
+
+        panel.minSize = NSSize(width: 280, height: 170)
+        panel.maxSize = NSSize(width: 560, height: 520)
 
         panel.contentViewController = hosting
         panel.isFloatingPanel = true
@@ -122,11 +137,12 @@ final class FloatingPanelController: NSObject, NSWindowDelegate {
 
     private func refreshLayout(forcePosition: Bool = false) {
         guard panel.isVisible || forcePosition else { return }
-        let fitting = hosting.sizeThatFits(in: NSSize(width: LFSpacing.panelWidth, height: 2000))
-        let height = min(max(fitting.height, 90), LFSpacing.panelMaxHeight)
+        let targetWidth = currentPanelWidth
+        let fitting = hosting.sizeThatFits(in: NSSize(width: targetWidth, height: 2000))
+        let height = min(max(fitting.height, 140), 340)
         var frame = panel.frame
         let top = frame.maxY
-        frame.size = NSSize(width: LFSpacing.panelWidth, height: height)
+        frame.size = NSSize(width: targetWidth, height: height)
         if forcePosition || frame.origin.equalTo(.zero) {
             frame.origin = targetOrigin(for: frame.size)
         } else {
@@ -136,6 +152,12 @@ final class FloatingPanelController: NSObject, NSWindowDelegate {
         isProgrammaticPositioning = true
         panel.setFrame(frame, display: true)
         isProgrammaticPositioning = false
+    }
+
+    func windowDidResize(_ notification: Notification) {
+        guard !isProgrammaticPositioning else { return }
+        let w = min(max(panel.frame.width, 280), 560)
+        UserDefaults.standard.set(Double(w), forKey: widthKey)
     }
 
     private func targetOrigin(for size: NSSize) -> NSPoint {

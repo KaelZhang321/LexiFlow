@@ -35,9 +35,9 @@ public enum WordRootAnalyzer {
         ("over-", "过度/在上"), ("post-", "在…之后"), ("pre-", "在…之前"), ("pro-", "向前/支持"), ("sub-", "在下/次"),
         ("tele-", "远距离"), ("dis-", "不/分开"), ("mis-", "错误"), ("non-", "非"), ("out-", "向外/超过"),
         ("bio-", "生命"), ("geo-", "地球"), ("co-", "共同"), ("con-", "共同/一起"), ("com-", "共同/一起"),
-        ("de-", "向下/去除"), ("en-", "使…"), ("em-", "使…"), ("ex-", "向外/前任"), ("in-", "不/向内"),
-        ("im-", "不/向内"), ("re-", "再次/回"), ("un-", "不/相反"), ("uni-", "单一"), ("mono-", "单一"),
-        ("poly-", "多"), ("per-", "贯穿/完全"), ("pre-", "预先")
+        ("de-", "向下/去除"), ("en-", "使…"), ("em-", "使…"), ("ex-", "向外/前任"), ("e-", "出来/向外"),
+        ("in-", "不/向内"), ("im-", "不/向内"), ("re-", "再次/回"), ("un-", "不/相反"), ("uni-", "单一"),
+        ("mono-", "单一"), ("poly-", "多"), ("per-", "贯穿/完全"), ("pre-", "预先")
     ]
 
     private static let suffixes: [(String, String)] = [
@@ -75,7 +75,24 @@ public enum WordRootAnalyzer {
         ("prim", "第一"), ("psych", "心理"), ("reg", "规则/统治"), ("simil", "相似"), ("soci", "社会"),
         ("spir", "呼吸/精神"), ("stat", "站立/状态"), ("tang", "触摸"), ("techn", "技术"), ("tend", "伸展"),
         ("termin", "边界/结束"), ("urb", "城市"), ("vac", "空"), ("val", "价值"), ("ven", "来"),
-        ("ver", "真实"), ("via", "道路"), ("dict", "说"), ("port", "拿/运送"), ("pos", "放置")
+        ("ver", "真实"), ("via", "道路"), ("dict", "说"), ("port", "拿/运送"), ("pos", "放置"),
+        ("merge", "沉没/浸入/合并"), ("merg", "沉没/浸入"), ("mers", "沉没/浸入"),
+        ("gen", "产生/天赋/种类"), ("cept", "拿/抓"), ("fer", "带来/承载"), ("press", "压"),
+        ("serve", "保持/服务"), ("tain", "握住/保持"), ("solve", "解开/溶解"), ("volve", "滚/转"),
+        ("clude", "关闭"), ("clus", "关闭"), ("sume", "拿取"), ("sist", "站立"), ("cede", "走/让步")
+    ]
+
+    private static let rootCognates: [String: String] = [
+        "merge": "同根词：merge（合并）、emerge（浮现）、submerge（淹没）、immerse（沉浸）、emergency（紧急情况）",
+        "merg": "同根词：merge（合并）、emerge（浮现）、submerge（淹没）、immerse（沉浸）、emergency（紧急情况）",
+        "mers": "同根词：immerse（沉浸）、submerge（淹没）、emerge（浮现）、merge（合并）",
+        "gen": "同根词：genius（天才）、generate（产生）、genuine（真诚的）、general（普遍的）",
+        "spect": "同根词：inspect（检查）、respect（尊重）、prospect（前景）、aspect（方面）",
+        "struct": "同根词：structure（结构）、construct（建造）、instruct（指导）、destruct（破坏）",
+        "duct": "同根词：conduct（传导/行为）、produce（生产）、introduce（介绍）、reduce（减少）",
+        "tract": "同根词：attract（吸引）、extract（提取）、contract（合同/收缩）、distract（分心）",
+        "ject": "同根词：project（项目/投射）、reject（拒绝）、inject（注入）、object（物体/反对）",
+        "port": "同根词：import（进口）、export（出口）、transport（运输）、support（支持）"
     ]
 
     public static func analyze(word: String) -> [RootAffix] {
@@ -86,7 +103,14 @@ public enum WordRootAnalyzer {
 
         for (prefix, meaning) in prefixes.sorted(by: { $0.0.count > $1.0.count }) {
             let raw = String(prefix.dropLast())
-            guard lower.hasPrefix(raw), lower.count > raw.count + 2 else { continue }
+            // 单字母前缀（如 e-）仅在后面紧跟已知词根（如 emerge = e + merge）时匹配，避免误伤普通词
+            if raw.count == 1 {
+                let rest = String(lower.dropFirst())
+                let matchesKnownRoot = roots.contains { rest.hasPrefix($0.0) }
+                guard lower.hasPrefix(raw), matchesKnownRoot else { continue }
+            } else {
+                guard lower.hasPrefix(raw), lower.count > raw.count + 2 else { continue }
+            }
             if seen.insert("p:" + raw).inserted {
                 result.append(RootAffix(kind: .prefix, text: prefix, meaning: meaning))
             }
@@ -94,9 +118,12 @@ public enum WordRootAnalyzer {
         }
 
         for (root, meaning) in roots.sorted(by: { $0.0.count > $1.0.count }) {
-            guard lower.contains(root), lower.count >= root.count + 2 else { continue }
+            guard lower.contains(root), lower.count >= root.count else { continue }
             if seen.insert("r:" + root).inserted {
                 result.append(RootAffix(kind: .root, text: root, meaning: meaning))
+                if let cognates = rootCognates[root], seen.insert("c:" + root).inserted {
+                    result.append(RootAffix(kind: .note, text: "同根扩展", meaning: cognates))
+                }
             }
             if result.filter({ $0.kind == .root }).count >= 2 { break }
         }

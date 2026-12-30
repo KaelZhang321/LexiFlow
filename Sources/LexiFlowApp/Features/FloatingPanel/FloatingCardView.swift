@@ -11,26 +11,19 @@ struct FloatingCardView: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            header
-            Divider().overlay(LFColor.borderSubtle)
-
             ScrollView {
                 content
-                    .padding(14)
+                    .padding(.horizontal, 14)
+                    .padding(.top, 12)
+                    .padding(.bottom, 10)
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
-            .frame(maxHeight: LFSpacing.panelMaxHeight - 82)
+            .frame(maxHeight: 280)
 
-            if !vm.isManual && (vm.canShowWordSection || vm.translation != nil) {
-                if vm.isCollected && vm.canShowWordSection {
-                    postCollectStrip
-                        .transition(.opacity.combined(with: .move(edge: .bottom)))
-                }
-                Divider().overlay(LFColor.borderSubtle)
-                bottomActionBar
-            }
+            Divider().overlay(LFColor.borderSubtle)
+            bottomActionBar
         }
-        .frame(width: LFSpacing.panelWidth)
+        .frame(minWidth: 280, maxWidth: .infinity)
         .background {
             if reduceTransparency {
                 RoundedRectangle(cornerRadius: LFRadius.xl, style: .continuous).fill(LFColor.surfaceRaised)
@@ -222,28 +215,88 @@ struct FloatingCardView: View {
 
     private var wordSection: some View {
         VStack(alignment: .leading, spacing: LFSpacing.sm) {
-            HStack(alignment: .firstTextBaseline, spacing: LFSpacing.sm) {
+            // 第一行：单词 + 收藏星标（存词同时存语境）+ 置顶/关闭
+            HStack(alignment: .center, spacing: LFSpacing.xs) {
                 Text(vm.displayWord)
                     .font(LFFont.wordCompact(scale: scale))
                     .foregroundStyle(LFColor.textPrimary)
-                    .lineLimit(2)
-                    .minimumScaleFactor(0.7)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.75)
                     .textSelection(.enabled)
                 Spacer(minLength: 4)
-                pronunciationMiniChip("US", accent: "us")
-                pronunciationMiniChip("UK", accent: "uk")
+                Button {
+                    if !vm.isCollected {
+                        vm.collectCurrent()
+                    }
+                } label: {
+                    Image(systemName: vm.isCollected ? "star.fill" : "star")
+                        .font(LFFont.callout(scale: scale, weight: .medium))
+                        .foregroundStyle(vm.isCollected ? LFColor.warning : LFColor.textSecondary)
+                }
+                .buttonStyle(.plain)
+                .disabled(vm.isCollecting)
+                .keyboardShortcut("s", modifiers: .command)
+                .help(vm.isCollected ? "已收藏（含当前语境）" : "收藏到生词本并保存当前语境 ⌘S")
+
+                LFIconButton(
+                    systemImage: vm.isPinned ? "pin.fill" : "pin",
+                    tooltip: vm.isPinned ? "取消固定 ⌘P" : "固定浮窗 ⌘P",
+                    tint: LFColor.textTertiary,
+                    active: vm.isPinned,
+                    size: 22,
+                    iconSize: 10
+                ) {
+                    vm.isPinned.toggle()
+                }
+                .keyboardShortcut("p", modifiers: .command)
+
+                LFIconButton(
+                    systemImage: "xmark",
+                    tooltip: "关闭浮窗 Esc",
+                    tint: LFColor.textTertiary,
+                    size: 22,
+                    iconSize: 10
+                ) {
+                    NotificationCenter.default.post(name: .lexiflowClosePanel, object: nil)
+                }
             }
 
+            // 第二行：英 ['...'] 🔊   美 ['...'] 🔊
             if let entry = vm.wordEntry {
-                HStack(spacing: 6) {
-                    if let phonetic = entry.phoneticUS ?? entry.phoneticUK, !phonetic.isEmpty {
-                        Text("/\(phonetic)/")
-                            .font(LFFont.callout(scale: scale))
-                            .foregroundStyle(LFColor.textSecondary)
+                let ukIPA = entry.phoneticUK ?? entry.phoneticUS
+                let usIPA = entry.phoneticUS ?? entry.phoneticUK
+                HStack(spacing: LFSpacing.md) {
+                    Button {
+                        vm.speakWord(accent: "uk")
+                    } label: {
+                        HStack(spacing: 4) {
+                            Text(ukIPA.map { "英 [\($0)]" } ?? "英")
+                                .font(LFFont.footnote(scale: scale))
+                                .foregroundStyle(LFColor.textSecondary)
+                                .lineLimit(1)
+                            Image(systemName: "speaker.wave.2")
+                                .font(LFFont.caption(scale: scale))
+                                .foregroundStyle(LFColor.accent)
+                        }
                     }
-                    ForEach(entry.examTags.prefix(3), id: \.self) { tag in
-                        MetaChip(text: tag.uppercased(), tint: LFColor.info, softBackground: LFColor.infoSoft)
+                    .buttonStyle(.plain)
+                    .help("英式发音")
+
+                    Button {
+                        vm.speakWord(accent: "us")
+                    } label: {
+                        HStack(spacing: 4) {
+                            Text(usIPA.map { "美 [\($0)]" } ?? "美")
+                                .font(LFFont.footnote(scale: scale))
+                                .foregroundStyle(LFColor.textSecondary)
+                                .lineLimit(1)
+                            Image(systemName: "speaker.wave.2")
+                                .font(LFFont.caption(scale: scale))
+                                .foregroundStyle(LFColor.accent)
+                        }
                     }
+                    .buttonStyle(.plain)
+                    .help("美式发音")
                 }
             }
 
@@ -254,39 +307,26 @@ struct FloatingCardView: View {
                     .foregroundStyle(LFColor.accent)
             }
 
+            // 主体：最显眼位置展示完整清晰的词义
             if let entry = vm.wordEntry {
                 let zhGroups = DictionaryDefinitionFormatter.parseChinese(entry.definitionZH)
                 if !zhGroups.isEmpty {
-                    DefinitionListView(groups: Array(zhGroups.prefix(3)), compact: true, maxSensesPerGroup: 3)
+                    DefinitionListView(groups: Array(zhGroups.prefix(4)), compact: true, maxSensesPerGroup: 5)
                         .padding(.top, 2)
-                }
-                if zhGroups.count > 3 {
-                    Button("更多释义 ›") { vm.openInMainWindow() }
-                        .buttonStyle(LFButtonStyle(variant: .ghost, size: .small))
-                }
-            } else if !vm.systemGroups.isEmpty {
-                LFOverline(title: "系统词典")
-                DefinitionListView(groups: Array(vm.systemGroups.prefix(3)), compact: true, maxSensesPerGroup: 3)
-            }
-
-            if let context = vm.contextSentence, !context.isEmpty {
-                HStack(alignment: .top, spacing: LFSpacing.sm) {
-                    RoundedRectangle(cornerRadius: 1, style: .continuous)
-                        .fill(LFColor.accent)
-                        .frame(width: 2)
-                    Text(context)
+                } else if let en = entry.definitionEN, !en.isEmpty {
+                    Text(en)
                         .font(LFFont.callout(scale: scale))
-                        .foregroundStyle(LFColor.textSecondary)
-                        .lineLimit(3)
+                        .foregroundStyle(LFColor.textPrimary)
                         .fixedSize(horizontal: false, vertical: true)
                 }
-                .padding(.vertical, 4)
+            } else if !vm.systemGroups.isEmpty {
+                DefinitionListView(groups: Array(vm.systemGroups.prefix(4)), compact: true, maxSensesPerGroup: 4)
             }
 
-            if let status = vm.lookupStatusText, !vm.isCollected {
+            if let status = vm.statusMessage, !status.isEmpty {
                 Text(status)
                     .font(LFFont.caption(scale: scale, weight: .regular))
-                    .foregroundStyle(LFColor.textTertiary)
+                    .foregroundStyle(LFColor.success)
             }
         }
     }
@@ -418,54 +458,37 @@ struct FloatingCardView: View {
 
     private var bottomActionBar: some View {
         HStack(spacing: LFSpacing.sm) {
-            if vm.canShowWordSection {
-                Button {
-                    if vm.isCollected {
-                        if vm.isAddingContext {
-                            vm.isAddingContext = false
-                        } else {
-                            vm.beginAddContext()
-                        }
-                    } else {
-                        vm.collectCurrent()
-                    }
-                } label: {
-                    HStack(spacing: 4) {
-                        Image(systemName: vm.isCollected ? "star.fill" : "star")
-                        Text(vm.isCollected ? "再存语境" : "收藏")
-                    }
-                }
-                .buttonStyle(LFButtonStyle(variant: vm.isCollected ? .secondary : .primary, size: .small))
-                .disabled(vm.isCollecting)
-                .keyboardShortcut("s", modifiers: .command)
-                .help(vm.isCollected ? "添加/编辑语境句子 ⌘S" : "收藏到生词本 ⌘S")
-
-                Button {
-                    vm.openInMainWindow()
-                } label: {
-                    Text("详情")
-                }
-                .buttonStyle(LFButtonStyle(variant: .secondary, size: .small))
-                .keyboardShortcut(.return, modifiers: .command)
-                .help("在翻译软件中查看详情 ⌘↩")
+            Button {
+                vm.openInMainWindow()
+            } label: {
+                Text("详细")
+                    .font(LFFont.callout(scale: scale, weight: .medium))
+                    .foregroundStyle(LFColor.accent)
+                    .padding(.horizontal, LFSpacing.sm)
+                    .padding(.vertical, 4)
+                    .contentShape(Rectangle())
             }
+            .buttonStyle(.plain)
+            .keyboardShortcut(.return, modifiers: .command)
+            .help("在主窗口展开详情 ⌘↩")
 
             Spacer(minLength: 4)
 
-            LFIconButton(systemImage: "doc.on.doc", tooltip: "复制 ⌘C", size: 28, iconSize: 13) {
-                vm.copyCurrent()
-            }
-            .keyboardShortcut("c", modifiers: .command)
-
-            LFIconButton(systemImage: "speaker.wave.2", tooltip: "朗读", size: 28, iconSize: 13) {
-                if vm.canShowWordSection {
-                    vm.speakWord(accent: "us")
-                } else {
-                    vm.speakSentence()
-                }
+            HStack(spacing: 6) {
+                Text("划译")
+                    .font(LFFont.footnote(scale: scale))
+                    .foregroundStyle(LFColor.textSecondary)
+                Toggle("", isOn: Binding(
+                    get: { vm.doubleClickLookupEnabled },
+                    set: { vm.setDoubleClickLookupEnabled($0) }
+                ))
+                .toggleStyle(.switch)
+                .controlSize(.mini)
+                .labelsHidden()
+                .help("开启或关闭划词翻译功能")
             }
         }
         .padding(.horizontal, 14)
-        .frame(height: 44)
+        .frame(height: 38)
     }
 }
