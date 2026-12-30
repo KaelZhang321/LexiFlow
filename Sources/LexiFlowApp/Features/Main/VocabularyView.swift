@@ -351,7 +351,7 @@ struct VocabularyView: View {
 
         VStack(alignment: .leading, spacing: 10) {
             SectionTitle(title: "近义词与反义词")
-            WordRelationsView(relations: relations)
+            WordRelationsView(relations: relations, glosses: appModel.selectedRelationGlosses)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .cardBackground()

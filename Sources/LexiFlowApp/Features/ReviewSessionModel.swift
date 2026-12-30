@@ -17,10 +17,12 @@ final class ReviewSessionModel: ObservableObject {
     @Published var mode: ReviewMode = .flashcard
     @Published var justFinished = false
     @Published private(set) var currentEntry: WordEntry?
+    @Published private(set) var currentRelationGlosses: [String: String] = [:]
 
     private var store: UserStore?
     private var configProvider: () -> SchedulerConfig = { SchedulerConfig() }
     private var entryProvider: (String) async -> WordEntry? = { _ in nil }
+    private var glossProvider: ([String]) async -> [String: String] = { _ in [:] }
     private let scheduler = FSRSScheduler()
 
     var currentCard: DueCard? { queue.first }
@@ -36,10 +38,12 @@ final class ReviewSessionModel: ObservableObject {
 
     func configure(store: UserStore,
                    configProvider: @escaping () -> SchedulerConfig,
-                   entryProvider: @escaping (String) async -> WordEntry? = { _ in nil }) {
+                   entryProvider: @escaping (String) async -> WordEntry? = { _ in nil },
+                   glossProvider: @escaping ([String]) async -> [String: String] = { _ in [:] }) {
         self.store = store
         self.configProvider = configProvider
         self.entryProvider = entryProvider
+        self.glossProvider = glossProvider
     }
 
     /// 读取最新待复习队列并重置会话。
@@ -133,6 +137,7 @@ final class ReviewSessionModel: ObservableObject {
     func reset() {
         queue = []
         currentEntry = nil
+        currentRelationGlosses = [:]
         total = 0
         isActive = false
         justFinished = false
@@ -144,16 +149,27 @@ final class ReviewSessionModel: ObservableObject {
         errorMessage = nil
     }
 
-    /// 查询当前卡片单词的词典详情，并填充卡片释义预览（供选择/拼写/菜单栏复习使用）。
+    /// 查询当前卡片单词的词典详情与近义/反义词中文释义，并填充卡片释义预览（供选择/拼写/菜单栏复习使用）。
     private func loadCurrentEntry() async {
         guard let card = currentCard else {
             currentEntry = nil
+            currentRelationGlosses = [:]
             return
         }
         let entry = await entryProvider(card.word)
+        var glosses: [String: String] = [:]
+        if let entry {
+            let relationWords = entry.relations
+                .filter { $0.type == .synonym || $0.type == .antonym }
+                .map(\.word)
+            if !relationWords.isEmpty {
+                glosses = await glossProvider(relationWords)
+            }
+        }
         guard currentCard?.vocabID == card.vocabID,
               let index = queue.firstIndex(where: { $0.vocabID == card.vocabID }) else { return }
         currentEntry = entry
+        currentRelationGlosses = glosses
         guard let entry else { return }
         let zh = entry.definitionZH?.trimmed ?? ""
         let en = entry.definitionEN?.trimmed ?? ""

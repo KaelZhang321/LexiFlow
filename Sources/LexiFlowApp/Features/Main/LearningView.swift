@@ -513,35 +513,95 @@ struct LearningView: View {
                 }
                 .buttonStyle(GhostButtonStyle())
             }
-            if let preview = card.definitionPreview, !preview.isEmpty {
-                let groups = DictionaryDefinitionFormatter.parseChinese(preview)
-                if !groups.isEmpty {
-                    DefinitionListView(groups: Array(groups.prefix(4)), maxSensesPerGroup: 4)
-                } else {
-                    Text(preview)
-                        .font(.system(size: 14))
-                        .foregroundStyle(Theme.textPrimary)
-                        .fixedSize(horizontal: false, vertical: true)
+            let definitionText = (card.definitionPreview?.isEmpty == false ? card.definitionPreview : session.currentEntry?.definitionZH) ?? ""
+            if !definitionText.isEmpty {
+                VStack(alignment: .leading, spacing: 6) {
+                    HStack {
+                        Text("释义")
+                            .font(.system(size: 11.5, weight: .semibold))
+                            .foregroundStyle(Theme.textTertiary)
+                        Spacer()
+                        if let entry = session.currentEntry {
+                            SourceBadge(source: entry.source)
+                        }
+                    }
+                    let groups = DictionaryDefinitionFormatter.parseChinese(definitionText)
+                    if !groups.isEmpty {
+                        DefinitionListView(groups: Array(groups.prefix(4)), maxSensesPerGroup: 4)
+                    } else {
+                        Text(definitionText)
+                            .font(.system(size: 14))
+                            .foregroundStyle(Theme.textPrimary)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
                 }
             }
             if let entry = session.currentEntry {
                 let roots = WordRootsView.merged(dictionaryRoots: entry.dictionaryRoots, word: card.word)
-                if !roots.isEmpty {
-                    Divider()
-                    VStack(alignment: .leading, spacing: 6) {
-                        Text("词根词缀")
-                            .font(.system(size: 11.5, weight: .semibold))
+                Divider()
+                VStack(alignment: .leading, spacing: 6) {
+                    Text("词根词缀")
+                        .font(.system(size: 11.5, weight: .semibold))
+                        .foregroundStyle(Theme.textTertiary)
+                    if roots.isEmpty {
+                        Text("暂无词根词缀数据")
+                            .font(.system(size: 12.5))
                             .foregroundStyle(Theme.textTertiary)
+                    } else {
                         WordRootsView(roots: roots, compact: true)
                     }
                 }
-                if entry.relations.contains(where: { $0.type == .synonym || $0.type == .antonym }) {
+                Divider()
+                VStack(alignment: .leading, spacing: 6) {
+                    Text("近义词与反义词")
+                        .font(.system(size: 11.5, weight: .semibold))
+                        .foregroundStyle(Theme.textTertiary)
+                    WordRelationsView(relations: entry.relations,
+                                      compact: true,
+                                      glosses: session.currentRelationGlosses)
+                }
+                if !entry.collocations.isEmpty {
                     Divider()
                     VStack(alignment: .leading, spacing: 6) {
-                        Text("近义词与反义词")
+                        Text("常见搭配")
                             .font(.system(size: 11.5, weight: .semibold))
                             .foregroundStyle(Theme.textTertiary)
-                        WordRelationsView(relations: entry.relations, compact: true)
+                        LazyVGrid(columns: [GridItem(.adaptive(minimum: 120), spacing: 6, alignment: .leading)], alignment: .leading, spacing: 6) {
+                            ForEach(Array(entry.collocations.prefix(6)), id: \.self) { phrase in
+                                Text(phrase)
+                                    .font(.system(size: 12.5, weight: .medium))
+                                    .foregroundStyle(Theme.textPrimary)
+                                    .lineLimit(1)
+                                    .padding(.horizontal, 9)
+                                    .padding(.vertical, 4)
+                                    .frame(maxWidth: .infinity, alignment: .leading)
+                                    .background(Theme.fill)
+                                    .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+                            }
+                        }
+                    }
+                }
+                if !entry.examples.isEmpty {
+                    Divider()
+                    VStack(alignment: .leading, spacing: 6) {
+                        Text("例句")
+                            .font(.system(size: 11.5, weight: .semibold))
+                            .foregroundStyle(Theme.textTertiary)
+                        ForEach(Array(entry.examples.prefix(2))) { example in
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(example.en)
+                                    .font(.system(size: 13))
+                                    .foregroundStyle(Theme.textPrimary)
+                                    .fixedSize(horizontal: false, vertical: true)
+                                    .textSelection(.enabled)
+                                if !example.zh.isEmpty {
+                                    Text(example.zh)
+                                        .font(.system(size: 12))
+                                        .foregroundStyle(Theme.textSecondary)
+                                        .fixedSize(horizontal: false, vertical: true)
+                                }
+                            }
+                        }
                     }
                 }
             }

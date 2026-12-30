@@ -32,6 +32,7 @@ extension AppModel {
             selectedContexts = []
             selectedEntry = nil
             selectedSystemDefinition = nil
+            selectedRelationGlosses = [:]
         }
     }
 
@@ -45,10 +46,18 @@ extension AppModel {
             selectedContexts = contexts
             if let item {
                 let outcome = await dictionaryStore.lookup(item.lemma)
+                let relationWords = (outcome.entry?.relations ?? [])
+                    .filter { $0.type == .synonym || $0.type == .antonym }
+                    .map(\.word)
+                let glosses = relationWords.isEmpty ? [:] : await dictionaryStore.glosses(for: relationWords)
                 if selectedVocabID == id {
                     selectedEntry = outcome.entry
                     selectedSystemDefinition = outcome.systemDefinition
+                    selectedRelationGlosses = glosses
                 }
+            } else if selectedVocabID == id {
+                selectedEntry = nil
+                selectedRelationGlosses = [:]
             }
         } catch {
             showToast("读取词条详情失败")

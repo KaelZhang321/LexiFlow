@@ -97,6 +97,7 @@ final class AppModel: ObservableObject {
     @Published var selectedContexts: [VocabContext] = []
     @Published var selectedEntry: WordEntry?
     @Published var selectedSystemDefinition: String?
+    @Published var selectedRelationGlosses: [String: String] = [:]
 
     // MARK: Stats / dictionary
     @Published var stats: VocabStats = VocabStats()
@@ -196,7 +197,8 @@ final class AppModel: ObservableObject {
             reviewSession.configure(
                 store: opened.0,
                 configProvider: { [weak self] in self?.prefs.schedulerConfig ?? SchedulerConfig() },
-                entryProvider: { word in await opened.1.lookup(word).entry }
+                entryProvider: { word in await opened.1.lookup(word).entry },
+                glossProvider: { words in await opened.1.glosses(for: words) }
             )
             isReady = true
             await refreshAll()
@@ -407,6 +409,10 @@ final class AppModel: ObservableObject {
             entryProvider: { [weak self] word in
                 guard let dictionary = self?.dictionaryStore else { return nil }
                 return await dictionary.lookup(word).entry
+            },
+            glossProvider: { [weak self] words in
+                guard let dictionary = self?.dictionaryStore else { return [:] }
+                return await dictionary.glosses(for: words)
             }
         )
         reviewSession.mode = mode ?? prefs.reviewMode

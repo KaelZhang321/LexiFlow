@@ -99,6 +99,10 @@ final class MenuBarController: NSObject {
                 entryProvider: { [weak appModel] word in
                     guard let dictionary = appModel?.dictionaryStore else { return nil }
                     return await dictionary.lookup(word).entry
+                },
+                glossProvider: { [weak appModel] words in
+                    guard let dictionary = appModel?.dictionaryStore else { return [:] }
+                    return await dictionary.glosses(for: words)
                 }
             )
         }

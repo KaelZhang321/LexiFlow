@@ -239,6 +239,7 @@ struct WordRootsView: View {
 struct WordRelationsView: View {
     let relations: [WordRelation]
     var compact: Bool = false
+    var glosses: [String: String] = [:]
     var onSelect: ((String) -> Void)? = nil
 
     private var synonyms: [String] {
@@ -285,7 +286,7 @@ struct WordRelationsView: View {
             Text(title)
                 .font(.system(size: 11, weight: .semibold))
                 .foregroundStyle(Theme.textTertiary)
-            LazyVGrid(columns: [GridItem(.adaptive(minimum: 96), spacing: 6, alignment: .leading)], alignment: .leading, spacing: 6) {
+            LazyVGrid(columns: [GridItem(.adaptive(minimum: 120), spacing: 6, alignment: .leading)], alignment: .leading, spacing: 6) {
                 ForEach(words, id: \.self) { word in
                     if let onSelect {
                         Button { onSelect(word) } label: {
@@ -301,15 +302,30 @@ struct WordRelationsView: View {
         }
     }
 
+    private func gloss(for word: String) -> String {
+        let value = glosses[word] ?? glosses[word.lowercased()] ?? ""
+        return value.trimmed
+    }
+
     private func chip(word: String, tint: Color) -> some View {
-        Text(word)
-            .font(.system(size: 12.5, weight: .medium))
-            .foregroundStyle(tint)
-            .lineLimit(1)
-            .padding(.horizontal, 9)
-            .padding(.vertical, 4)
-            .background(tint.opacity(0.11))
-            .clipShape(Capsule())
+        let meaning = gloss(for: word)
+        return HStack(spacing: 5) {
+            Text(word)
+                .font(.system(size: 12.5, weight: .medium))
+                .foregroundStyle(tint)
+                .lineLimit(1)
+            if !meaning.isEmpty {
+                Text(meaning)
+                    .font(.system(size: 11))
+                    .foregroundStyle(Theme.textSecondary)
+                    .lineLimit(1)
+            }
+        }
+        .padding(.horizontal, 9)
+        .padding(.vertical, 4)
+        .background(tint.opacity(0.11))
+        .clipShape(Capsule())
+        .help(meaning.isEmpty ? word : "\(word)：\(meaning)")
     }
 }
 
