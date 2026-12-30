@@ -301,20 +301,7 @@ struct TranslateView: View {
                     .font(LFFont.callout(scale: scale, weight: .semibold))
                     .foregroundStyle(LFColor.textSecondary)
 
-                if isSingleEnglishWord {
-                    // 单单词模式：综合（5 源去重） / 本机（离线词典）
-                    HStack(spacing: 2) {
-                        languageSegment(title: "综合", active: !appModel.useLocalWordTab) {
-                            appModel.selectWordDetailTab(local: false)
-                        }
-                        languageSegment(title: "本机", active: appModel.useLocalWordTab) {
-                            appModel.selectWordDetailTab(local: true)
-                        }
-                    }
-                    .padding(2)
-                    .background(LFColor.fill)
-                    .clipShape(RoundedRectangle(cornerRadius: LFRadius.segmentContainer, style: .continuous))
-                } else {
+                if !isSingleEnglishWord {
                     // 多词 / 句子 / 中译英模式：Google / Baidu / 本机 三源独立结果切换
                     HStack(spacing: 2) {
                         ForEach(TranslationEngineMode.allCases) { tab in
@@ -377,19 +364,14 @@ struct TranslateView: View {
                         .padding(.bottom, LFSpacing.lg)
                 }
             } else if isSingleEnglishWord {
-                if !appModel.useLocalWordTab {
-                    ScrollView {
-                        aggregatedWordPage
-                            .padding(.bottom, LFSpacing.lg)
-                    }
-                } else if let entry = appModel.translateEntry {
+                if let entry = appModel.translateEntry {
                     WordStudyPanel(entry: entry) {
                         EmptyView()
                     }
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                 } else {
                     ScrollView {
-                        sentenceResultArea
+                        aggregatedWordPage
                             .padding(.bottom, LFSpacing.lg)
                     }
                 }

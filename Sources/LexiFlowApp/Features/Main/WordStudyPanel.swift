@@ -82,12 +82,23 @@ struct WordStudyPanel<Footer: View>: View {
 
     private var isEnglishEntry: Bool { entry.language == "en" }
 
-    private var allExamples: [WordExample] {
-        let googleEx: [WordExample] = (activeGoogleResult?.googleExamples ?? []).map { sentence in
-            WordExample(en: sentence, zh: "", source: "Google 免费翻译", category: "Google 官方例句")
+    private var aggregated: AggregatedWordDetail? {
+        guard let detail = appModel.aggregatedWord,
+              detail.word.normalizedWordKey == entry.normalizedWord else {
+            return nil
         }
+        return detail
+    }
+
+    private var allExamples: [WordExample] {
+        // 4. 例句优先展示有道，其次其他在线源，最后本地 Tatoeba/Wiktionary 与用户例句
+        let onlineEx: [WordExample] = (aggregated?.examples ?? [])
+            .sorted { ($0.source == "有道" ? 0 : 1) < ($1.source == "有道" ? 0 : 1) }
+            .map { item in
+                WordExample(en: item.en, zh: item.zh, source: item.source, category: item.source == "有道" ? "有道双语例句" : "\(item.source) 例句")
+            }
         let extra = userExamples ?? appModel.translateUserExamples
-        return googleEx + entry.examples + extra
+        return onlineEx + entry.examples + extra
     }
 
     private var roots: [RootAffix] {
@@ -599,10 +610,15 @@ struct WordStudyPanel<Footer: View>: View {
     // MARK: - 1. Definitions Card
 
     private var definitionsCard: some View {
-        VStack(alignment: .leading, spacing: LFSpacing.md) {
+        let youdaoZH = (aggregated?.zhDefinitions ?? []).filter { $0.source == "有道" }
+        let freeDictEN = (aggregated?.enDefinitions ?? []).filter { $0.source == "FreeDict" }
+        let zhSourceLabel = !youdaoZH.isEmpty ? "有道词典" : (entry.source.name.isEmpty ? "ECDICT 本地词典" : entry.source.name)
+        let enSourceLabel = !freeDictEN.isEmpty ? "FreeDict" : "本地英文释义"
+
+        return VStack(alignment: .leading, spacing: LFSpacing.md) {
             LFSectionHeader(title: "释义") {
                 HStack(spacing: LFSpacing.xs) {
-                    sourceTag(entry.source.name.isEmpty ? "ECDICT 本地词典" : entry.source.name)
+                    sourceTag(zhSourceLabel, accent: !youdaoZH.isEmpty)
                     if let src = entry.phoneticSource, !src.isEmpty {
                         Text(src)
                             .font(LFFont.caption(scale: scale, weight: .regular))
@@ -611,43 +627,19 @@ struct WordStudyPanel<Footer: View>: View {
                 }
             }
 
-            if let gResult = activeGoogleResult {
+            // 1. 中文释义优先采用有道；无数据或断网则兜底本地 ECDICT
+            if !youdaoZH.isEmpty {
                 VStack(alignment: .leading, spacing: LFSpacing.xs) {
-                    if gResult.engineID == "google-free" {
-                        sourceTag("Google 免费翻译", accent: true)
-                    } else if let reason = gResult.fallbackReason, !reason.isEmpty {
-                        sourceTag("Apple 本地翻译（Google 不可用：\(reason)）", accent: false)
-                    } else {
-                        sourceTag("Apple 本地翻译", accent: true)
-                    }
-                    Text(gResult.text)
-                        .font(LFFont.bodyLarge(scale: scale))
-                        .foregroundStyle(LFColor.textPrimary)
-                        .textSelection(.enabled)
-                    if !gResult.alternatives.isEmpty {
-                        ForEach(gResult.alternatives, id: \.self) { alt in
-                            Text(alt)
-                                .font(LFFont.footnote(scale: scale))
-                                .foregroundStyle(LFColor.textSecondary)
-                                .textSelection(.enabled)
-                        }
-                    }
-                    if !gResult.googleDefinitions.isEmpty {
-                        Divider().overlay(LFColor.borderSubtle)
-                        ForEach(gResult.googleDefinitions.prefix(3), id: \.self) { def in
-                            Text(def)
-                                .font(LFFont.footnote(scale: scale))
-                                .foregroundStyle(LFColor.textSecondary)
-                                .textSelection(.enabled)
-                        }
+                    ForEach(Array(youdaoZH.enumerated()), id: \.offset) { _, item in
+                        Text(item.pos.isEmpty ? item.text : "\(item.pos) \(item.text)")
+                            .font(LFFont.body(scale: scale))
+                            .foregroundStyle(LFColor.textPrimary)
+                            .lfBodyLineSpacing()
+                            .fixedSize(horizontal: false, vertical: true)
+                            .textSelection(.enabled)
                     }
                 }
-                .padding(LFSpacing.md)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .background(LFColor.fill)
-                .clipShape(RoundedRectangle(cornerRadius: LFRadius.md, style: .continuous))
-            }
-            if !groups.isEmpty {
+            } else if !groups.isEmpty {
                 DefinitionListView(groups: groups, maxSensesPerGroup: 8)
             } else if let en = entry.definitionEN, !en.isEmpty {
                 Text(en)
@@ -662,28 +654,45 @@ struct WordStudyPanel<Footer: View>: View {
                     .foregroundStyle(LFColor.textTertiary)
             }
 
-            if isEnglishEntry, !englishGroups.isEmpty {
+            // 2. 英文释义优先采用 FreeDict；无数据或断网则兜底本地英文释义
+            if isEnglishEntry && (!freeDictEN.isEmpty || !englishGroups.isEmpty) {
                 Divider().overlay(LFColor.borderSubtle)
-                Button {
-                    withAnimation(LFMotion.resolve(LFMotion.base, reduceMotion: reduceMotion)) {
-                        showEnglishDefs.toggle()
+                HStack {
+                    Button {
+                        withAnimation(LFMotion.resolve(LFMotion.base, reduceMotion: reduceMotion)) {
+                            showEnglishDefs.toggle()
+                        }
+                    } label: {
+                        HStack(spacing: 5) {
+                            Image(systemName: "chevron.right")
+                                .font(.system(size: 10, weight: .semibold))
+                                .rotationEffect(.degrees(showEnglishDefs ? 90 : 0))
+                            LFOverline(title: "英文释义", count: freeDictEN.isEmpty ? englishGroups.count : freeDictEN.count)
+                        }
+                        .foregroundStyle(LFColor.textTertiary)
+                        .contentShape(Rectangle())
                     }
-                } label: {
-                    HStack(spacing: 5) {
-                        Image(systemName: "chevron.right")
-                            .font(.system(size: 10, weight: .semibold))
-                            .rotationEffect(.degrees(showEnglishDefs ? 90 : 0))
-                        LFOverline(title: "英文释义", count: englishGroups.count)
-                        Spacer()
-                    }
-                    .foregroundStyle(LFColor.textTertiary)
-                    .contentShape(Rectangle())
+                    .buttonStyle(.plain)
+                    Spacer()
+                    sourceTag(enSourceLabel, accent: !freeDictEN.isEmpty)
                 }
-                .buttonStyle(.plain)
 
                 if showEnglishDefs {
-                    DefinitionListView(groups: Array(englishGroups.prefix(4)), compact: false, maxSensesPerGroup: 4, serif: true)
+                    if !freeDictEN.isEmpty {
+                        VStack(alignment: .leading, spacing: LFSpacing.xs) {
+                            ForEach(Array(freeDictEN.enumerated()), id: \.offset) { idx, item in
+                                Text("\(idx + 1). \(item.pos.isEmpty ? item.text : "[\(item.pos)] \(item.text)")")
+                                    .font(LFFont.callout(scale: scale))
+                                    .foregroundStyle(LFColor.textPrimary)
+                                    .fixedSize(horizontal: false, vertical: true)
+                                    .textSelection(.enabled)
+                            }
+                        }
                         .transition(.opacity)
+                    } else {
+                        DefinitionListView(groups: Array(englishGroups.prefix(4)), compact: false, maxSensesPerGroup: 4, serif: true)
+                            .transition(.opacity)
+                    }
                 }
             }
         }
@@ -914,33 +923,32 @@ struct WordStudyPanel<Footer: View>: View {
     // MARK: - 4. Relations Card (Unified LFRelationGrid)
 
     private var relationsCard: some View {
-        VStack(alignment: .leading, spacing: LFSpacing.md) {
-            LFSectionHeader(title: "近义词与反义词") {
-                sourceTag("WordNet 3.1 · OEWN 2026")
+        // 5. 近义词/反义词优先展示综合（5 源去重），完全复用现有 LFRelationGrid 样式，无数据则兜底本地 WordNet
+        let onlineSyns = aggregated?.synonyms ?? []
+        let onlineAnts = aggregated?.antonyms ?? []
+        let useOnline = !onlineSyns.isEmpty || !onlineAnts.isEmpty
+        let mergedRelations: [WordRelation] = {
+            if !useOnline { return entry.relations }
+            var out: [WordRelation] = []
+            var seen = Set<String>()
+            for s in onlineSyns where seen.insert("syn:\(s.lowercased())").inserted {
+                out.append(WordRelation(type: .synonym, word: s))
             }
-            if let gSyns = activeGoogleResult?.googleSynonyms, !gSyns.isEmpty {
-                VStack(alignment: .leading, spacing: LFSpacing.xs) {
-                    sourceTag("Google 免费翻译 · 同义词", accent: true)
-                    LazyVGrid(columns: [GridItem(.adaptive(minimum: 110), spacing: LFSpacing.xs, alignment: .leading)], alignment: .leading, spacing: LFSpacing.xs) {
-                        ForEach(gSyns, id: \.self) { syn in
-                            Button {
-                                selectRelated(syn)
-                            } label: {
-                                Text(syn)
-                                    .font(LFFont.footnote(scale: scale, weight: .medium))
-                                    .foregroundStyle(LFColor.textPrimary)
-                                    .padding(.horizontal, LFSpacing.sm)
-                                    .padding(.vertical, 4)
-                                    .background(LFColor.accentSoft)
-                                    .clipShape(Capsule())
-                            }
-                            .buttonStyle(.plain)
-                        }
-                    }
-                }
+            for a in onlineAnts where seen.insert("ant:\(a.lowercased())").inserted {
+                out.append(WordRelation(type: .antonym, word: a))
+            }
+            for r in entry.relations where seen.insert("\(r.type.rawValue):\(r.word.lowercased())").inserted {
+                out.append(r)
+            }
+            return out
+        }()
+
+        return VStack(alignment: .leading, spacing: LFSpacing.md) {
+            LFSectionHeader(title: "近义词与反义词") {
+                sourceTag(useOnline ? "在线综合 · WordNet 3.1" : "WordNet 3.1 · OEWN 2026", accent: useOnline)
             }
             LFRelationGrid(
-                relations: entry.relations,
+                relations: mergedRelations,
                 glosses: glossesMap,
                 onSelect: { word in selectRelated(word) }
             )
@@ -965,8 +973,16 @@ struct WordStudyPanel<Footer: View>: View {
     }
 
     private var collocationsCard: some View {
-        let allItems = entry.collocationItems
-        let slots: [String] = ["全部"] + groupedCollocations.map(\.pos)
+        // 3. 高频词语搭配优先采用有道；无数据或断网则兜底本地 Tatoeba · Kaikki
+        let youdaoCollocs: [WordCollocation] = (aggregated?.collocations ?? [])
+            .filter { $0.source == "有道" }
+            .enumerated()
+            .map { idx, item in
+                WordCollocation(posGroup: "短语", phrase: item.phrase, translation: item.translation, slot: "phrase", freqTier: idx < 3 ? 1 : 2)
+            }
+        let useYoudao = !youdaoCollocs.isEmpty
+        let allItems = useYoudao ? youdaoCollocs : entry.collocationItems
+        let slots: [String] = useYoudao ? ["全部"] : (["全部"] + groupedCollocations.map(\.pos))
         let filteredItems: [WordCollocation] = selectedCollocationSlot == "全部"
             ? allItems
             : allItems.filter { ($0.posGroup.isEmpty ? "搭配" : $0.posGroup) == selectedCollocationSlot }
@@ -977,7 +993,7 @@ struct WordStudyPanel<Footer: View>: View {
                 title: "高频词语搭配",
                 count: allItems.isEmpty ? entry.collocations.count : allItems.count
             ) {
-                sourceTag("Tatoeba · Kaikki 语料")
+                sourceTag(useYoudao ? "有道词典" : "Tatoeba · Kaikki 语料", accent: useYoudao)
             }
             if !allItems.isEmpty {
                 if slots.count > 2 {
