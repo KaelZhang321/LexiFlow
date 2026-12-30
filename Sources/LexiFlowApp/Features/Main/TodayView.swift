@@ -42,9 +42,10 @@ struct TodayView: View {
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: LFSpacing.xxl) {
+            VStack(alignment: .leading, spacing: LFSpacing.xl) {
                 header
-                heroDashboardRow
+                heroTaskCard
+                kpiRow
                 heatmapCard
                 recentVocabSection
                 quickStartBar
@@ -63,157 +64,58 @@ struct TodayView: View {
     // MARK: - Header
 
     private var header: some View {
-        HStack(alignment: .firstTextBaseline) {
-            HStack(alignment: .firstTextBaseline, spacing: 0) {
-                Text("\(greeting)，")
-                    .font(LFFont.title1(scale: scale))
-                    .foregroundStyle(LFColor.textPrimary)
-                if remainingCount > 0 {
-                    Text("今天还有 ")
-                        .font(LFFont.title1(scale: scale))
-                        .foregroundStyle(LFColor.textPrimary)
-                    Text("\(remainingCount)")
-                        .font(LFFont.title1(scale: scale).monospacedDigit())
-                        .foregroundStyle(LFColor.accent)
-                    Text(" 个单词待学习")
-                        .font(LFFont.title1(scale: scale))
-                        .foregroundStyle(LFColor.textPrimary)
-                } else if appModel.stats.todayReviews > 0 {
-                    Text("今日学习任务已完成")
-                        .font(LFFont.title1(scale: scale))
-                        .foregroundStyle(LFColor.success)
-                } else {
-                    Text("开始今天的语言探索")
-                        .font(LFFont.title1(scale: scale))
-                        .foregroundStyle(LFColor.textPrimary)
-                }
-            }
-            Spacer()
+        HStack(alignment: .firstTextBaseline, spacing: LFSpacing.md) {
+            greetingTitle
+                .font(LFFont.title1(scale: scale))
+                .fixedSize(horizontal: false, vertical: true)
+            Spacer(minLength: LFSpacing.md)
             if !appModel.isReady {
                 ProgressView().controlSize(.small)
             }
             Text(dateText)
                 .font(LFFont.footnote(scale: scale))
                 .foregroundStyle(LFColor.textTertiary)
+                .fixedSize()
         }
     }
 
-    // MARK: - Hero Task Card (2/3) + 2×2 KPI Grid (1/3)
-
-    private var heroDashboardRow: some View {
-        HStack(alignment: .top, spacing: LFSpacing.lg) {
-            heroTaskCard
-                .frame(maxWidth: .infinity)
-                .layoutPriority(1.4)
-
-            LazyVGrid(
-                columns: [GridItem(.flexible(), spacing: LFSpacing.md), GridItem(.flexible(), spacing: LFSpacing.md)],
-                spacing: LFSpacing.md
-            ) {
-                StatCard(
-                    title: "连续学习",
-                    value: "\(appModel.stats.streakDays) 天",
-                    systemImage: "flame.fill",
-                    tint: appModel.stats.streakDays > 0 ? LFColor.warning : LFColor.textTertiary
-                )
-                StatCard(
-                    title: "记忆保留",
-                    value: String(format: "%.0f%%", appModel.stats.retentionEstimate * 100),
-                    systemImage: "chart.line.uptrend.xyaxis",
-                    tint: LFColor.success
-                )
-                StatCard(
-                    title: "生词总数",
-                    value: "\(appModel.stats.totalVocab)",
-                    systemImage: "star.fill",
-                    tint: LFColor.accent,
-                    caption: "语境 \(appModel.stats.contextsCount) 条"
-                )
-                StatCard(
-                    title: "今日已复",
-                    value: "\(appModel.stats.todayReviews)",
-                    systemImage: "checkmark.circle.fill",
-                    tint: LFColor.info
-                )
-            }
-            .frame(maxWidth: 420)
+    private var greetingTitle: Text {
+        if remainingCount > 0 {
+            return Text("\(greeting)，今天还有 ")
+                .foregroundStyle(LFColor.textPrimary)
+            + Text("\(remainingCount)")
+                .font(LFFont.title1(scale: scale).monospacedDigit())
+                .foregroundStyle(LFColor.accent)
+            + Text(" 个单词待学习")
+                .foregroundStyle(LFColor.textPrimary)
+        } else if appModel.stats.todayReviews > 0 {
+            return Text("\(greeting)，")
+                .foregroundStyle(LFColor.textPrimary)
+            + Text("今日学习任务已完成")
+                .foregroundStyle(LFColor.success)
+        } else {
+            return Text("\(greeting)，开始今天的语言探索")
+                .foregroundStyle(LFColor.textPrimary)
         }
     }
+
+    // MARK: - Hero Task Card (Full Width, Balanced & Responsive)
 
     private var heroTaskCard: some View {
         let isDone = remainingCount == 0 && appModel.stats.todayReviews > 0
-        return VStack(alignment: .leading, spacing: LFSpacing.xl) {
+        return ViewThatFits(in: .horizontal) {
             HStack(alignment: .center, spacing: LFSpacing.xl) {
-                LFProgressRing(
-                    progress: progressFraction,
-                    size: 76,
-                    lineWidth: 8,
-                    tint: LFColor.accent,
-                    label: "\(appModel.stats.todayReviews)/\(dailyTotalGoal)",
-                    isComplete: isDone
-                )
-
-                VStack(alignment: .leading, spacing: 6) {
-                    Text(isDone ? "今日任务已完成" : "今日学习任务")
-                        .font(LFFont.title2(scale: scale))
-                        .foregroundStyle(LFColor.textPrimary)
-
-                    if remainingCount > 0 {
-                        HStack(spacing: LFSpacing.sm) {
-                            LFBadge(style: .custom(text: "\(appModel.stats.dueReview) 复习", color: LFColor.accent))
-                            LFBadge(style: .custom(text: "+ \(appModel.stats.newAvailable) 新词", color: LFColor.info))
-                        }
-                        Text("预计用时约 \(estimatedMinutes) 分钟 · 按 FSRS 排程与查词频次排序")
-                            .font(LFFont.footnote(scale: scale))
-                            .foregroundStyle(LFColor.textSecondary)
-                    } else if appModel.stats.totalVocab == 0 {
-                        Text("还没有收藏的词。去翻译中心或按 ⌥D 划词，收藏你的第一个生词。")
-                            .font(LFFont.callout(scale: scale))
-                            .foregroundStyle(LFColor.textSecondary)
-                            .lfBodyLineSpacing()
-                    } else {
-                        Text("今天已完成 \(appModel.stats.todayReviews) 张卡片，保持好节奏，去读点新内容吧。")
-                            .font(LFFont.callout(scale: scale))
-                            .foregroundStyle(LFColor.textSecondary)
-                    }
-                }
-                Spacer(minLength: 0)
+                heroProgressSummary(isDone: isDone)
+                Spacer(minLength: LFSpacing.md)
+                heroActionButtons
             }
-
-            HStack(spacing: LFSpacing.md) {
-                if remainingCount > 0 {
-                    Button {
-                        appModel.section = .learning
-                        Task { await appModel.beginReview() }
-                    } label: {
-                        HStack(spacing: LFSpacing.sm) {
-                            Image(systemName: "play.fill")
-                            Text(appModel.stats.todayReviews > 0 ? "继续今日学习" : "开始今日学习")
-                            LFKeycap(text: "⌘4", onAccent: true)
-                        }
-                    }
-                    .buttonStyle(LFButtonStyle(variant: .primary, size: .hero))
-                    .disabled(!appModel.isReady)
-                } else {
-                    Button {
-                        appModel.section = .translate
-                    } label: {
-                        Label("打开翻译中心", systemImage: "character.book.closed")
-                    }
-                    .buttonStyle(LFButtonStyle(variant: .primary, size: .hero))
-                }
-
-                Button {
-                    appModel.section = remainingCount > 0 ? .translate : .learning
-                } label: {
-                    Text(remainingCount > 0 ? "去翻译查词" : "进入学习中心")
-                }
-                .buttonStyle(LFButtonStyle(variant: .secondary, size: .large))
-
-                Spacer()
+            VStack(alignment: .leading, spacing: LFSpacing.lg) {
+                heroProgressSummary(isDone: isDone)
+                heroActionButtons
             }
         }
-        .padding(LFSpacing.xxl)
+        .padding(LFSpacing.xl)
+        .frame(maxWidth: .infinity, alignment: .leading)
         .background(
             ZStack(alignment: .topLeading) {
                 LFColor.surface
@@ -221,7 +123,7 @@ struct TodayView: View {
                     colors: [LFColor.tint(LFColor.accent, .subtle), .clear],
                     center: .topLeading,
                     startRadius: 10,
-                    endRadius: 340
+                    endRadius: 360
                 )
             }
         )
@@ -230,6 +132,118 @@ struct TodayView: View {
             RoundedRectangle(cornerRadius: LFRadius.xl, style: .continuous)
                 .stroke(LFColor.borderSubtle, lineWidth: 1)
         )
+    }
+
+    private func heroProgressSummary(isDone: Bool) -> some View {
+        HStack(alignment: .center, spacing: LFSpacing.xl) {
+            LFProgressRing(
+                progress: progressFraction,
+                size: 72,
+                lineWidth: 8,
+                tint: LFColor.accent,
+                label: "\(appModel.stats.todayReviews)/\(dailyTotalGoal)",
+                isComplete: isDone
+            )
+
+            VStack(alignment: .leading, spacing: 6) {
+                HStack(spacing: LFSpacing.sm) {
+                    Text(isDone ? "今日任务已完成" : "今日学习任务")
+                        .font(LFFont.title2(scale: scale))
+                        .foregroundStyle(LFColor.textPrimary)
+                    if remainingCount > 0 {
+                        LFBadge(style: .custom(text: "\(appModel.stats.dueReview) 复习", color: LFColor.accent))
+                        LFBadge(style: .custom(text: "+ \(appModel.stats.newAvailable) 新词", color: LFColor.info))
+                    }
+                }
+
+                if remainingCount > 0 {
+                    Text("预计用时约 \(estimatedMinutes) 分钟 · 按 FSRS 排程与查词频次排序")
+                        .font(LFFont.footnote(scale: scale))
+                        .foregroundStyle(LFColor.textSecondary)
+                } else if appModel.stats.totalVocab == 0 {
+                    Text("还没有收藏的词。去翻译中心或按 ⌥D 划词，收藏你的第一个生词。")
+                        .font(LFFont.callout(scale: scale))
+                        .foregroundStyle(LFColor.textSecondary)
+                        .lfBodyLineSpacing()
+                } else {
+                    Text("今天已完成 \(appModel.stats.todayReviews) 张卡片，去学习页试试 AI 强化测验巩固记忆吧。")
+                        .font(LFFont.callout(scale: scale))
+                        .foregroundStyle(LFColor.textSecondary)
+                }
+            }
+        }
+    }
+
+    private var heroActionButtons: some View {
+        HStack(spacing: LFSpacing.sm) {
+            if remainingCount > 0 {
+                Button {
+                    appModel.section = .learning
+                    Task { await appModel.beginReview() }
+                } label: {
+                    HStack(spacing: LFSpacing.sm) {
+                        Image(systemName: "play.fill")
+                        Text(appModel.stats.todayReviews > 0 ? "继续今日学习" : "开始今日学习")
+                        LFKeycap(text: "⌘4", onAccent: true)
+                    }
+                }
+                .buttonStyle(LFButtonStyle(variant: .primary, size: .large))
+                .disabled(!appModel.isReady)
+            } else {
+                Button {
+                    appModel.section = .translate
+                } label: {
+                    Label("打开翻译中心", systemImage: "character.book.closed")
+                }
+                .buttonStyle(LFButtonStyle(variant: .primary, size: .large))
+            }
+
+            Button {
+                appModel.section = remainingCount > 0 ? .translate : .learning
+            } label: {
+                Text(remainingCount > 0 ? "去翻译查词" : "AI 强化测验")
+            }
+            .buttonStyle(LFButtonStyle(variant: .secondary, size: .large))
+        }
+        .fixedSize()
+    }
+
+    // MARK: - 4 Equal-Height KPI Cards
+
+    private var kpiRow: some View {
+        LazyVGrid(
+            columns: [GridItem(.adaptive(minimum: 190), spacing: LFSpacing.md)],
+            spacing: LFSpacing.md
+        ) {
+            StatCard(
+                title: "连续学习",
+                value: "\(appModel.stats.streakDays) 天",
+                systemImage: "flame.fill",
+                tint: appModel.stats.streakDays > 0 ? LFColor.warning : LFColor.textTertiary,
+                caption: appModel.stats.streakDays > 0 ? "保持每日复习节奏" : "今天完成 1 词即点亮"
+            )
+            StatCard(
+                title: "记忆保留",
+                value: String(format: "%.0f%%", appModel.stats.retentionEstimate * 100),
+                systemImage: "chart.line.uptrend.xyaxis",
+                tint: LFColor.success,
+                caption: "FSRS 综合稳定度估计"
+            )
+            StatCard(
+                title: "生词总数",
+                value: "\(appModel.stats.totalVocab)",
+                systemImage: "star.fill",
+                tint: LFColor.accent,
+                caption: "已关联语境 \(appModel.stats.contextsCount) 条"
+            )
+            StatCard(
+                title: "今日已复",
+                value: "\(appModel.stats.todayReviews)",
+                systemImage: "checkmark.circle.fill",
+                tint: LFColor.info,
+                caption: "待复习 \(appModel.stats.dueReview) · 新词 \(appModel.stats.newAvailable)"
+            )
+        }
     }
 
     // MARK: - Heatmap Card (20 Weeks)
@@ -242,12 +256,14 @@ struct TodayView: View {
                 }
                 .buttonStyle(LFButtonStyle(variant: .ghost, size: .small))
             }
-            LFHeatmap(points: appModel.heatmapPoints, weeks: 20, cellSize: 12)
+            ScrollView(.horizontal, showsIndicators: false) {
+                LFHeatmap(points: appModel.heatmapPoints, weeks: 20, cellSize: 12)
+            }
         }
         .lfCard(padding: LFSpacing.xl, cornerRadius: LFRadius.lg, elevation: .e0)
     }
 
-    // MARK: - Recent Vocabulary Grid (4 Columns Adaptive)
+    // MARK: - Recent Vocabulary Grid
 
     private var recentVocabSection: some View {
         VStack(alignment: .leading, spacing: LFSpacing.md) {
@@ -268,6 +284,7 @@ struct TodayView: View {
                         .font(LFFont.callout(scale: scale))
                         .foregroundStyle(LFColor.textSecondary)
                 }
+                .frame(maxWidth: .infinity, alignment: .leading)
                 .lfCard(padding: LFSpacing.lg, cornerRadius: LFRadius.lg, elevation: .e0)
             } else {
                 LazyVGrid(
@@ -333,6 +350,7 @@ struct TodayView: View {
     private var quickStartBar: some View {
         HStack(spacing: LFSpacing.md) {
             LFOverline(title: "快速开始", systemImage: "bolt.fill", tint: LFColor.accent)
+                .fixedSize()
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: LFSpacing.sm) {
                     quickChip(HotKeyFormatter.format(HotKeyRegistry.effective(for: "selection", prefs: appModel.prefs)), "划词翻译") {
@@ -355,7 +373,6 @@ struct TodayView: View {
                     }
                 }
             }
-            Spacer(minLength: 0)
             HStack(spacing: 6) {
                 Circle()
                     .fill(appModel.settingsAccessibilityTrusted ? LFColor.success : LFColor.warning)
@@ -364,6 +381,7 @@ struct TodayView: View {
                     .font(LFFont.caption(scale: scale, weight: .medium))
                     .foregroundStyle(LFColor.textSecondary)
             }
+            .fixedSize()
             .onTapGesture { appModel.openSettings(category: .capture) }
             .help("点击管理划词与辅助功能权限")
         }

@@ -141,6 +141,7 @@ final class AppModel: ObservableObject {
     @Published var showCommandPalette = false
     @Published var showAIAssistant = false
     @Published var isReviewFocusActive = false
+    @Published var isAIQuizFocusActive = false
     @Published var settingsCategory: SettingsCategory = .general
     @Published var settingsHighlightTerm: String?
     @Published var globalSearchText = ""
@@ -173,6 +174,7 @@ final class AppModel: ObservableObject {
 
     // MARK: AI BYOK (isolated ObservableObject to avoid app-wide re-renders during streaming)
     let ai = AIAssistantModel()
+    let aiQuiz = AIQuizModel()
 
     // MARK: Vocabulary
     @Published var vocab: [VocabItem] = []
@@ -273,6 +275,12 @@ final class AppModel: ObservableObject {
             .removeDuplicates()
             .sink { [weak self] active in
                 self?.isReviewFocusActive = active
+            }
+            .store(in: &cancellables)
+        aiQuiz.$isActive
+            .removeDuplicates()
+            .sink { [weak self] active in
+                self?.isAIQuizFocusActive = active
             }
             .store(in: &cancellables)
 

@@ -5,6 +5,7 @@ import LexiFlowCore
 struct LearningView: View {
     @EnvironmentObject var appModel: AppModel
     @ObservedObject var session: ReviewSessionModel
+    @ObservedObject var quiz: AIQuizModel
     @Environment(\.lfFontScale) private var scale
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -32,14 +33,20 @@ struct LearningView: View {
 
     var body: some View {
         Group {
-            if session.isActive {
+            if quiz.isActive {
+                AIQuizView(quiz: quiz)
+            } else if session.isActive {
                 focusSessionView
             } else {
                 ScrollView {
                     VStack(alignment: .leading, spacing: LFSpacing.xxl) {
-                        if let error = session.errorMessage {
+                        if let error = session.errorMessage ?? quiz.errorMessage {
                             LFInlineError(message: error, actionTitle: "重试") {
-                                Task { await session.start(newSession: true) }
+                                if quiz.errorMessage != nil {
+                                    quiz.start(appModel: appModel)
+                                } else {
+                                    Task { await session.start(newSession: true) }
+                                }
                             }
                         }
                         if session.justFinished {
@@ -94,8 +101,173 @@ struct LearningView: View {
                 StatCard(title: "可学新词", value: "\(appModel.stats.newAvailable)", systemImage: "sparkles", tint: LFColor.info)
             }
 
+            // AI 智能强化测验入口卡片（基于最近学习的单词，多题型互动出题）
+            aiQuizEntryCard
+
             // Collapsed External Learning Video Links
             collapsedMediaCard
+        }
+    }
+
+    private var aiQuizEntryCard: some View {
+        let aiReady = appModel.ai.isReady(prefs: appModel.prefs)
+        let localModelReady = appModel.ai.localModelManager.isInstalled
+        return VStack(alignment: .leading, spacing: LFSpacing.lg) {
+            HStack(alignment: .center, spacing: LFSpacing.sm) {
+                Image(systemName: "sparkles")
+                    .font(.system(size: 16, weight: .semibold))
+                    .foregroundStyle(LFColor.ai)
+                VStack(alignment: .leading, spacing: 2) {
+                    HStack(spacing: LFSpacing.sm) {
+                        Text("AI 智能强化测验")
+                            .font(LFFont.title3(scale: scale))
+                            .foregroundStyle(LFColor.textPrimary)
+                        LFBadge(style: .custom(
+                            text: aiReady ? appModel.ai.providerKind(from: appModel.prefs).title : (localModelReady ? "0.6B 已就绪" : "词典/AI 双模式"),
+                            color: LFColor.ai
+                        ))
+                    }
+                    Text("针对最近学习的单词智能命制选择题、语境填空、近义辨析、拼写填空与用法判断，答错一键回流 FSRS 复习队列。")
+                        .font(LFFont.footnote(scale: scale))
+                        .foregroundStyle(LFColor.textSecondary)
+                }
+                Spacer(minLength: LFSpacing.md)
+            }
+
+            // Scope & Count Controls
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: LFSpacing.lg) {
+                    scopePicker
+                    Divider().frame(height: 22).overlay(LFColor.borderSubtle)
+                    countPicker
+                    Spacer()
+                }
+                VStack(alignment: .leading, spacing: LFSpacing.sm) {
+                    scopePicker
+                    countPicker
+                }
+            }
+
+            // 6 Question Type Chips (Mixed + 5 concrete types)
+            LazyVGrid(
+                columns: [GridItem(.adaptive(minimum: 120), spacing: LFSpacing.sm)],
+                spacing: LFSpacing.sm
+            ) {
+                ForEach(AIQuizQuestionType.allCases) { qType in
+                    let active = quiz.questionType == qType
+                    Button {
+                        withAnimation(LFMotion.resolve(LFMotion.fast, reduceMotion: reduceMotion)) {
+                            quiz.questionType = qType
+                        }
+                    } label: {
+                        HStack(spacing: 6) {
+                            Image(systemName: qType.systemImage)
+                                .font(.system(size: 12, weight: .medium))
+                                .foregroundStyle(active ? LFColor.ai : LFColor.textSecondary)
+                            Text(qType.title)
+                                .font(LFFont.footnote(scale: scale, weight: active ? .semibold : .medium))
+                                .foregroundStyle(active ? LFColor.ai : LFColor.textPrimary)
+                                .lineLimit(1)
+                        }
+                        .padding(.horizontal, LFSpacing.md)
+                        .frame(height: 34)
+                        .frame(maxWidth: .infinity)
+                        .background(active ? LFColor.aiSoft : LFColor.fill)
+                        .clipShape(RoundedRectangle(cornerRadius: LFRadius.md, style: .continuous))
+                        .overlay(
+                            RoundedRectangle(cornerRadius: LFRadius.md, style: .continuous)
+                                .stroke(active ? LFColor.ai : .clear, lineWidth: 1.5)
+                        )
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+
+            HStack(spacing: LFSpacing.sm) {
+                Button {
+                    quiz.start(appModel: appModel)
+                } label: {
+                    Label(aiReady ? "开始 AI 强化测验（\(quiz.questionCount) 题）" : "开始词典强化测验（\(quiz.questionCount) 题）",
+                          systemImage: "sparkles")
+                }
+                .buttonStyle(LFButtonStyle(variant: .primary, size: .large))
+                .disabled(!appModel.isReady || appModel.stats.totalVocab == 0)
+
+                if !aiReady {
+                    if localModelReady {
+                        Button {
+                            appModel.updatePrefs { $0.aiEnabled = true }
+                            appModel.setAIProvider(.embedded)
+                            quiz.start(appModel: appModel)
+                        } label: {
+                            Label("启用内置 0.6B 并出题", systemImage: "cpu")
+                        }
+                        .buttonStyle(LFButtonStyle(variant: .secondary, size: .large))
+                        .disabled(!appModel.isReady || appModel.stats.totalVocab == 0)
+                    } else {
+                        Button("配置 AI 引擎") {
+                            appModel.openSettings(category: .ai)
+                        }
+                        .buttonStyle(LFButtonStyle(variant: .secondary, size: .large))
+                    }
+                }
+
+                Spacer()
+                if appModel.stats.totalVocab == 0 {
+                    Text("请先收藏至少 1 个单词")
+                        .font(LFFont.caption(scale: scale, weight: .regular))
+                        .foregroundStyle(LFColor.textTertiary)
+                }
+            }
+        }
+        .padding(LFSpacing.xl)
+        .background(
+            ZStack(alignment: .topLeading) {
+                LFColor.surface
+                RadialGradient(
+                    colors: [LFColor.tint(LFColor.ai, .subtle), .clear],
+                    center: .topTrailing,
+                    startRadius: 10,
+                    endRadius: 340
+                )
+            }
+        )
+        .clipShape(RoundedRectangle(cornerRadius: LFRadius.xl, style: .continuous))
+        .overlay(
+            RoundedRectangle(cornerRadius: LFRadius.xl, style: .continuous)
+                .stroke(LFColor.tint(LFColor.ai, .strong), lineWidth: 1)
+        )
+    }
+
+    private var scopePicker: some View {
+        HStack(spacing: LFSpacing.xs) {
+            Text("词源")
+                .font(LFFont.footnote(scale: scale, weight: .medium))
+                .foregroundStyle(LFColor.textTertiary)
+            Picker("词源", selection: $quiz.scope) {
+                ForEach(AIQuizWordScope.allCases) { s in
+                    Text(s.title).tag(s)
+                }
+            }
+            .labelsHidden()
+            .pickerStyle(.segmented)
+            .frame(width: 240)
+        }
+    }
+
+    private var countPicker: some View {
+        HStack(spacing: LFSpacing.xs) {
+            Text("题量")
+                .font(LFFont.footnote(scale: scale, weight: .medium))
+                .foregroundStyle(LFColor.textTertiary)
+            Picker("题量", selection: $quiz.questionCount) {
+                Text("5 题").tag(5)
+                Text("8 题").tag(8)
+                Text("10 题").tag(10)
+            }
+            .labelsHidden()
+            .pickerStyle(.segmented)
+            .frame(width: 170)
         }
     }
 

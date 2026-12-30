@@ -20,11 +20,7 @@ struct MainWindowView: View {
     private let primarySections: [AppSection] = [.translate, .today, .dictionary, .vocabulary, .learning, .statistics]
 
     private var isFocusMode: Bool {
-        appModel.section == .learning && appModel.isReviewFocusActive
-    }
-
-    private var effectiveSidebarCollapsed: Bool {
-        sidebarCollapsed || windowWidth < 1040
+        appModel.section == .learning && (appModel.isReviewFocusActive || appModel.isAIQuizFocusActive)
     }
 
     private var useSheetForAI: Bool {
@@ -36,8 +32,8 @@ struct MainWindowView: View {
             HStack(spacing: 0) {
                 if !isFocusMode {
                     sidebarView
-                        .frame(width: effectiveSidebarCollapsed ? 64 : 220)
-                        .animation(LFMotion.resolve(LFMotion.base, reduceMotion: reduceMotion), value: effectiveSidebarCollapsed)
+                        .frame(width: sidebarCollapsed ? 64 : 220)
+                        .animation(LFMotion.resolve(LFMotion.base, reduceMotion: reduceMotion), value: sidebarCollapsed)
                     Rectangle()
                         .fill(LFColor.borderSubtle)
                         .frame(width: 1)
@@ -67,7 +63,12 @@ struct MainWindowView: View {
                 }
             }
             .onAppear { windowWidth = proxy.size.width }
-            .onChange(of: proxy.size.width) { _, newWidth in windowWidth = newWidth }
+            .onChange(of: proxy.size.width) { oldWidth, newWidth in
+                windowWidth = newWidth
+                if oldWidth >= 860 && newWidth < 860 && !sidebarCollapsed {
+                    sidebarCollapsed = true
+                }
+            }
         }
         .background(LFColor.bgWindow)
         .inspector(isPresented: Binding(
@@ -129,7 +130,7 @@ struct MainWindowView: View {
     // MARK: - Left Sidebar
 
     private var sidebarView: some View {
-        let collapsed = effectiveSidebarCollapsed
+        let collapsed = sidebarCollapsed
         return VStack(alignment: .leading, spacing: 0) {
             // Brand Header
             HStack(spacing: LFSpacing.sm) {
@@ -665,7 +666,7 @@ struct MainWindowView: View {
         case .vocabulary:
             VocabularyView()
         case .learning:
-            LearningView(session: appModel.reviewSession)
+            LearningView(session: appModel.reviewSession, quiz: appModel.aiQuiz)
         case .dictionary:
             DictionaryView()
         case .statistics:

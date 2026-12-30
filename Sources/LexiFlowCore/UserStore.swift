@@ -771,6 +771,59 @@ public actor UserStore {
         ]
     }
 
+    /// 供 AI 强化测验抽取目标生词（优先按最近复习/薄弱错词/今日新词排序，确保单次 SQL 精准抽取）。
+    public func fetchRecentLearnedVocab(scope: AIQuizWordScope,
+                                        limit: Int = 10,
+                                        now: Date = Date(),
+                                        dayBoundaryHour: Int = 4) throws -> [VocabItem] {
+        let clamped = max(1, min(limit, 50))
+        let rows: [SQLiteRow]
+        switch scope {
+        case .recentLearned:
+            // 优先最近复习过的词，再按最近更新/收藏补足
+            rows = try connection.query("""
+                SELECT v.*
+                FROM vocab_items v
+                LEFT JOIN (
+                    SELECT vocab_id, MAX(reviewed_at) AS last_rev
+                    FROM review_logs
+                    GROUP BY vocab_id
+                ) r ON r.vocab_id = v.id
+                WHERE v.deleted_at IS NULL AND v.is_archived = 0
+                ORDER BY COALESCE(r.last_rev, v.updated_at) DESC, v.lookup_count DESC
+                LIMIT ?
+                """, bind: [.integer(Int64(clamped))])
+
+        case .weakWords:
+            // 优先遗忘次数多、最近评过重来/困难、或高难度的词
+            rows = try connection.query("""
+                SELECT v.*
+                FROM vocab_items v
+                LEFT JOIN fsrs_cards c ON c.vocab_id = v.id
+                LEFT JOIN (
+                    SELECT vocab_id, COUNT(*) AS hard_count
+                    FROM review_logs
+                    WHERE rating IN (1, 2)
+                    GROUP BY vocab_id
+                ) h ON h.vocab_id = v.id
+                WHERE v.deleted_at IS NULL AND v.is_archived = 0
+                ORDER BY COALESCE(c.lapses, 0) DESC, COALESCE(h.hard_count, 0) DESC, COALESCE(c.difficulty, 0) DESC, v.lookup_count DESC
+                LIMIT ?
+                """, bind: [.integer(Int64(clamped))])
+
+        case .todayAdded:
+            let todayStart = Self.unix(ReviewMath.logicalDayStart(for: now, boundaryHour: dayBoundaryHour))
+            rows = try connection.query("""
+                SELECT v.*
+                FROM vocab_items v
+                WHERE v.deleted_at IS NULL AND v.is_archived = 0 AND (v.created_at >= ? OR v.updated_at >= ?)
+                ORDER BY v.updated_at DESC, v.lookup_count DESC
+                LIMIT ?
+                """, bind: [.integer(todayStart), .integer(todayStart), .integer(Int64(clamped))])
+        }
+        return rows.compactMap(mapVocab)
+    }
+
     public func fetchSingleDueCard(vocabID: String, now: Date = Date()) throws -> DueCard? {
         let rows = try connection.query("""
             SELECT v.id AS vid, v.word, v.lemma, v.phonetic, v.lookup_count, v.created_at AS v_created,

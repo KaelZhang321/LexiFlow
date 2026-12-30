@@ -1001,4 +1001,83 @@ final class LexiFlowCoreTests: XCTestCase {
         print("[LIVE Qwen3-0.6B] ping=\(ping.reply) (\(ping.latencyMs)ms)\n\(output)")
     }
 
+    func testAIQuizParserAllQuestionTypesAndFallback() throws {
+        let seed = AIQuizSeedWord(
+            vocabID: "v1",
+            word: "efficient",
+            phonetic: "ɪˈfɪʃnt",
+            definitionZH: "adj. 高效的；有效率的",
+            exampleEN: "The new system is very efficient.",
+            synonyms: ["effective", "productive"]
+        )
+        let pool = [
+            seed,
+            AIQuizSeedWord(vocabID: "v2", word: "abandon", definitionZH: "v. 放弃；抛弃"),
+            AIQuizSeedWord(vocabID: "v3", word: "maintain", definitionZH: "v. 维持；保养"),
+            AIQuizSeedWord(vocabID: "v4", word: "evident", definitionZH: "adj. 明显的")
+        ]
+
+        // 1. Markdown-fenced context cloze JSON
+        let clozeRaw = """
+        ```json
+        {"sentence":"This workflow is much more ____ than before.","options":["efficient","abandon","maintain","evident"],"answer":"efficient","explanation":"表示流程更高效。"}
+        ```
+        """
+        let clozeQ = try XCTUnwrap(AIQuizEngine.parseAIResponse(clozeRaw, seed: seed, type: .contextCloze, distractorPool: pool, shuffleSeed: 42))
+        XCTAssertEqual(clozeQ.type, .contextCloze)
+        XCTAssertEqual(clozeQ.options.count, 4)
+        XCTAssertEqual(clozeQ.options[clozeQ.correctIndex], "efficient")
+        XCTAssertTrue(clozeQ.generatedByAI)
+
+        // 2. Meaning choice JSON
+        let meaningRaw = #"{"sentence":"She is an efficient manager.","options":["高效的","放弃","明显的","维持"],"answer":"高效的","explanation":"指高效的管理者。"}"#
+        let meaningQ = try XCTUnwrap(AIQuizEngine.parseAIResponse(meaningRaw, seed: seed, type: .meaningChoice, distractorPool: pool, shuffleSeed: 7))
+        XCTAssertEqual(meaningQ.options[meaningQ.correctIndex], "高效的")
+
+        // 3. Spelling fill JSON & case-insensitive check
+        let spellRaw = #"{"sentence":"We need an efficient plan.","hint":"高效的","answer":"efficient","explanation":"我们需要一个高效计划。"}"#
+        let spellQ = try XCTUnwrap(AIQuizEngine.parseAIResponse(spellRaw, seed: seed, type: .spellingFill, distractorPool: pool))
+        XCTAssertTrue(spellQ.sentence?.contains("____") == true)
+        XCTAssertTrue(spellQ.isTypingCorrect(" Efficient "))
+        XCTAssertFalse(spellQ.isTypingCorrect("effective"))
+
+        // 4. Usage judgment JSON
+        let judgeRaw = #"{"sentence":"He efficient the report yesterday.","is_correct":false,"explanation":"efficient 是形容词，不能直接作及物动词。"}"#
+        let judgeQ = try XCTUnwrap(AIQuizEngine.parseAIResponse(judgeRaw, seed: seed, type: .usageJudgment, distractorPool: pool))
+        XCTAssertEqual(judgeQ.correctIndex, 1)
+        XCTAssertEqual(judgeQ.expectedAnswer, "用法有误")
+
+        // 5. Malformed AI output -> returns nil and fallback succeeds
+        XCTAssertNil(AIQuizEngine.parseAIResponse("not json at all", seed: seed, type: .contextCloze, distractorPool: pool))
+        let fb = AIQuizEngine.fallbackQuestion(for: seed, type: .contextCloze, distractorPool: pool, shuffleSeed: 1)
+        XCTAssertFalse(fb.generatedByAI)
+        XCTAssertEqual(fb.options.count, 4)
+        XCTAssertEqual(fb.options[fb.correctIndex], "efficient")
+    }
+
+    func testUserStoreFetchRecentLearnedVocabScopes() async throws {
+        let dir = try makeTempDir()
+        let store = try UserStore(path: dir.appendingPathComponent("quiz_scopes.sqlite").path)
+        let now = Date(timeIntervalSince1970: 1_800_000_000)
+        let old = now.addingTimeInterval(-3 * 86_400)
+
+        let c1 = try await store.collect(CollectRequest(word: "recent", lemma: "recent", normalizedLemma: "recent", now: old))
+        let c2 = try await store.collect(CollectRequest(word: "weak", lemma: "weak", normalizedLemma: "weak", now: old))
+        let c3 = try await store.collect(CollectRequest(word: "todayword", lemma: "todayword", normalizedLemma: "todayword", now: now))
+
+        _ = try await store.applyReview(vocabID: c2.vocabID, rating: .again, mode: .flashcard, now: now.addingTimeInterval(-60))
+        _ = try await store.applyReview(vocabID: c1.vocabID, rating: .good, mode: .flashcard, now: now)
+
+        let recent = try await store.fetchRecentLearnedVocab(scope: .recentLearned, limit: 5, now: now)
+        XCTAssertEqual(recent.count, 3)
+        XCTAssertTrue(recent.prefix(2).map(\.word).contains("recent"))
+
+        let weak = try await store.fetchRecentLearnedVocab(scope: .weakWords, limit: 5, now: now)
+        XCTAssertEqual(weak.first?.word, "weak")
+
+        let today = try await store.fetchRecentLearnedVocab(scope: .todayAdded, limit: 5, now: now)
+        XCTAssertEqual(today.map(\.word), ["todayword"])
+        _ = c3
+    }
+
 }

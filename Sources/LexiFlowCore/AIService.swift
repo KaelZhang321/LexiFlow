@@ -526,6 +526,20 @@ public struct AIClient: Sendable {
         return result.sorted { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending }
     }
 
+    /// 单次非流式结构化补全（供 AI 强化测验出题等场景使用）。
+    public func complete(system: String, user: String, maxTokens: Int = 420) async throws -> String {
+        let request = try makeRequest(system: system, user: user, stream: false, maxTokens: maxTokens)
+        let (data, response) = try await Self.session.data(for: request)
+        guard let http = response as? HTTPURLResponse else { throw AIError.invalidResponse }
+        guard (200..<300).contains(http.statusCode) else {
+            let text = String(data: data, encoding: .utf8) ?? ""
+            throw AIError.httpStatus(http.statusCode, Self.errorDetail(from: text))
+        }
+        let text = try Self.parseFullResponse(data, provider: config.provider).trimmed
+        if text.isEmpty { throw AIError.emptyResponse }
+        return text
+    }
+
     /// 设置页“测试连接”：非流式最小请求，返回回复与往返耗时。
     public func ping() async throws -> AIPingResult {
         let started = Date()
