@@ -192,6 +192,7 @@ final class AppModel: ObservableObject {
     @Published var selectedEntry: WordEntry?
     @Published var selectedSystemDefinition: String?
     @Published var selectedRelationGlosses: [String: String] = [:]
+    @Published var selectedUserExamples: [WordExample] = []
 
     // MARK: Saved Sentences
     @Published var savedSentences: [SavedSentence] = []

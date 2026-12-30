@@ -74,6 +74,7 @@ extension AppModel {
             selectedEntry = nil
             selectedSystemDefinition = nil
             selectedRelationGlosses = [:]
+            selectedUserExamples = []
         }
     }
 
@@ -93,14 +94,19 @@ extension AppModel {
                     .filter { $0.type == .synonym || $0.type == .antonym }
                     .map(\.word)
                 let glosses = relationWords.isEmpty ? [:] : await dictionaryStore.glosses(for: relationWords)
+                let exampleKey = outcome.entry?.normalizedWord ?? item.lemma.normalizedWordKey
+                let examples = (try? await userStore.userExamples(for: exampleKey)) ?? []
                 if selectedVocabID == id {
                     selectedEntry = outcome.entry
                     selectedSystemDefinition = outcome.systemDefinition
                     selectedRelationGlosses = glosses
+                    selectedUserExamples = examples
                 }
             } else if selectedVocabID == id {
                 selectedEntry = nil
+                selectedSystemDefinition = nil
                 selectedRelationGlosses = [:]
+                selectedUserExamples = []
             }
         } catch {
             showToast("读取词条详情失败")

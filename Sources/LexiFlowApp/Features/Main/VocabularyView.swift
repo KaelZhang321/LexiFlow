@@ -391,31 +391,44 @@ struct VocabularyView: View {
     @ViewBuilder
     private var inspectorPane: some View {
         if let item = appModel.selectedVocab {
-            ScrollView {
-                VStack(alignment: .leading, spacing: LFSpacing.lg) {
+            VStack(alignment: .leading, spacing: 0) {
+                VStack(alignment: .leading, spacing: LFSpacing.md) {
                     inspectorHeader(item)
                     detailTabBar
-                    switch activeTab {
-                    case .details:
-                        detailsTabContent(item)
-                    case .contexts:
-                        contextsTabContent(item)
-                    case .history:
-                        reviewHistoryTabContent
-                    case .notes:
-                        notesTabContent(item)
-                    }
                 }
                 .padding(.horizontal, LFSpacing.xxxl)
-                .padding(.vertical, LFSpacing.xxl)
+                .padding(.top, LFSpacing.xxl)
+                .padding(.bottom, LFSpacing.sm)
                 .frame(maxWidth: LFSpacing.readingMaxWidth + 60, alignment: .leading)
                 .frame(maxWidth: .infinity, alignment: .leading)
+
+                Divider().overlay(LFColor.borderSubtle)
+
+                switch activeTab {
+                case .details:
+                    detailsTabContent(item)
+                case .contexts:
+                    ScrollView {
+                        contextsTabContent(item)
+                            .paddedInspectorColumn()
+                    }
+                case .history:
+                    ScrollView {
+                        reviewHistoryTabContent
+                            .paddedInspectorColumn()
+                    }
+                case .notes:
+                    ScrollView {
+                        notesTabContent(item)
+                            .paddedInspectorColumn()
+                    }
+                }
             }
         } else {
             LFEmptyState(
                 systemImage: "sidebar.right",
                 title: "选择左侧词条查看详情",
-                message: "查看完整释义、词根词缀、带中文释义的近反义词、原句语境、复习记录与备注标签。"
+                message: "查看完整释义、例句、词根词缀、带中文释义的近反义词、搭配、词形、词源、语法、原句语境、复习记录与备注标签。"
             )
         }
     }
@@ -435,8 +448,11 @@ struct VocabularyView: View {
                                 .font(LFFont.phonetic(scale: scale))
                                 .foregroundStyle(LFColor.textSecondary)
                         }
-                        LFIconButton(systemImage: "speaker.wave.2.fill", tooltip: "朗读 \(item.word)", tint: LFColor.accent, size: 28, iconSize: 13) {
+                        LFIconButton(systemImage: "speaker.wave.2.fill", tooltip: "朗读 \(item.word)（美音）", tint: LFColor.accent, size: 28, iconSize: 13) {
                             appModel.speech.speak(text: item.word, language: "en", accent: "us")
+                        }
+                        LFIconButton(systemImage: "speaker.wave.2", tooltip: "朗读 \(item.word)（英音）", tint: LFColor.textSecondary, size: 28, iconSize: 12) {
+                            appModel.speech.speak(text: item.word, language: "en", accent: "uk")
                         }
                     }
 
@@ -537,6 +553,34 @@ struct VocabularyView: View {
                 .help("更多操作")
             }
 
+            // 词典元信息：考纲、词频、来源（与翻译中心单词头保持一致）
+            if let entry = appModel.selectedEntry {
+                let examTags: [String] = {
+                    var result: [String] = []
+                    if entry.oxford3000 { result.append("Oxford 3000") }
+                    result.append(contentsOf: entry.examTags.map { $0.uppercased() })
+                    return result
+                }()
+                let freqTags: [String] = {
+                    var result: [String] = []
+                    if let collins = entry.collinsLevel, collins > 0 { result.append("Collins \(collins)★") }
+                    if let bnc = entry.bncRank { result.append("BNC \(bnc)") }
+                    if let frq = entry.frqRank { result.append("COCA \(frq)") }
+                    return result
+                }()
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(spacing: 6) {
+                        ForEach(examTags, id: \.self) { tag in
+                            MetaChip(text: tag, tint: LFColor.info, softBackground: LFColor.infoSoft)
+                        }
+                        ForEach(freqTags, id: \.self) { tag in
+                            MetaChip(text: tag, tint: LFColor.textSecondary)
+                        }
+                        SourceBadge(source: entry.source)
+                    }
+                }
+            }
+
             if !item.tags.isEmpty {
                 LFFlowLayout(horizontalSpacing: 6, verticalSpacing: 6) {
                     ForEach(item.tags, id: \.self) { tag in
@@ -594,62 +638,39 @@ struct VocabularyView: View {
         }
     }
 
-    // MARK: - Tab 1: Details
+    // MARK: - Tab 1: Details（复用翻译中心完整的 WordStudyPanel，含全部可显示块）
 
     @ViewBuilder
     private func detailsTabContent(_ item: VocabItem) -> some View {
-        VStack(alignment: .leading, spacing: LFSpacing.lg) {
-            if let entry = appModel.selectedEntry {
-                VStack(alignment: .leading, spacing: LFSpacing.md) {
-                    LFSectionHeader(title: "释义") {
-                        SourceBadge(source: entry.source)
-                    }
-                    let zhGroups = DictionaryDefinitionFormatter.parseChinese(entry.definitionZH)
-                    if !zhGroups.isEmpty {
-                        DefinitionListView(groups: zhGroups)
-                    }
-                    if let en = entry.definitionEN, !en.isEmpty {
-                        let enGroups = DictionaryDefinitionFormatter.parseEnglish(en)
-                        if !enGroups.isEmpty {
-                            Divider().overlay(LFColor.borderSubtle)
-                            LFOverline(title: "英文释义")
-                            DefinitionListView(groups: Array(enGroups.prefix(3)), compact: true, serif: true)
-                        }
-                    }
-                }
-                .lfCard(padding: LFSpacing.xl, cornerRadius: LFRadius.lg, elevation: .e0)
-            } else if let system = appModel.selectedSystemDefinition, !system.isEmpty {
+        if let entry = appModel.selectedEntry {
+            WordStudyPanel(
+                entry: entry,
+                relationGlosses: appModel.selectedRelationGlosses,
+                userExamples: appModel.selectedUserExamples,
+                onSelectWord: { word in appModel.lookupRelatedWord(word) },
+                contentPaddingHorizontal: LFSpacing.xxxl,
+                showsHeaderCard: false
+            )
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+        } else if let system = appModel.selectedSystemDefinition, !system.isEmpty {
+            ScrollView {
                 VStack(alignment: .leading, spacing: LFSpacing.md) {
                     LFSectionHeader(title: "系统词典释义")
                     DefinitionListView(groups: DictionaryDefinitionFormatter.parseSystemDefinition(system))
                 }
                 .lfCard(padding: LFSpacing.xl, cornerRadius: LFRadius.lg, elevation: .e0)
+                .paddedInspectorColumn()
             }
-
-            let roots: [RootAffix] = {
-                if let entry = appModel.selectedEntry {
-                    return LFRootFormula.merged(dictionaryRoots: entry.dictionaryRoots, word: entry.word)
-                }
-                return WordRootAnalyzer.analyze(word: item.lemma.isEmpty ? item.word : item.lemma)
-            }()
-
-            if !roots.isEmpty {
-                VStack(alignment: .leading, spacing: LFSpacing.md) {
-                    LFSectionHeader(title: "词根词缀")
-                    LFRootFormula(roots: roots)
-                }
-                .lfCard(padding: LFSpacing.xl, cornerRadius: LFRadius.lg, elevation: .e0)
-            }
-
-            VStack(alignment: .leading, spacing: LFSpacing.md) {
-                LFSectionHeader(title: "近义词与反义词")
-                LFRelationGrid(
-                    relations: appModel.selectedEntry?.relations ?? [],
-                    glosses: appModel.selectedRelationGlosses,
-                    onSelect: { word in appModel.lookupRelatedWord(word) }
+        } else {
+            ScrollView {
+                LFEmptyState(
+                    systemImage: "book.closed",
+                    title: "暂无词典释义",
+                    message: "该词条尚未在本地词库中找到完整释义，可切换至「备注」或「语境」补充学习内容。"
                 )
+                .padding(LFSpacing.xxl)
+                .frame(maxWidth: .infinity)
             }
-            .lfCard(padding: LFSpacing.xl, cornerRadius: LFRadius.lg, elevation: .e0)
         }
     }
 
@@ -1014,5 +1035,16 @@ struct VocabularyView: View {
         if cal.isDateInTomorrow(dueAt) { return ("明天", LFColor.textTertiary) }
         let days = max(1, cal.dateComponents([.day], from: now, to: dueAt).day ?? 1)
         return ("\(days) 天", LFColor.textTertiary)
+    }
+}
+
+private extension View {
+    /// 生词本右侧检查器列统一内边距与最大阅读宽度。
+    func paddedInspectorColumn() -> some View {
+        self
+            .padding(.horizontal, LFSpacing.xxxl)
+            .padding(.vertical, LFSpacing.lg)
+            .frame(maxWidth: LFSpacing.readingMaxWidth + 60, alignment: .leading)
+            .frame(maxWidth: .infinity, alignment: .leading)
     }
 }

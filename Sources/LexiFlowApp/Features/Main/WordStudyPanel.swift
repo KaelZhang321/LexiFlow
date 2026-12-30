@@ -11,22 +11,26 @@ struct WordStudyPanel<Footer: View>: View {
 
     let entry: WordEntry
     var relationGlosses: [String: String]? = nil
-    var userExamples: [WordExample] = []
+    /// nil 时回退到翻译页当前词的用户例句；显式传 [] 表示不加载额外例句。
+    var userExamples: [WordExample]? = nil
     var onSelectWord: ((String) -> Void)? = nil
     var contentPaddingHorizontal: CGFloat = 0
+    var showsHeaderCard: Bool = true
     @ViewBuilder var footer: () -> Footer
 
     init(entry: WordEntry,
          relationGlosses: [String: String]? = nil,
-         userExamples: [WordExample] = [],
+         userExamples: [WordExample]? = nil,
          onSelectWord: ((String) -> Void)? = nil,
          contentPaddingHorizontal: CGFloat = 0,
+         showsHeaderCard: Bool = true,
          @ViewBuilder footer: @escaping () -> Footer) {
         self.entry = entry
         self.relationGlosses = relationGlosses
         self.userExamples = userExamples
         self.onSelectWord = onSelectWord
         self.contentPaddingHorizontal = contentPaddingHorizontal
+        self.showsHeaderCard = showsHeaderCard
         self.footer = footer
     }
 
@@ -75,7 +79,7 @@ struct WordStudyPanel<Footer: View>: View {
     }
 
     private var allExamples: [WordExample] {
-        let extra = userExamples.isEmpty ? appModel.translateUserExamples : userExamples
+        let extra = userExamples ?? appModel.translateUserExamples
         return entry.examples + extra
     }
 
@@ -187,8 +191,14 @@ struct WordStudyPanel<Footer: View>: View {
 
                 ScrollView {
                     VStack(alignment: .leading, spacing: LFSpacing.lg) {
-                        headerCard
-                            .id("wordStudyTop")
+                        if showsHeaderCard {
+                            headerCard
+                                .id("wordStudyTop")
+                        } else {
+                            Color.clear
+                                .frame(height: 0)
+                                .id("wordStudyTop")
+                        }
 
                         // 1. 释义
                         definitionsCard
@@ -1082,15 +1092,17 @@ struct WordStudyPanel<Footer: View>: View {
 extension WordStudyPanel where Footer == EmptyView {
     init(entry: WordEntry,
          relationGlosses: [String: String]? = nil,
-         userExamples: [WordExample] = [],
+         userExamples: [WordExample]? = nil,
          onSelectWord: ((String) -> Void)? = nil,
-         contentPaddingHorizontal: CGFloat = 0) {
+         contentPaddingHorizontal: CGFloat = 0,
+         showsHeaderCard: Bool = true) {
         self.init(
             entry: entry,
             relationGlosses: relationGlosses,
             userExamples: userExamples,
             onSelectWord: onSelectWord,
-            contentPaddingHorizontal: contentPaddingHorizontal
+            contentPaddingHorizontal: contentPaddingHorizontal,
+            showsHeaderCard: showsHeaderCard
         ) {
             EmptyView()
         }
