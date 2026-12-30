@@ -85,11 +85,17 @@ public enum GoogleFreeTranslationClient {
 
         let sl = mapLanguageCode(source)
         let tl = mapLanguageCode(target)
-        let hosts = ["translate.googleapis.com", "translate.google.com"]
+        let endpoints: [(host: String, client: String)] = [
+            ("translate.googleapis.com", "dict-chrome-ex"),
+            ("translate.googleapis.com", "gtx"),
+            ("clients5.google.com", "dict-chrome-ex"),
+            ("translate.googleapis.com", "at"),
+            ("translate.google.com", "gtx")
+        ]
 
         // 使用最新系统代理配置（兼容 Clash 等本地代理）
         let config = URLSessionConfiguration.ephemeral
-        config.timeoutIntervalForRequest = 10
+        config.timeoutIntervalForRequest = 8
         config.timeoutIntervalForResource = 12
         if let proxyDict = CFNetworkCopySystemProxySettings()?.takeRetainedValue() as? [AnyHashable: Any] {
             config.connectionProxyDictionary = proxyDict
@@ -97,14 +103,15 @@ public enum GoogleFreeTranslationClient {
         let proxySession = URLSession(configuration: config)
         defer { proxySession.finishTasksAndInvalidate() }
 
+        let chromeUA = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
         var lastError: Error = LexiError.translationFailed(reason: "Google 翻译服务暂不可用")
-        for host in hosts {
+        for ep in endpoints {
             var components = URLComponents()
             components.scheme = "https"
-            components.host = host
+            components.host = ep.host
             components.path = "/translate_a/single"
             components.queryItems = [
-                URLQueryItem(name: "client", value: "gtx"),
+                URLQueryItem(name: "client", value: ep.client),
                 URLQueryItem(name: "hl", value: "en"),
                 URLQueryItem(name: "sl", value: sl),
                 URLQueryItem(name: "tl", value: tl),
@@ -118,8 +125,9 @@ public enum GoogleFreeTranslationClient {
             ]
             guard let url = components.url else { continue }
             var request = URLRequest(url: url)
-            request.timeoutInterval = 10
-            request.setValue("Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)", forHTTPHeaderField: "User-Agent")
+            request.timeoutInterval = 8
+            request.setValue(chromeUA, forHTTPHeaderField: "User-Agent")
+            request.setValue("en-US,en;q=0.9,zh-CN;q=0.8", forHTTPHeaderField: "Accept-Language")
             do {
                 let (data, response) = try await proxySession.data(for: request)
                 guard let http = response as? HTTPURLResponse, (200..<300).contains(http.statusCode) else {
