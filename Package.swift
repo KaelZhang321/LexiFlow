@@ -10,12 +10,16 @@ let package = Package(
         .executable(name: "LexiFlowApp", targets: ["LexiFlowApp"])
     ],
     dependencies: [
-        .package(url: "https://github.com/FluidInference/FluidAudio.git", revision: "7e73ea3099706a21cf06e478c4440d1e9cdd0830")
+        .package(url: "https://github.com/FluidInference/FluidAudio.git", revision: "7e73ea3099706a21cf06e478c4440d1e9cdd0830"),
+        .package(url: "https://github.com/mattt/llama.swift.git", revision: "9861a4eff0d3f492f878139312c1fbc2fc68678b")
     ],
     targets: [
         .target(
             name: "LexiFlowCore",
-            dependencies: [.product(name: "FluidAudio", package: "FluidAudio")],
+            dependencies: [
+                .product(name: "FluidAudio", package: "FluidAudio"),
+                .product(name: "LlamaSwift", package: "llama.swift")
+            ],
             path: "Sources/LexiFlowCore",
             swiftSettings: [.swiftLanguageMode(.v5)]
         ),

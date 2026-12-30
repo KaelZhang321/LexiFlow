@@ -34,9 +34,23 @@ if [ ! -x "$BIN" ]; then
 fi
 
 APP="$ROOT/build/$APP_NAME.app"
-mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
+mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources" "$APP/Contents/Frameworks"
 cp "$BIN" "$APP/Contents/MacOS/$APP_NAME"
 chmod +x "$APP/Contents/MacOS/$APP_NAME"
+
+# 嵌入 llama.cpp XCFramework（macOS 动态库，瘦身为纯 arm64 节省 ~15 MB）
+LLAMA_FW="$ROOT/.build/artifacts/llama.swift/llama-cpp/llama.xcframework/macos-arm64_x86_64/llama.framework"
+if [ -d "$LLAMA_FW" ]; then
+  ditto "$LLAMA_FW" "$APP/Contents/Frameworks/llama.framework"
+  LLAMA_BIN="$APP/Contents/Frameworks/llama.framework/Versions/A/llama"
+  if [ -f "$LLAMA_BIN" ] && lipo -archs "$LLAMA_BIN" 2>/dev/null | grep -q "x86_64"; then
+    lipo -thin arm64 "$LLAMA_BIN" -output "$LLAMA_BIN.arm64" && mv "$LLAMA_BIN.arm64" "$LLAMA_BIN"
+  fi
+  install_name_tool -add_rpath "@executable_path/../Frameworks" "$APP/Contents/MacOS/$APP_NAME" 2>/dev/null || true
+else
+  echo "error: 未找到 llama.framework ($LLAMA_FW)" >&2
+  exit 1
+fi
 
 ditto "Resources/" "$APP/Contents/Resources/"
 # License 文件保持平铺在 Resources 根目录（与历史 Xcode 构建产物兼容）
@@ -55,12 +69,16 @@ fi
 printf 'APPL????' > "$APP/Contents/PkgInfo"
 
 echo "[2/4] codesign $APP"
+SIGN_OPTS=(--force --timestamp=none --sign "$IDENTITY")
+if [[ "$IDENTITY" == *"Developer ID"* ]] || [[ "$IDENTITY" == *"Apple Development"* ]]; then
+  SIGN_OPTS+=(--options runtime)
+fi
 if [ -d "$APP/Contents/Frameworks" ]; then
   find "$APP/Contents/Frameworks" -type d -name "*.framework" -print0 2>/dev/null | while IFS= read -r -d '' fw; do
-    codesign --force --deep --options runtime --timestamp=none --sign "$IDENTITY" "$fw"
+    codesign "${SIGN_OPTS[@]}" "$fw"
   done
 fi
-codesign --force --deep --options runtime --timestamp=none --sign "$IDENTITY" "$APP"
+codesign "${SIGN_OPTS[@]}" "$APP"
 codesign --verify --deep --strict --verbose=2 "$APP"
 
 echo "[3/4] create DMG"

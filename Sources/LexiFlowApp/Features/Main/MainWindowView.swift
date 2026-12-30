@@ -74,7 +74,7 @@ struct MainWindowView: View {
             get: { appModel.showAIAssistant && !useSheetForAI },
             set: { appModel.showAIAssistant = $0 }
         )) {
-            AIAssistantView(ai: appModel.ai, isSheetFallback: false)
+            AIAssistantView(ai: appModel.ai, localLLM: appModel.ai.localModelManager, isSheetFallback: false)
                 .environmentObject(appModel)
                 .inspectorColumnWidth(min: 320, ideal: 360, max: 420)
         }
@@ -82,7 +82,7 @@ struct MainWindowView: View {
             get: { appModel.showAIAssistant && useSheetForAI },
             set: { appModel.showAIAssistant = $0 }
         )) {
-            AIAssistantView(ai: appModel.ai, isSheetFallback: true)
+            AIAssistantView(ai: appModel.ai, localLLM: appModel.ai.localModelManager, isSheetFallback: true)
                 .environmentObject(appModel)
         }
         .overlay {
@@ -102,7 +102,7 @@ struct MainWindowView: View {
                 .interactiveDismissDisabled()
         }
         .sheet(isPresented: $appModel.showSettings) {
-            SettingsView(ai: appModel.ai, modelAssets: appModel.modelAssets)
+            SettingsView(ai: appModel.ai, modelAssets: appModel.modelAssets, localLLM: appModel.ai.localModelManager)
                 .environmentObject(appModel)
                 .frame(minWidth: 800, idealWidth: 840, minHeight: 600, idealHeight: 640)
         }
@@ -673,7 +673,7 @@ struct MainWindowView: View {
         case .savedSentences:
             SavedSentencesView()
         case .settings:
-            SettingsView(ai: appModel.ai, modelAssets: appModel.modelAssets)
+            SettingsView(ai: appModel.ai, modelAssets: appModel.modelAssets, localLLM: appModel.ai.localModelManager)
         }
     }
 }

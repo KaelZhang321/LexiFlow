@@ -667,7 +667,9 @@ final class LexiFlowCoreTests: XCTestCase {
     // MARK: AI BYOK
 
     func testAIProviderAndTaskCatalog() {
-        XCTAssertEqual(AIProviderKind.allCases.count, 3)
+        XCTAssertEqual(AIProviderKind.allCases.count, 4)
+        XCTAssertFalse(AIProviderKind.embedded.requiresAPIKey)
+        XCTAssertTrue(AIProviderKind.embedded.isOnDeviceOffline)
         XCTAssertTrue(AIProviderKind.openAICompatible.requiresAPIKey)
         XCTAssertFalse(AIProviderKind.ollama.requiresAPIKey)
         XCTAssertEqual(AITaskType.allCases.count, 8)
@@ -928,6 +930,75 @@ final class LexiFlowCoreTests: XCTestCase {
         XCTAssertEqual(counts[.due], 1)
         XCTAssertEqual(counts[.mastered], 0)
         _ = c1
+    }
+
+    func testLocalLLMPromptAndOutputFilter() {
+        let prompt = LocalLLMPromptFormatter.formatQwen3Chat(system: "系统提示", user: "解释 efficient")
+        XCTAssertTrue(prompt.contains("<|im_start|>system"))
+        XCTAssertTrue(prompt.contains("/no_think"))
+        XCTAssertTrue(prompt.contains("<think>\n\n</think>\n"))
+
+        // 跨分片剥离 <think>...</think> 与 <|im_end|>
+        var filter = LocalLLMOutputFilter()
+        let chunks = ["  \n<thi", "nk>内部思考", "过程</thi", "nk>\n**核心释义**：高效的", "<|im_", "end|>多余尾巴"]
+        var out = ""
+        for c in chunks {
+            out += filter.push(c)
+        }
+        out += filter.finish()
+        XCTAssertEqual(out, "**核心释义**：高效的")
+    }
+
+    func testLocalLLMGGUFMagicValidationAndMissingModelError() async throws {
+        let dir = try makeTempDir()
+        let good = dir.appendingPathComponent("valid.gguf")
+        var goodData = Data([0x47, 0x47, 0x55, 0x46]) // "GGUF"
+        goodData.append(Data(repeating: 0x00, count: 1024))
+        try goodData.write(to: good)
+        XCTAssertEqual(LocalLLMModelManager.validateGGUFFile(at: good, minBytes: 512), 1028)
+
+        let bad = dir.appendingPathComponent("bad.gguf")
+        try Data("NOT_GGUF_HEADER_PADDING".utf8).write(to: bad)
+        XCTAssertNil(LocalLLMModelManager.validateGGUFFile(at: bad, minBytes: 4))
+
+        let engine = EmbeddedLLMEngine(idleTimeoutSeconds: 10)
+        let missing = dir.appendingPathComponent("missing.gguf")
+        do {
+            _ = try await engine.ping(modelURL: missing)
+            XCTFail("Expected modelNotInstalled error")
+        } catch let err as LocalLLMError {
+            XCTAssertEqual(err, .modelNotInstalled)
+        }
+    }
+
+    func testEmbeddedLLMLiveInferenceIfModelPresent() async throws {
+        let modelURL = LocalLLMModelManager.defaultDirectory()
+            .appendingPathComponent(LocalLLMModelSpec.qwen3_0_6B.fileName)
+        guard FileManager.default.fileExists(atPath: modelURL.path) else {
+            throw XCTSkip("Qwen3-0.6B-Q4_K_M.gguf 未下载，跳过实机 Metal 推理集成测试")
+        }
+        let engine = EmbeddedLLMEngine(idleTimeoutSeconds: 30)
+        let ping = try await engine.ping(modelURL: modelURL)
+        XCTAssertFalse(ping.reply.isEmpty)
+        XCTAssertGreaterThan(ping.latencyMs, 0)
+
+        var output = ""
+        for try await chunk in await engine.stream(
+            modelURL: modelURL,
+            system: AITaskType.wordExplanation.systemPrompt + "\n输出请控制在 160 字以内。",
+            user: AITaskType.wordExplanation.userMessage(input: "efficient", context: "adj. 高效的"),
+            maxTokens: 160,
+            greedy: false
+        ) {
+            output += chunk
+        }
+        XCTAssertFalse(output.trimmed.isEmpty)
+        XCTAssertFalse(output.contains("<think>"))
+        XCTAssertFalse(output.contains("<|im_end|>"))
+        await engine.unload()
+        let loadedAfterUnload = await engine.isLoaded
+        XCTAssertFalse(loadedAfterUnload)
+        print("[LIVE Qwen3-0.6B] ping=\(ping.reply) (\(ping.latencyMs)ms)\n\(output)")
     }
 
 }

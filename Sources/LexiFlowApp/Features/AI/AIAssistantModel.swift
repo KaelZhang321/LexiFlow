@@ -4,6 +4,7 @@ import LexiFlowCore
 /// 独立隔离的 AI 助手状态模型（Observability 边界）：
 /// 流式输出更新仅刷新 AI 检查器视图，不触发 MainWindow / Translate / Vocabulary 整树重绘；
 /// 并对流式分片做 33ms（~30fps）合并节流以最小化 Markdown 解析与 CPU 占用。
+/// 同时统一调度内置 `llama.cpp` 0.6B Metal 离线引擎与外部 Ollama / OpenAI / Anthropic 服务。
 @MainActor
 final class AIAssistantModel: ObservableObject {
     @Published var task: AITaskType = .explainContext
@@ -24,8 +25,11 @@ final class AIAssistantModel: ObservableObject {
     @Published var localModels: [String] = []
     @Published var modelDiscoveryStatus: String?
     @Published var isDiscoveringModels = false
+    @Published var isEmbeddedModelLoaded = false
 
     let keychain = KeychainStore(service: "com.lexiflow.app.ai")
+    let localModelManager = LocalLLMModelManager()
+    let embeddedEngine = EmbeddedLLMEngine(idleTimeoutSeconds: 180)
     private var streamTask: Task<Void, Never>?
 
     init() {
@@ -38,6 +42,9 @@ final class AIAssistantModel: ObservableObject {
 
     func activeModelName(from prefs: AppPreferences) -> String {
         let provider = providerKind(from: prefs)
+        if provider == .embedded {
+            return localModelManager.activeDisplayName
+        }
         let raw = prefs.aiModel.trimmed
         return raw.isEmpty ? provider.defaultModel : raw
     }
@@ -47,12 +54,24 @@ final class AIAssistantModel: ObservableObject {
     }
 
     func isReady(prefs: AppPreferences) -> Bool {
+        guard prefs.aiEnabled else { return false }
         let provider = providerKind(from: prefs)
-        return prefs.aiEnabled && (!provider.requiresAPIKey || keyStored)
+        if provider == .embedded {
+            return localModelManager.isInstalled
+        }
+        return !provider.requiresAPIKey || keyStored
     }
 
     func buildConfig(from prefs: AppPreferences) -> AIConfig? {
         let provider = providerKind(from: prefs)
+        if provider == .embedded {
+            return AIConfig(
+                provider: .embedded,
+                baseURL: provider.defaultBaseURL,
+                model: localModelManager.activeDisplayName,
+                apiKey: ""
+            )
+        }
         let rawBase = prefs.aiBaseURL.trimmed
         let baseURL = rawBase.isEmpty ? provider.defaultBaseURL : rawBase
         let model = activeModelName(from: prefs)
@@ -92,6 +111,13 @@ final class AIAssistantModel: ObservableObject {
         isStreaming = false
     }
 
+    func unloadEmbeddedModel(notify: ((String) -> Void)? = nil) async {
+        cancel()
+        await embeddedEngine.unload()
+        isEmbeddedModelLoaded = false
+        notify?("已释放内置 0.6B 模型内存")
+    }
+
     // MARK: - Keychain
 
     func saveKey(notify: (String) -> Void) {
@@ -119,13 +145,39 @@ final class AIAssistantModel: ObservableObject {
         notify("已清除本机保存的 API Key")
     }
 
-    // MARK: - Connection Test & Ollama Discovery
+    // MARK: - Connection / Local Inference Test & Ollama Discovery
 
     func testConnection(prefs: AppPreferences, notify: (String) -> Void) async {
+        let provider = providerKind(from: prefs)
+
+        if provider == .embedded {
+            guard let modelURL = localModelManager.installedModelURL else {
+                testSucceeded = false
+                testStatus = LocalLLMError.modelNotInstalled.localizedDescription
+                return
+            }
+            isTestingConnection = true
+            testSucceeded = nil
+            testStatus = "正在加载模型并测试 Metal 推理…"
+            defer { isTestingConnection = false }
+
+            do {
+                let res = try await embeddedEngine.ping(modelURL: modelURL)
+                isEmbeddedModelLoaded = await embeddedEngine.isLoaded
+                testSucceeded = true
+                testStatus = "本地推理正常（\(res.latencyMs) ms · Metal）：\(String(res.reply.prefix(48)))"
+                notify("内置 0.6B 推理测试通过（\(res.latencyMs) ms）")
+            } catch {
+                testSucceeded = false
+                testStatus = "本地推理失败：\(error.localizedDescription)"
+                notify("内置 0.6B 推理测试失败")
+            }
+            return
+        }
+
         if !keyInput.trimmed.isEmpty {
             saveKey(notify: notify)
         }
-        let provider = providerKind(from: prefs)
         guard let config = buildConfig(from: prefs) else {
             testSucceeded = false
             testStatus = "请先保存有效的 API Key（Ollama 可不填）"
@@ -186,6 +238,17 @@ final class AIAssistantModel: ObservableObject {
             return
         }
         let provider = providerKind(from: prefs)
+        let embeddedModelURL: URL?
+        if provider == .embedded {
+            guard let url = localModelManager.installedModelURL else {
+                error = LocalLLMError.modelNotInstalled.localizedDescription
+                return
+            }
+            embeddedModelURL = url
+        } else {
+            embeddedModelURL = nil
+        }
+
         guard let config = buildConfig(from: prefs) else {
             error = "尚未配置 API Key，请先在设置 → AI 助手中保存密钥。"
             return
@@ -225,13 +288,27 @@ final class AIAssistantModel: ObservableObject {
                 return
             }
 
-            let client = AIClient(config: config)
+            let stream: AsyncThrowingStream<String, Error>
+            if let modelURL = embeddedModelURL {
+                let sysPrompt = activeTask.systemPrompt + "\n输出请控制在 260 字以内，条理清晰、言简意赅。"
+                let userPrompt = activeTask.userMessage(input: trimmedInput, context: trimmedContext)
+                stream = await self.embeddedEngine.stream(
+                    modelURL: modelURL,
+                    system: sysPrompt,
+                    user: userPrompt,
+                    maxTokens: 512,
+                    greedy: false
+                )
+            } else {
+                stream = AIClient(config: config).stream(task: activeTask, input: trimmedInput, context: trimmedContext)
+            }
+
             var accumulated = ""
             var lastFlush = Date.distantPast
             let flushInterval: TimeInterval = 0.033 // ~30fps UI coalescing
 
             do {
-                for try await chunk in client.stream(task: activeTask, input: trimmedInput, context: trimmedContext) {
+                for try await chunk in stream {
                     if Task.isCancelled { break }
                     accumulated += chunk
                     let now = Date()
@@ -239,6 +316,9 @@ final class AIAssistantModel: ObservableObject {
                         self.output = accumulated
                         lastFlush = now
                     }
+                }
+                if provider == .embedded {
+                    self.isEmbeddedModelLoaded = await self.embeddedEngine.isLoaded
                 }
                 if Task.isCancelled {
                     self.output = accumulated
@@ -264,7 +344,9 @@ final class AIAssistantModel: ObservableObject {
                     self.isStreaming = false
                     return
                 }
-                self.error = AIError.friendlyMessage(for: error, provider: provider)
+                self.error = provider == .embedded
+                    ? error.localizedDescription
+                    : AIError.friendlyMessage(for: error, provider: provider)
                 self.isStreaming = false
             }
         }

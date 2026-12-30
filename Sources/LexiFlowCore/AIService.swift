@@ -1,40 +1,57 @@
 import Foundation
 import CryptoKit
 
-/// AI 提供商（BYOK：用户自带密钥）。
+/// AI 提供商（支持内置 0.6B 离线小模型、Ollama 本地服务及 OpenAI/Anthropic BYOK）。
 public enum AIProviderKind: String, CaseIterable, Codable, Sendable, Identifiable {
+    case embedded = "embedded"
+    case ollama = "ollama"
     case openAICompatible = "openai"
     case anthropic = "anthropic"
-    case ollama = "ollama"
 
     public var id: String { rawValue }
 
     public var title: String {
         switch self {
+        case .embedded: return "内置 0.6B"
+        case .ollama: return "Ollama（本地）"
         case .openAICompatible: return "OpenAI 兼容"
         case .anthropic: return "Anthropic"
-        case .ollama: return "Ollama（本地）"
+        }
+    }
+
+    public var subtitle: String {
+        switch self {
+        case .embedded: return "llama.cpp 离线 · ~397MB"
+        case .ollama: return "本地服务 · 免 Key"
+        case .openAICompatible: return "需 API Key"
+        case .anthropic: return "需 API Key"
         }
     }
 
     public var defaultBaseURL: String {
         switch self {
+        case .embedded: return "local://llama.cpp"
+        case .ollama: return "http://localhost:11434"
         case .openAICompatible: return "https://api.openai.com/v1"
         case .anthropic: return "https://api.anthropic.com"
-        case .ollama: return "http://localhost:11434"
         }
     }
 
     public var defaultModel: String {
         switch self {
+        case .embedded: return LocalLLMModelSpec.qwen3_0_6B.displayName
+        case .ollama: return "llama3.2"
         case .openAICompatible: return "gpt-4o-mini"
         case .anthropic: return "claude-3-5-haiku-latest"
-        case .ollama: return "llama3.2"
         }
     }
 
     public var requiresAPIKey: Bool {
-        self != .ollama
+        self == .openAICompatible || self == .anthropic
+    }
+
+    public var isOnDeviceOffline: Bool {
+        self == .embedded
     }
 }
 
@@ -309,6 +326,8 @@ public struct AIClient: Sendable {
         case .ollama:
             let root = normalizeOllamaRoot(url)
             return root.appendingPathComponent("api/chat")
+        case .embedded:
+            throw AIError.invalidBaseURL
         }
     }
 
@@ -399,6 +418,8 @@ public struct AIClient: Sendable {
                     ["role": "user", "content": user]
                 ]
             ]
+        case .embedded:
+            throw AIError.invalidBaseURL
         }
         request.httpBody = try JSONSerialization.data(withJSONObject: body, options: [])
         return request
@@ -590,7 +611,7 @@ public struct AIClient: Sendable {
                 return text
             }
             return nil
-        case .ollama:
+        case .ollama, .embedded:
             return nil
         }
     }
@@ -638,6 +659,8 @@ public struct AIClient: Sendable {
             if let response = object["response"] as? String {
                 return response
             }
+        case .embedded:
+            return ""
         }
         return ""
     }

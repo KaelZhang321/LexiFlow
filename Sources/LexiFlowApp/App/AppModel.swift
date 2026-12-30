@@ -355,12 +355,15 @@ final class AppModel: ObservableObject {
         updatePrefs {
             $0.aiProvider = provider.rawValue
             $0.aiBaseURL = provider.defaultBaseURL
-            $0.aiModel = provider.defaultModel
+            $0.aiModel = provider == .embedded ? ai.localModelManager.activeDisplayName : provider.defaultModel
         }
         ai.testStatus = nil
         ai.testSucceeded = nil
         ai.modelDiscoveryStatus = nil
-        if provider == .ollama {
+        if provider == .embedded {
+            ai.localModels = []
+            ai.localModelManager.refresh()
+        } else if provider == .ollama {
             Task {
                 await ai.discoverLocalModels(prefs: prefs) { [weak self] model in
                     self?.updatePrefs { $0.aiModel = model }

@@ -6,6 +6,7 @@ import LexiFlowCore
 struct AIAssistantView: View {
     @EnvironmentObject var appModel: AppModel
     @ObservedObject var ai: AIAssistantModel
+    @ObservedObject var localLLM: LocalLLMModelManager
     @Environment(\.lfFontScale) private var scale
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -96,7 +97,8 @@ struct AIAssistantView: View {
             Text("AI 助手")
                 .font(LFFont.title3(scale: scale))
                 .foregroundStyle(LFColor.textPrimary)
-            LFBadge(style: .custom(text: provider == .ollama ? "本地" : "BYOK", color: LFColor.ai))
+            let badgeText = provider == .embedded ? "离线 0.6B" : (provider == .ollama ? "本地" : "BYOK")
+            LFBadge(style: .custom(text: badgeText, color: LFColor.ai))
             Spacer()
             LFIconButton(systemImage: "gearshape", tooltip: "打开 AI 设置", iconSize: 13) {
                 if isSheetFallback { appModel.showAIAssistant = false }
@@ -123,10 +125,10 @@ struct AIAssistantView: View {
                         .font(.system(size: 26, weight: .medium))
                         .foregroundStyle(LFColor.ai)
                 }
-                Text(appModel.prefs.aiEnabled ? "请补充 API Key" : "配置你自己的 AI 服务")
+                Text(unconfiguredTitle)
                     .font(LFFont.title3(scale: scale))
                     .foregroundStyle(LFColor.textPrimary)
-                Text("AI 助手默认关闭。配置 OpenAI 兼容、Anthropic 或本地 Ollama 后，即可在此并排查看单词讲解、语法解析与语境造句。")
+                Text(unconfiguredDescription)
                     .font(LFFont.footnote(scale: scale))
                     .foregroundStyle(LFColor.textSecondary)
                     .multilineTextAlignment(.center)
@@ -134,10 +136,45 @@ struct AIAssistantView: View {
             }
             .frame(maxWidth: .infinity)
 
-            VStack(spacing: LFSpacing.sm) {
-                providerMiniCard(title: "OpenAI 兼容", subtitle: "GPT-4o / DeepSeek / OpenRouter", icon: "cloud")
-                providerMiniCard(title: "Anthropic Claude", subtitle: "Claude 3.5 / 4 系列模型", icon: "sparkles.rectangle.stack")
-                providerMiniCard(title: "Ollama 本地模型", subtitle: "完全离线 · NDJSON 流式 · 免 Key", icon: "desktopcomputer")
+            if appModel.prefs.aiEnabled && provider == .embedded && !localLLM.isInstalled {
+                VStack(alignment: .leading, spacing: LFSpacing.sm) {
+                    Text(localLLM.statusDetail)
+                        .font(LFFont.footnote(scale: scale))
+                        .foregroundStyle(LFColor.textSecondary)
+                    if case .downloading(let received, let total) = localLLM.phase, total > 0 {
+                        ProgressView(value: Double(received), total: Double(total))
+                            .tint(LFColor.ai)
+                    } else if case .verifying = localLLM.phase {
+                        ProgressView()
+                            .controlSize(.small)
+                    }
+                    HStack(spacing: LFSpacing.sm) {
+                        if localLLM.phase.isBusy {
+                            Button("暂停下载") { localLLM.cancelDownload() }
+                                .buttonStyle(LFButtonStyle(variant: .secondary, size: .regular, fullWidth: true))
+                        } else {
+                            Button {
+                                localLLM.startDownload()
+                            } label: {
+                                Label("一键下载 0.6B 模型（~397 MB）", systemImage: "arrow.down.circle.fill")
+                            }
+                            .buttonStyle(LFButtonStyle(variant: .primary, size: .regular, fullWidth: true))
+                        }
+                    }
+                }
+                .padding(LFSpacing.md)
+                .background(LFColor.surface)
+                .clipShape(RoundedRectangle(cornerRadius: LFRadius.md, style: .continuous))
+                .overlay(
+                    RoundedRectangle(cornerRadius: LFRadius.md, style: .continuous)
+                        .stroke(LFColor.borderSubtle, lineWidth: 1)
+                )
+            } else {
+                VStack(spacing: LFSpacing.sm) {
+                    providerMiniCard(title: "内置 0.6B 离线小模型", subtitle: "llama.cpp Metal · ~397MB · 免安装免 Key", icon: "cpu")
+                    providerMiniCard(title: "Ollama 本地模型", subtitle: "本地服务 · NDJSON 流式 · 免 Key", icon: "desktopcomputer")
+                    providerMiniCard(title: "OpenAI / Anthropic", subtitle: "自带密钥 BYOK · 钥匙串安全存储", icon: "cloud")
+                }
             }
 
             Button {
@@ -146,7 +183,7 @@ struct AIAssistantView: View {
             } label: {
                 Label("打开 AI 设置", systemImage: "gearshape")
             }
-            .buttonStyle(LFButtonStyle(variant: .primary, size: .regular, fullWidth: true))
+            .buttonStyle(LFButtonStyle(variant: appModel.prefs.aiEnabled && provider == .embedded ? .secondary : .primary, size: .regular, fullWidth: true))
 
             Spacer(minLength: LFSpacing.huge)
         }
@@ -526,9 +563,23 @@ struct AIAssistantView: View {
         }
     }
 
+    private var unconfiguredTitle: String {
+        if !appModel.prefs.aiEnabled { return "开启端侧或云端 AI 助手" }
+        if provider == .embedded { return "下载内置 0.6B 小模型" }
+        return "请补充 API Key"
+    }
+
+    private var unconfiguredDescription: String {
+        if appModel.prefs.aiEnabled && provider == .embedded {
+            return "内置 Qwen3-0.6B（~397 MB，4-bit 量化）直接通过 llama.cpp Metal 离线推理，无需安装 Ollama、无需 API Key，闲置 3 分钟自动释放内存。"
+        }
+        return "AI 助手默认关闭。可选择内置 0.6B 纯离线小模型（免装 Ollama），或接入本地 Ollama、OpenAI 兼容与 Anthropic 服务。"
+    }
+
     private func requestGeneration(regenerate: Bool) {
         forceRegenerate = regenerate
-        if skipConfirmThisSession {
+        // 内置 0.6B 纯离线推理零数据外发，直接生成无需网络确认弹窗
+        if provider == .embedded || skipConfirmThisSession {
             ai.run(prefs: appModel.prefs, userStore: appModel.userStore, useCache: !regenerate)
         } else {
             withAnimation(LFMotion.resolve(LFMotion.base, reduceMotion: reduceMotion)) {

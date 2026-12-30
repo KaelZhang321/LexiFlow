@@ -1,5 +1,5 @@
 {
-  "originHash" : "1fb7a01dfb8cb30ef8b547c7ce52ebc658a8d44845439256184e9cb4cca44132",
+  "originHash" : "a7d65d5d018f5bf3a898eae6894eef5a8880dec1be5868513b661f114b76d1c0",
   "pins" : [
     {
       "identity" : "fluidaudio",
@@ -7,6 +7,14 @@
       "location" : "https://github.com/FluidInference/FluidAudio.git",
       "state" : {
         "revision" : "7e73ea3099706a21cf06e478c4440d1e9cdd0830"
+      }
+    },
+    {
+      "identity" : "llama.swift",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/mattt/llama.swift.git",
+      "state" : {
+        "revision" : "9861a4eff0d3f492f878139312c1fbc2fc68678b"
       }
     }
   ],
