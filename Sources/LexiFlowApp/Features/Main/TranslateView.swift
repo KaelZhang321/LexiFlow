@@ -18,6 +18,8 @@ struct TranslateView: View {
     @State private var swapRotation: Double = 0
     @State private var bilingualSentenceMode = true
     @State private var hoveredPairIdx: Int?
+    @State private var dailyShowcaseEntry: WordEntry?
+    @State private var sentenceCollocations: [WordCollocation] = []
 
     private var documentTypes: [UTType] {
         var types: [UTType] = [.pdf, .plainText]
@@ -452,6 +454,10 @@ struct TranslateView: View {
                 }
             }
 
+            if let showcase = dailyShowcaseEntry {
+                dailyShowcaseCard(entry: showcase)
+            }
+
             if appModel.recentLookups.isEmpty && appModel.translationHistory.isEmpty {
                 LFEmptyState(
                     systemImage: "character.book.closed",
@@ -459,6 +465,95 @@ struct TranslateView: View {
                     message: "查单词自动展示释义、例句、词根与近反义词；译长句支持逐句对照与点词速查。"
                 )
             }
+        }
+        .task {
+            await loadDailyShowcase()
+        }
+    }
+
+    private func dailyShowcaseCard(entry: WordEntry) -> some View {
+        let roots = LFRootFormula.merged(dictionaryRoots: entry.dictionaryRoots, word: entry.word)
+        let topCollocs = Array(entry.collocationItems.prefix(2))
+        return HStack(alignment: .top, spacing: LFSpacing.lg) {
+            VStack(alignment: .leading, spacing: LFSpacing.sm) {
+                HStack(spacing: LFSpacing.xs) {
+                    Text("今日一词")
+                        .font(LFFont.caption(scale: scale, weight: .semibold))
+                        .foregroundStyle(LFColor.accent)
+                        .padding(.horizontal, LFSpacing.xs)
+                        .padding(.vertical, 2)
+                        .background(LFColor.accentSoft)
+                        .clipShape(RoundedRectangle(cornerRadius: LFRadius.xs, style: .continuous))
+                    if let phonetic = entry.phoneticUS ?? entry.phoneticUK, !phonetic.isEmpty {
+                        Text("/\(phonetic)/")
+                            .font(LFFont.footnote(scale: scale))
+                            .foregroundStyle(LFColor.textTertiary)
+                    }
+                }
+
+                Text(entry.word)
+                    .font(LFFont.title2(scale: scale))
+                    .foregroundStyle(LFColor.textPrimary)
+
+                if let zh = entry.definitionZH, !zh.isEmpty {
+                    Text(zh.replacingOccurrences(of: "\n", with: "；"))
+                        .font(LFFont.callout(scale: scale))
+                        .foregroundStyle(LFColor.textSecondary)
+                        .lineLimit(2)
+                }
+
+                if !topCollocs.isEmpty {
+                    HStack(spacing: LFSpacing.xs) {
+                        ForEach(Array(topCollocs.enumerated()), id: \.offset) { _, item in
+                            Button {
+                                appModel.lookupRelatedWord(item.phrase)
+                            } label: {
+                                Text(item.phrase)
+                                    .font(LFFont.footnote(scale: scale, weight: .medium))
+                                    .foregroundStyle(LFColor.textPrimary)
+                                    .padding(.horizontal, LFSpacing.sm)
+                                    .padding(.vertical, 3)
+                                    .background(LFColor.fill)
+                                    .clipShape(Capsule())
+                            }
+                            .buttonStyle(.plain)
+                        }
+                    }
+                }
+
+                HStack(spacing: LFSpacing.sm) {
+                    Button("查看详解") {
+                        appModel.lookupRelatedWord(entry.word)
+                    }
+                    .buttonStyle(LFButtonStyle(variant: .primary, size: .small))
+
+                    Button("收藏生词") {
+                        Task {
+                            await appModel.collectCollocation(word: entry.word, phrase: entry.word, translation: entry.definitionZH ?? "")
+                        }
+                    }
+                    .buttonStyle(LFButtonStyle(variant: .secondary, size: .small))
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+
+            WordVisualCardView(
+                entry: entry,
+                roots: roots,
+                emojiGlyph: WordImageProvider.shared.emoji(for: entry.word)
+            )
+        }
+        .lfCard(padding: LFSpacing.xl, cornerRadius: LFRadius.lg, elevation: .e0)
+    }
+
+    private func loadDailyShowcase() async {
+        guard dailyShowcaseEntry == nil, let dict = appModel.dictionaryStore else { return }
+        let candidates = ["efficient", "reputation", "resilient", "pragmatic", "architecture", "compass"]
+        let dayIndex = Calendar.current.ordinality(of: .day, in: .year, for: Date()) ?? 0
+        let chosen = candidates[dayIndex % candidates.count]
+        let outcome = await dict.lookup(chosen)
+        if let entry = outcome.entry {
+            dailyShowcaseEntry = entry
         }
     }
 
@@ -529,6 +624,61 @@ struct TranslateView: View {
                 appModel.lookupRelatedWord(word)
             }
         }
+
+        if !PanelViewModel.isWordLike(appModel.translateInput), !sentenceCollocations.isEmpty {
+            VStack(alignment: .leading, spacing: LFSpacing.sm) {
+                LFSectionHeader(title: "句中识别到的地道搭配", count: sentenceCollocations.count)
+                ForEach(Array(sentenceCollocations.enumerated()), id: \.offset) { _, item in
+                    HStack(spacing: LFSpacing.sm) {
+                        Button {
+                            appModel.lookupRelatedWord(item.phrase)
+                        } label: {
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(item.phrase)
+                                    .font(LFFont.callout(scale: scale, weight: .medium))
+                                    .foregroundStyle(LFColor.textPrimary)
+                                if !item.translation.isEmpty {
+                                    Text(item.translation)
+                                        .font(LFFont.footnote(scale: scale))
+                                        .foregroundStyle(LFColor.textSecondary)
+                                }
+                            }
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                        }
+                        .buttonStyle(.plain)
+
+                        Button {
+                            Task {
+                                await appModel.collectCollocation(
+                                    word: item.phrase.split(separator: " ").first.map(String.init) ?? item.phrase,
+                                    phrase: item.phrase,
+                                    translation: item.translation
+                                )
+                            }
+                        } label: {
+                            Label("收藏", systemImage: "star")
+                        }
+                        .buttonStyle(LFButtonStyle(variant: .ghost, size: .small))
+                    }
+                    .padding(.vertical, LFSpacing.xs)
+                    if item.phrase != sentenceCollocations.last?.phrase {
+                        Divider().overlay(LFColor.borderSubtle)
+                    }
+                }
+            }
+            .lfCard(padding: LFSpacing.lg, cornerRadius: LFRadius.lg, elevation: .e0)
+        }
+
+        Color.clear
+            .frame(height: 0)
+            .task(id: appModel.translateInput) {
+                let text = appModel.translateInput.trimmed
+                guard !text.isEmpty, !PanelViewModel.isWordLike(text), let dict = appModel.dictionaryStore else {
+                    sentenceCollocations = []
+                    return
+                }
+                sentenceCollocations = await dict.matchCollocations(in: text, limit: 6)
+            }
     }
 
     private var bilingualAlignedCard: some View {

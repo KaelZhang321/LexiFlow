@@ -9,6 +9,7 @@ public actor DictionaryStore {
     private let hasExamplesTable: Bool
     private let hasCollocationsTable: Bool
     private let hasCollocationMeta: Bool
+    private let collocationsPackConn: SQLiteConnection?
     // 只读词典在进程内不会变化，用 NSCache 缓存热点词条与完整查询结果，避免重复 SQL + 系统词典 IPC。
     private let entryCache = NSCache<NSString, EntryBox>()
     private let outcomeCache = NSCache<NSString, OutcomeBox>()
@@ -22,9 +23,26 @@ public actor DictionaryStore {
         self.hasCollocationsTable = ((try? conn.scalarInt("SELECT COUNT(*) AS v FROM sqlite_master WHERE type='table' AND name='collocations'")) ?? 0) > 0
         let collocationColumns = (try? conn.query("PRAGMA table_info(collocations)"))?.compactMap { $0.string("name") } ?? []
         self.hasCollocationMeta = collocationColumns.contains("pos_group") && collocationColumns.contains("translation_zh")
+        self.collocationsPackConn = Self.openCollocationsPack(near: path)
         let (map, list) = try Self.loadSources(from: conn)
         self.sourceMap = map
         self.allSources = list
+    }
+
+    private nonisolated static func openCollocationsPack(near dbPath: String) -> SQLiteConnection? {
+        let fm = FileManager.default
+        let support = fm.urls(for: .applicationSupportDirectory, in: .userDomainMask).first
+        let candidates: [URL] = [
+            support?.appendingPathComponent("LexiFlow/Packs/collocations-v2.sqlite"),
+            URL(fileURLWithPath: dbPath).deletingLastPathComponent().appendingPathComponent("packs/collocations-v2.sqlite")
+        ].compactMap { $0 }
+        for url in candidates where fm.fileExists(atPath: url.path) {
+            if let packConn = try? SQLiteConnection(path: url.path, readonly: true),
+               ((try? packConn.scalarInt("SELECT COUNT(*) AS v FROM sqlite_master WHERE type='table' AND name='collocations_v2'")) ?? 0) > 0 {
+                return packConn
+            }
+        }
+        return nil
     }
 
     private nonisolated static func loadSources(from connection: SQLiteConnection) throws -> ([Int: DictionarySourceInfo], [DictionarySourceInfo]) {
@@ -353,6 +371,35 @@ public actor DictionaryStore {
     }
 
     private func collocationItems(for normalizedWord: String) -> [WordCollocation] {
+        // 优先读取独立扩展包 collocations-v2.sqlite
+        if let packConn = collocationsPackConn {
+            let rows = (try? packConn.query("""
+                SELECT phrase, COALESCE(slot,'general') AS slot,
+                       COALESCE(translation_zh,'') AS translation_zh,
+                       zh_source, example_en, example_zh,
+                       COALESCE(freq_tier, 2) AS freq_tier
+                FROM collocations_v2
+                WHERE normalized_word = ?
+                ORDER BY freq_tier ASC, score DESC, length(phrase) ASC
+                LIMIT 16
+                """, bind: [.text(normalizedWord)])) ?? []
+            let items = rows.compactMap { row -> WordCollocation? in
+                guard let phrase = row.string("phrase"), !phrase.isEmpty else { return nil }
+                let slot = row.string("slot") ?? "general"
+                return WordCollocation(
+                    posGroup: Self.slotDisplayTitle(slot),
+                    phrase: phrase,
+                    translation: row.string("translation_zh") ?? "",
+                    slot: slot,
+                    freqTier: row.int("freq_tier") ?? 2,
+                    zhSource: row.string("zh_source"),
+                    exampleEN: row.string("example_en"),
+                    exampleZH: row.string("example_zh")
+                )
+            }
+            if !items.isEmpty { return items }
+        }
+
         guard hasCollocationsTable else { return [] }
         if hasCollocationMeta {
             let rows = (try? connection.query("""
@@ -362,14 +409,17 @@ public actor DictionaryStore {
                 ORDER BY CASE pos_group WHEN 'V.' THEN 0 WHEN 'N.' THEN 1 WHEN 'Adj.' THEN 2
                          WHEN 'Adv.' THEN 3 WHEN 'Prep.' THEN 4 ELSE 5 END,
                          frequency DESC, length(phrase) ASC
-                LIMIT 12
+                LIMIT 16
                 """, bind: [.text(normalizedWord)])) ?? []
-            let items = rows.compactMap { row -> WordCollocation? in
+            let items = rows.enumerated().compactMap { idx, row -> WordCollocation? in
                 guard let phrase = row.string("phrase"), !phrase.isEmpty else { return nil }
+                let tier = idx < 3 ? 1 : (idx < 7 ? 2 : 3)
                 return WordCollocation(
                     posGroup: row.string("pos_group") ?? "",
                     phrase: phrase,
-                    translation: row.string("translation_zh") ?? ""
+                    translation: row.string("translation_zh") ?? "",
+                    slot: row.string("pos_group") ?? "general",
+                    freqTier: tier
                 )
             }
             if !items.isEmpty { return items }
@@ -378,7 +428,44 @@ public actor DictionaryStore {
             "SELECT phrase FROM collocations WHERE entry_word = ? ORDER BY frequency DESC, length(phrase) ASC LIMIT 8",
             bind: [.text(normalizedWord)]
         )) ?? []
-        return rows.compactMap { $0.string("phrase").map { WordCollocation(posGroup: "", phrase: $0) } }
+        return rows.enumerated().compactMap { idx, row in
+            row.string("phrase").map { WordCollocation(posGroup: "", phrase: $0, freqTier: idx < 2 ? 1 : 2) }
+        }
+    }
+
+    private static func slotDisplayTitle(_ slot: String) -> String {
+        switch slot {
+        case "verb_obj": return "动词+"
+        case "adv_adj": return "副词修饰"
+        case "adj_noun": return "形容词+"
+        case "prep": return "介词短语"
+        case "noun_noun": return "名词组合"
+        case "idiom": return "固定表达"
+        default: return slot
+        }
+    }
+
+    /// 在英文句子/段落中自动识别本地搭配库命中的地道搭配。
+    public func matchCollocations(in sentence: String, limit: Int = 6) -> [WordCollocation] {
+        let lowered = sentence.lowercased()
+        let tokens = lowered.split { !($0.isLetter || $0 == "'" || $0 == "-") }.map(String.init)
+        guard tokens.count >= 2 else { return [] }
+
+        var seen = Set<String>()
+        var matched: [WordCollocation] = []
+        let candidateWords = Array(Set(tokens.filter { $0.count >= 3 })).prefix(20)
+
+        for token in candidateWords {
+            let items = collocationItems(for: token)
+            for item in items {
+                let p = item.phrase.lowercased()
+                guard p.contains(" "), lowered.contains(p), !seen.contains(p) else { continue }
+                seen.insert(p)
+                matched.append(item)
+                if matched.count >= limit { return matched }
+            }
+        }
+        return matched
     }
 
     private func examples(for normalizedWord: String) -> [WordExample] {

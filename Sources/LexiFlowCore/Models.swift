@@ -93,11 +93,31 @@ public struct WordCollocation: Sendable, Equatable, Hashable {
     public var posGroup: String
     public var phrase: String
     public var translation: String
+    /// 语法槽位：verb_obj / adv_adj / adj_noun / prep / noun_noun / idiom / general
+    public var slot: String
+    /// 强度等级：1 = 核心 (●●●)，2 = 常用 (●●○)，3 = 进阶 (●○○)
+    public var freqTier: Int
+    /// 中文释义来源：dict / mt / ai / nil
+    public var zhSource: String?
+    public var exampleEN: String?
+    public var exampleZH: String?
 
-    public init(posGroup: String, phrase: String, translation: String = "") {
+    public init(posGroup: String,
+                phrase: String,
+                translation: String = "",
+                slot: String = "general",
+                freqTier: Int = 2,
+                zhSource: String? = nil,
+                exampleEN: String? = nil,
+                exampleZH: String? = nil) {
         self.posGroup = posGroup
         self.phrase = phrase
         self.translation = translation
+        self.slot = slot
+        self.freqTier = min(max(freqTier, 1), 3)
+        self.zhSource = zhSource
+        self.exampleEN = exampleEN
+        self.exampleZH = exampleZH
     }
 }
 

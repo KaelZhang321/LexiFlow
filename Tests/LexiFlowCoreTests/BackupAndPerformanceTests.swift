@@ -137,4 +137,40 @@ final class BackupAndPerformanceTests: XCTestCase {
         XCTAssertLessThan(coldP95, 100.0, "Cold lookup P95 exceeded 100ms: \(coldP95)ms")
         XCTAssertLessThan(warmP95, 15.0, "Warm lookup P95 exceeded 15ms: \(warmP95)ms")
     }
+
+    func testWordVisualAutoRoutingConcreteVsAbstract() {
+        let src = DictionarySourceInfo(packID: "test", name: "test", license: "MIT", attribution: "test", version: "1")
+        let concreteEntry = WordEntry(
+            id: "1", word: "volcano", normalizedWord: "volcano", language: "en",
+            definitionZH: "n. 火山",
+            source: src,
+            relations: [WordRelation(type: .hypernym, word: "natural_object")]
+        )
+        let concreteRoute = WordVisualService.route(for: concreteEntry, emojiGlyph: "🌋", hasRoots: false)
+        XCTAssertTrue(concreteRoute.isConcrete)
+        XCTAssertEqual(concreteRoute.defaultMode, WordVisualMode.icon)
+
+        let abstractEntry = WordEntry(
+            id: "2", word: "efficient", normalizedWord: "efficient", language: "en",
+            definitionZH: "adj. 高效的",
+            source: src,
+            relations: [WordRelation(type: .antonym, word: "inefficient")]
+        )
+        let abstractRoute = WordVisualService.route(for: abstractEntry, emojiGlyph: nil, hasRoots: true)
+        XCTAssertFalse(abstractRoute.isConcrete)
+        XCTAssertEqual(abstractRoute.defaultMode, WordVisualMode.autoDiagram)
+        XCTAssertEqual(abstractRoute.diagramKind, WordDiagramKind.spectrum)
+        XCTAssertEqual(abstractRoute.leftAntonym, "inefficient")
+    }
+
+    func testSentenceCollocationMatching() async throws {
+        let cwd = URL(fileURLWithPath: FileManager.default.currentDirectoryPath)
+        let dbURL = cwd.appendingPathComponent("Resources/dictionary.sqlite")
+        guard FileManager.default.fileExists(atPath: dbURL.path) else {
+            throw XCTSkip("Resources/dictionary.sqlite not found")
+        }
+        let store = try DictionaryStore(path: dbURL.path)
+        let matched = await store.matchCollocations(in: "We must maintain one's reputation and have a reputation for quality.")
+        XCTAssertFalse(matched.isEmpty, "Expected sentence collocation matcher to detect reputation collocations")
+    }
 }

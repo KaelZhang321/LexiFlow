@@ -66,6 +66,24 @@ extension AppModel {
         }
     }
 
+    func collectCollocation(word: String, phrase: String, translation: String) async {
+        guard let userStore else { return }
+        do {
+            _ = try await userStore.collect(CollectRequest(
+                word: word,
+                lemma: word.lowercased(),
+                context: phrase,
+                contextTranslation: translation.isEmpty ? nil : translation,
+                sourceApp: "LexiFlow 搭配"
+            ))
+            await refreshVocab()
+            await refreshStats()
+            showToast("已收藏搭配「\(phrase)」")
+        } catch {
+            showToast("收藏搭配失败：\(error.localizedDescription)")
+        }
+    }
+
     private func presentSavePanel(name: String, allowedType: String) async -> URL? {
         let panel = NSSavePanel()
         panel.nameFieldStringValue = name

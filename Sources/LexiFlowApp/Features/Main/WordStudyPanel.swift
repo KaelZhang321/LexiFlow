@@ -46,10 +46,12 @@ struct WordStudyPanel<Footer: View>: View {
     @State private var showGrammarCard = false
     @State private var speakingAccent: String?
     @State private var localCollected: Bool?
+    @State private var selectedCollocationSlot = "全部"
+    @State private var showAllCollocations = false
     @Namespace private var anchorNamespace
 
     enum StudySection: String, CaseIterable, Identifiable {
-        case definitions, examples, roots, relations, collocations, forms, etymology, grammar
+        case definitions, collocations, examples, roots, relations, forms, etymology, grammar
 
         var id: String { rawValue }
         var title: String {
@@ -207,13 +209,19 @@ struct WordStudyPanel<Footer: View>: View {
                         definitionsCard
                             .id(StudySection.definitions)
 
-                        // 2. 例句
+                        // 2. 高频词语搭配（首屏可见）
+                        if hasData(for: .collocations) {
+                            collocationsCard
+                                .id(StudySection.collocations)
+                        }
+
+                        // 3. 例句
                         if hasData(for: .examples) {
                             examplesCard
                                 .id(StudySection.examples)
                         }
 
-                        // 3 & 4. 词根词缀 & 近义词/反义词
+                        // 4 & 5. 词根词缀 & 近义词/反义词
                         if hasData(for: .roots) {
                             rootsCard
                                 .id(StudySection.roots)
@@ -222,12 +230,6 @@ struct WordStudyPanel<Footer: View>: View {
                         if hasData(for: .relations) {
                             relationsCard
                                 .id(StudySection.relations)
-                        }
-
-                        // 5. 常见搭配
-                        if hasData(for: .collocations) {
-                            collocationsCard
-                                .id(StudySection.collocations)
                         }
 
                         // 6. 词形变化
@@ -341,6 +343,13 @@ struct WordStudyPanel<Footer: View>: View {
                         .buttonStyle(LFButtonStyle(variant: .ghost, size: .small))
                         .help("在右侧打开 AI 讲解")
                     }
+                }
+                if isEnglishEntry {
+                    WordVisualCardView(
+                        entry: entry,
+                        roots: roots,
+                        emojiGlyph: WordImageProvider.shared.emoji(for: entry.word)
+                    )
                 }
             }
 
@@ -888,55 +897,132 @@ struct WordStudyPanel<Footer: View>: View {
     }
 
     private var collocationsCard: some View {
-        VStack(alignment: .leading, spacing: LFSpacing.md) {
+        let allItems = entry.collocationItems
+        let slots: [String] = ["全部"] + groupedCollocations.map(\.pos)
+        let filteredItems: [WordCollocation] = selectedCollocationSlot == "全部"
+            ? allItems
+            : allItems.filter { ($0.posGroup.isEmpty ? "搭配" : $0.posGroup) == selectedCollocationSlot }
+        let visibleItems = showAllCollocations ? filteredItems : Array(filteredItems.prefix(6))
+
+        return VStack(alignment: .leading, spacing: LFSpacing.md) {
             LFSectionHeader(
-                title: "词语搭配",
-                count: entry.collocationItems.isEmpty ? entry.collocations.count : entry.collocationItems.count
+                title: "高频词语搭配",
+                count: allItems.isEmpty ? entry.collocations.count : allItems.count
             )
-            if !entry.collocationItems.isEmpty {
-                ForEach(Array(groupedCollocations.enumerated()), id: \.offset) { _, group in
-                    VStack(alignment: .leading, spacing: LFSpacing.sm) {
-                        LFOverline(title: "\(entry.word) 与以下词性连用 \(group.pos)")
-                        VStack(alignment: .leading, spacing: 0) {
-                            ForEach(Array(group.items.enumerated()), id: \.offset) { idx, item in
+            if !allItems.isEmpty {
+                if slots.count > 2 {
+                    ScrollView(.horizontal, showsIndicators: false) {
+                        HStack(spacing: LFSpacing.xs) {
+                            ForEach(slots, id: \.self) { slot in
+                                let active = selectedCollocationSlot == slot
                                 Button {
-                                    selectRelated(item.phrase)
+                                    selectedCollocationSlot = slot
                                 } label: {
-                                    HStack(alignment: .firstTextBaseline, spacing: LFSpacing.sm) {
-                                        Text("\(idx + 1).")
-                                            .font(LFFont.footnote(scale: scale, weight: .medium).monospacedDigit())
-                                            .foregroundStyle(LFColor.textTertiary)
-                                            .frame(width: 24, alignment: .leading)
-                                        VStack(alignment: .leading, spacing: 2) {
-                                            Text(item.phrase)
-                                                .font(LFFont.callout(scale: scale, weight: .medium))
-                                                .foregroundStyle(LFColor.textPrimary)
-                                                .fixedSize(horizontal: false, vertical: true)
-                                                .textSelection(.enabled)
-                                            if !item.translation.isEmpty {
-                                                Text(item.translation)
-                                                    .font(LFFont.footnote(scale: scale))
-                                                    .foregroundStyle(LFColor.textSecondary)
-                                                    .fixedSize(horizontal: false, vertical: true)
-                                            }
-                                        }
-                                        Spacer(minLength: 0)
-                                        Image(systemName: "arrow.up.right")
-                                            .font(.system(size: 10, weight: .semibold))
-                                            .foregroundStyle(LFColor.textDisabled)
-                                    }
-                                    .padding(.vertical, LFSpacing.sm)
-                                    .frame(maxWidth: .infinity, alignment: .leading)
-                                    .contentShape(Rectangle())
+                                    Text(slot)
+                                        .font(LFFont.footnote(scale: scale, weight: active ? .semibold : .regular))
+                                        .foregroundStyle(active ? LFColor.accent : LFColor.textSecondary)
+                                        .padding(.horizontal, LFSpacing.sm)
+                                        .padding(.vertical, 4)
+                                        .background(active ? LFColor.accentSoft : LFColor.fill)
+                                        .clipShape(Capsule())
                                 }
                                 .buttonStyle(.plain)
-                                .help("查询搭配「\(item.phrase)」")
-                                if item.phrase != group.items.last?.phrase {
-                                    Divider().overlay(LFColor.borderSubtle)
-                                }
                             }
                         }
                     }
+                }
+
+                VStack(alignment: .leading, spacing: 0) {
+                    ForEach(Array(visibleItems.enumerated()), id: \.offset) { _, item in
+                        HStack(alignment: .center, spacing: LFSpacing.sm) {
+                            collocationTierDots(tier: item.freqTier)
+                            Button {
+                                selectRelated(item.phrase)
+                            } label: {
+                                VStack(alignment: .leading, spacing: 2) {
+                                    HStack(spacing: LFSpacing.xs) {
+                                        Text(item.phrase)
+                                            .font(LFFont.callout(scale: scale, weight: .medium))
+                                            .foregroundStyle(LFColor.textPrimary)
+                                            .fixedSize(horizontal: false, vertical: true)
+                                            .textSelection(.enabled)
+                                        if !item.posGroup.isEmpty {
+                                            Text(item.posGroup)
+                                                .font(LFFont.caption(scale: scale))
+                                                .foregroundStyle(LFColor.textTertiary)
+                                        }
+                                    }
+                                    if !item.translation.isEmpty {
+                                        HStack(spacing: LFSpacing.xs) {
+                                            if let src = item.zhSource, src == "mt" || src == "ai" {
+                                                Text(src == "ai" ? "AI" : "机翻")
+                                                    .font(LFFont.caption(scale: scale, weight: .medium))
+                                                    .foregroundStyle(LFColor.textTertiary)
+                                                    .padding(.horizontal, 4)
+                                                    .padding(.vertical, 1)
+                                                    .background(LFColor.fill)
+                                                    .clipShape(RoundedRectangle(cornerRadius: LFRadius.xs, style: .continuous))
+                                            }
+                                            Text(item.translation)
+                                                .font(LFFont.footnote(scale: scale))
+                                                .foregroundStyle(LFColor.textSecondary)
+                                                .fixedSize(horizontal: false, vertical: true)
+                                        }
+                                    }
+                                    if let ex = item.exampleEN, !ex.isEmpty {
+                                        Text("“\(ex)”")
+                                            .font(LFFont.caption(scale: scale))
+                                            .foregroundStyle(LFColor.textTertiary)
+                                            .lineLimit(2)
+                                    }
+                                }
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                                .contentShape(Rectangle())
+                            }
+                            .buttonStyle(.plain)
+                            .help("查询搭配「\(item.phrase)」")
+
+                            HStack(spacing: LFSpacing.xs) {
+                                Button {
+                                    appModel.speech.speak(text: item.phrase, language: "en-US", accent: "us")
+                                } label: {
+                                    Image(systemName: "speaker.wave.2")
+                                        .font(LFFont.caption(scale: scale))
+                                        .foregroundStyle(LFColor.textTertiary)
+                                }
+                                .buttonStyle(.plain)
+                                .help("朗读搭配")
+
+                                Button {
+                                    Task {
+                                        await appModel.collectCollocation(word: entry.word, phrase: item.phrase, translation: item.translation)
+                                    }
+                                } label: {
+                                    Image(systemName: "star")
+                                        .font(LFFont.caption(scale: scale))
+                                        .foregroundStyle(LFColor.textTertiary)
+                                }
+                                .buttonStyle(.plain)
+                                .help("收藏该搭配到生词本语境")
+                            }
+                        }
+                        .padding(.vertical, LFSpacing.sm)
+
+                        if item.phrase != visibleItems.last?.phrase {
+                            Divider().overlay(LFColor.borderSubtle)
+                        }
+                    }
+                }
+
+                if filteredItems.count > 6 {
+                    Button {
+                        showAllCollocations.toggle()
+                    } label: {
+                        Text(showAllCollocations ? "收起搭配" : "展开全部 \(filteredItems.count) 条搭配 ▾")
+                            .font(LFFont.footnote(scale: scale, weight: .medium))
+                            .foregroundStyle(LFColor.accent)
+                    }
+                    .buttonStyle(.plain)
                 }
             } else if entry.collocations.isEmpty {
                 Text("暂无语料搭配数据，可在右侧 AI 助手中生成该词的常用搭配。")
@@ -1177,6 +1263,17 @@ struct WordStudyPanel<Footer: View>: View {
         if let url = components.url {
             NSWorkspace.shared.open(url)
         }
+    }
+    private func collocationTierDots(tier: Int) -> some View {
+        let filled = max(1, min(3, 4 - tier))
+        return HStack(spacing: 2) {
+            ForEach(0..<3, id: \.self) { idx in
+                Circle()
+                    .fill(idx < filled ? LFColor.accent : LFColor.borderSubtle)
+                    .frame(width: 5, height: 5)
+            }
+        }
+        .help(filled == 3 ? "核心搭配" : (filled == 2 ? "常用搭配" : "进阶搭配"))
     }
 }
 
