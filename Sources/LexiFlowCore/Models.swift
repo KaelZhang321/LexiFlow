@@ -89,6 +89,18 @@ public struct WordRelation: Sendable, Equatable, Hashable {
     }
 }
 
+public struct WordCollocation: Sendable, Equatable, Hashable {
+    public var posGroup: String
+    public var phrase: String
+    public var translation: String
+
+    public init(posGroup: String, phrase: String, translation: String = "") {
+        self.posGroup = posGroup
+        self.phrase = phrase
+        self.translation = translation
+    }
+}
+
 public struct WordEntry: Sendable, Equatable, Identifiable {
     public var id: String
     public var word: String
@@ -108,6 +120,7 @@ public struct WordEntry: Sendable, Equatable, Identifiable {
     public var exchangeRaw: String?
     public var examples: [WordExample]
     public var collocations: [String]
+    public var collocationItems: [WordCollocation]
     public var etymology: String?
     public var etymologySource: String?
     public var phoneticSource: String?
@@ -120,7 +133,8 @@ public struct WordEntry: Sendable, Equatable, Identifiable {
                 oxford3000: Bool = false, bncRank: Int? = nil, frqRank: Int? = nil,
                 source: DictionarySourceInfo, relations: [WordRelation] = [],
                 exchangeRaw: String? = nil, examples: [WordExample] = [],
-                collocations: [String] = [], etymology: String? = nil,
+                collocations: [String] = [], collocationItems: [WordCollocation] = [],
+                etymology: String? = nil,
                 etymologySource: String? = nil, phoneticSource: String? = nil,
                 dictionaryRoots: [RootAffix] = []) {
         self.id = id
@@ -141,6 +155,7 @@ public struct WordEntry: Sendable, Equatable, Identifiable {
         self.exchangeRaw = exchangeRaw
         self.examples = examples
         self.collocations = collocations
+        self.collocationItems = collocationItems
         self.etymology = etymology
         self.etymologySource = etymologySource
         self.phoneticSource = phoneticSource

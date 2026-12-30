@@ -81,7 +81,7 @@ Builder: `DictionaryBuilder/` (Python 3.11+, build-time only, never shipped in a
 - `word_forms`：37,783
 - `word_relations`（WordNet 3.1 + OEWN 2026：synonym/antonym/hypernym/hyponym/similar/derived）：192,812
 - `example_sentences`：27,995；`examples`（Tatoeba + Kaikki）：110,316
-- `collocations`（Tatoeba 二元组）：29,177
+- `collocations`（POS 分组双语搭配，基于 Tatoeba/Kaikki 例句与 ECDICT 释义合成）：18,000
 - `pronunciations`（CMUdict US + ipa-dict en_UK/en_US + ECDICT fallback）：65,821
 - `etymologies`（Kaikki，完整无截断）：34,979
 - `morphemes`：174（36 前缀 + 38 后缀 + 100 词根，人工整理）

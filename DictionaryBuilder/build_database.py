@@ -30,6 +30,7 @@ from license_audit.audit import audit_registry  # noqa: E402
 from normalizers.word import normalize_word  # noqa: E402
 from parsers.cedict import parse_cedict  # noqa: E402
 from parsers.cmudict import parse_cmudict  # noqa: E402
+from parsers.collocations import build_collocations  # noqa: E402
 from parsers.ecdict import parse_ecdict  # noqa: E402
 from parsers.ipadict import parse_ipa_file  # noqa: E402
 from parsers.morphemes import load_morphemes  # noqa: E402
@@ -131,7 +132,9 @@ CREATE TABLE collocations (
     entry_word TEXT NOT NULL,
     phrase TEXT NOT NULL,
     frequency INTEGER DEFAULT 1,
-    source TEXT DEFAULT 'tatoeba-cmn',
+    source TEXT DEFAULT 'lexiflow-collocations',
+    pos_group TEXT NOT NULL DEFAULT '',
+    translation_zh TEXT NOT NULL DEFAULT '',
     PRIMARY KEY (entry_word, phrase)
 );
 CREATE INDEX idx_collocations_word ON collocations(entry_word);
@@ -855,13 +858,22 @@ def build(
             f"[kaikki] examples={kaikki_example_count} etymologies={kaikki_etymology_count}"
         )
 
+    # 词语搭配：从双语例句 + 词典例句提取 POS 分组搭配，并合成中文参考释义。
+    sentences = [en for (_, en, _, _) in tatoeba["examples"]]
+    sentences.extend(row[1] for row in kaikki_example_rows)
+    if tatoeba_path.exists():
+        with tatoeba_path.open("r", encoding="utf-8", errors="replace") as tfh:
+            for raw in tfh:
+                parts = raw.rstrip("\n").split("\t")
+                if parts and parts[0].strip():
+                    sentences.append(parts[0].strip())
+    collocation_rows = build_collocations(entries, forms, sentences, max_rows=18000)
     conn.executemany(
-        "INSERT OR IGNORE INTO collocations(entry_word, phrase, frequency, source) VALUES (?, ?, ?, ?)",
-        [
-            (normalize_word(w), phrase, int(freq), "tatoeba-cmn")
-            for (w, phrase, freq) in tatoeba["collocations"]
-        ],
+        "INSERT OR IGNORE INTO collocations(entry_word, phrase, frequency, source, pos_group, translation_zh) "
+        "VALUES (?, ?, ?, ?, ?, ?)",
+        collocation_rows,
     )
+    log(f"[collocations] rows={len(collocation_rows)}")
 
     # pronunciations: CMU (US) / ipa-dict (US fallback + UK) / ECDICT (generic)
     pron_rows = []
@@ -1129,7 +1141,7 @@ def _render_notices(
             "",
             f"- ECDICT（精简扩充至 rank≤40000）：{counts.get('words', 0)} 条英文词条（英汉释义、音标、词频、词形、考试标签）",
             "- CC-CEDICT：中→英反向查询独立扩展包 `Resources/packs/cc-cedict.jsonl.gz`（121,902 条；CC BY-SA 4.0 同协议共享改动数据）",
-            f"- Tatoeba：{counts.get('example_sentences', 0)} 条中英例句，{counts.get('collocations', 0)} 条搭配",
+            f"- Tatoeba：{counts.get('example_sentences', 0)} 条中英例句；LexiFlow 搭配提取：{counts.get('collocations', 0)} 条 POS 分组双语搭配",
             f"- Princeton WordNet 3.1 + Open English WordNet 2026：{counts.get('word_relations', 0)} 条同义/反义关系",
             f"- CMUdict + ipa-dict + ECDICT 音标：{counts.get('pronunciations', 0)} 条发音记录（含英式/美式 IPA，均非真人录音，朗读由系统 TTS 提供）",
             f"- Wiktionary/Kaikki：{counts.get('etymologies', 0)} 条词源、{counts.get('examples', 0)} 条例句补充",

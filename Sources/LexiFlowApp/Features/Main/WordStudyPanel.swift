@@ -156,7 +156,7 @@ struct WordStudyPanel<Footer: View>: View {
         case .examples: return !allExamples.isEmpty
         case .roots: return !roots.isEmpty
         case .relations: return !entry.relations.isEmpty
-        case .collocations: return !entry.collocations.isEmpty
+        case .collocations: return !entry.collocationItems.isEmpty || !entry.collocations.isEmpty
         case .forms: return !formItems.isEmpty
         case .etymology: return isEnglishEntry || !(entry.etymology ?? "").isEmpty
         case .grammar: return !grammarNotes.isEmpty
@@ -168,7 +168,9 @@ struct WordStudyPanel<Footer: View>: View {
         case .examples: return allExamples.isEmpty ? nil : allExamples.count
         case .relations:
             return entry.relations.isEmpty ? nil : entry.relations.count
-        case .collocations: return entry.collocations.isEmpty ? nil : entry.collocations.count
+        case .collocations:
+            let total = entry.collocationItems.isEmpty ? entry.collocations.count : entry.collocationItems.count
+            return total > 0 ? total : nil
         case .grammar: return grammarNotes.isEmpty ? nil : grammarNotes.count
         default: return nil
         }
@@ -871,38 +873,101 @@ struct WordStudyPanel<Footer: View>: View {
 
     // MARK: - 5. Collocations Card
 
+    private var groupedCollocations: [(pos: String, items: [WordCollocation])] {
+        var order: [String] = []
+        var buckets: [String: [WordCollocation]] = [:]
+        for item in entry.collocationItems {
+            let key = item.posGroup.isEmpty ? "搭配" : item.posGroup
+            if buckets[key] == nil {
+                order.append(key)
+                buckets[key] = []
+            }
+            buckets[key]?.append(item)
+        }
+        return order.map { ($0, buckets[$0] ?? []) }
+    }
+
     private var collocationsCard: some View {
-        VStack(alignment: .leading, spacing: LFSpacing.md) {
-            LFSectionHeader(title: "常见搭配", count: entry.collocations.count)
-            LazyVGrid(
-                columns: [GridItem(.adaptive(minimum: 150), spacing: LFSpacing.sm, alignment: .leading)],
-                alignment: .leading,
-                spacing: LFSpacing.sm
-            ) {
-                ForEach(Array(entry.collocations.enumerated()), id: \.offset) { idx, phrase in
-                    Button {
-                        selectRelated(phrase)
-                    } label: {
-                        HStack(spacing: 5) {
-                            if idx < 2 {
-                                Image(systemName: "flame.fill")
-                                    .font(.system(size: 10))
-                                    .foregroundStyle(LFColor.warning)
+        VStack(alignment: .leading, spacing: LFSpacing.lg) {
+            LFSectionHeader(
+                title: "词语搭配",
+                count: entry.collocationItems.isEmpty ? entry.collocations.count : entry.collocationItems.count
+            )
+            if !entry.collocationItems.isEmpty {
+                ForEach(Array(groupedCollocations.enumerated()), id: \.offset) { _, group in
+                    VStack(alignment: .leading, spacing: LFSpacing.sm) {
+                        LFOverline(title: "\(entry.word) 与以下词性连用 \(group.pos)")
+                        VStack(spacing: LFSpacing.xs) {
+                            ForEach(Array(group.items.enumerated()), id: \.offset) { idx, item in
+                                Button {
+                                    selectRelated(item.phrase)
+                                } label: {
+                                    HStack(alignment: .firstTextBaseline, spacing: LFSpacing.sm) {
+                                        Text("\(idx + 1).")
+                                            .font(LFFont.footnote(scale: scale, weight: .medium).monospacedDigit())
+                                            .foregroundStyle(LFColor.textTertiary)
+                                            .frame(width: 24, alignment: .leading)
+                                        VStack(alignment: .leading, spacing: 2) {
+                                            Text(item.phrase)
+                                                .font(LFFont.callout(scale: scale, weight: .semibold))
+                                                .foregroundStyle(LFColor.textPrimary)
+                                                .fixedSize(horizontal: false, vertical: true)
+                                                .textSelection(.enabled)
+                                            if !item.translation.isEmpty {
+                                                Text(item.translation)
+                                                    .font(LFFont.footnote(scale: scale))
+                                                    .foregroundStyle(LFColor.textSecondary)
+                                                    .fixedSize(horizontal: false, vertical: true)
+                                            }
+                                        }
+                                        Spacer(minLength: 0)
+                                        Image(systemName: "magnifyingglass")
+                                            .font(.system(size: 11))
+                                            .foregroundStyle(LFColor.textTertiary)
+                                    }
+                                    .padding(.horizontal, LFSpacing.md)
+                                    .padding(.vertical, LFSpacing.sm)
+                                    .frame(maxWidth: .infinity, alignment: .leading)
+                                    .background(LFColor.fill)
+                                    .clipShape(RoundedRectangle(cornerRadius: LFRadius.sm, style: .continuous))
+                                }
+                                .buttonStyle(.plain)
+                                .help("查询搭配「\(item.phrase)」")
                             }
-                            Text(phrase)
-                                .font(LFFont.callout(scale: scale, weight: .medium))
-                                .foregroundStyle(LFColor.textPrimary)
-                                .fixedSize(horizontal: false, vertical: true)
-                            Spacer(minLength: 0)
                         }
-                        .padding(.horizontal, 10)
-                        .padding(.vertical, 6)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .background(LFColor.fill)
-                        .clipShape(RoundedRectangle(cornerRadius: LFRadius.sm, style: .continuous))
                     }
-                    .buttonStyle(.plain)
-                    .help("查询搭配「\(phrase)」")
+                }
+            } else {
+                LazyVGrid(
+                    columns: [GridItem(.adaptive(minimum: 150), spacing: LFSpacing.sm, alignment: .leading)],
+                    alignment: .leading,
+                    spacing: LFSpacing.sm
+                ) {
+                    ForEach(Array(entry.collocations.enumerated()), id: \.offset) { idx, phrase in
+                        Button {
+                            selectRelated(phrase)
+                        } label: {
+                            HStack(spacing: 5) {
+                                if idx < 2 {
+                                    Image(systemName: "flame.fill")
+                                        .font(.system(size: 10))
+                                        .foregroundStyle(LFColor.warning)
+                                }
+                                Text(phrase)
+                                    .font(LFFont.callout(scale: scale, weight: .medium))
+                                    .foregroundStyle(LFColor.textPrimary)
+                                    .fixedSize(horizontal: false, vertical: true)
+                                Spacer(minLength: 0)
+                            }
+                            .padding(.horizontal, 10)
+                            .padding(.vertical, 6)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .background(LFColor.fill)
+                            .clipShape(RoundedRectangle(cornerRadius: LFRadius.sm, style: .continuous))
+                        }
+                        .buttonStyle(.plain)
+                        .help("查询搭配「\(phrase)」")
+                    }
                 }
             }
         }

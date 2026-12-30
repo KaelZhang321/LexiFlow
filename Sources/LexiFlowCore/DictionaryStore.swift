@@ -8,6 +8,7 @@ public actor DictionaryStore {
     private var allSources: [DictionarySourceInfo] = []
     private let hasExamplesTable: Bool
     private let hasCollocationsTable: Bool
+    private let hasCollocationMeta: Bool
     // 只读词典在进程内不会变化，用 NSCache 缓存热点词条与完整查询结果，避免重复 SQL + 系统词典 IPC。
     private let entryCache = NSCache<NSString, EntryBox>()
     private let outcomeCache = NSCache<NSString, OutcomeBox>()
@@ -19,6 +20,8 @@ public actor DictionaryStore {
         outcomeCache.countLimit = 300
         self.hasExamplesTable = ((try? conn.scalarInt("SELECT COUNT(*) FROM sqlite_master WHERE type='table' AND name='example_sentences'")) ?? 0) > 0
         self.hasCollocationsTable = ((try? conn.scalarInt("SELECT COUNT(*) FROM sqlite_master WHERE type='table' AND name='collocations'")) ?? 0) > 0
+        let collocationColumns = (try? conn.query("PRAGMA table_info(collocations)"))?.compactMap { $0.string("name") } ?? []
+        self.hasCollocationMeta = collocationColumns.contains("pos_group") && collocationColumns.contains("translation_zh")
         let (map, list) = try Self.loadSources(from: conn)
         self.sourceMap = map
         self.allSources = list
@@ -208,6 +211,7 @@ public actor DictionaryStore {
         let entryID = row.int("id") ?? 0
         let phonetic = pronunciationInfo(for: normalized, legacyUS: row.string("phonetic_us"), legacyUK: row.string("phonetic_uk"))
         let etymology = etymologyInfo(for: normalized)
+        let collocationItems = collocationItems(for: normalized)
         return WordEntry(
             id: "\(source.packID):\(normalized)",
             word: word,
@@ -226,7 +230,8 @@ public actor DictionaryStore {
             relations: relations(forEntryID: entryID),
             exchangeRaw: row.string("exchange_raw"),
             examples: examples(for: normalized),
-            collocations: collocations(for: normalized),
+            collocations: collocationItems.map(\.phrase),
+            collocationItems: collocationItems,
             etymology: etymology?.text,
             etymologySource: etymology?.source,
             phoneticSource: phonetic.source,
@@ -347,13 +352,33 @@ public actor DictionaryStore {
         return result
     }
 
-    private func collocations(for normalizedWord: String) -> [String] {
+    private func collocationItems(for normalizedWord: String) -> [WordCollocation] {
         guard hasCollocationsTable else { return [] }
+        if hasCollocationMeta {
+            let rows = (try? connection.query("""
+                SELECT phrase, COALESCE(pos_group,'') AS pos_group, COALESCE(translation_zh,'') AS translation_zh
+                FROM collocations
+                WHERE entry_word = ?
+                ORDER BY CASE pos_group WHEN 'V.' THEN 0 WHEN 'N.' THEN 1 WHEN 'Adj.' THEN 2
+                         WHEN 'Adv.' THEN 3 WHEN 'Prep.' THEN 4 ELSE 5 END,
+                         frequency DESC, length(phrase) ASC
+                LIMIT 12
+                """, bind: [.text(normalizedWord)])) ?? []
+            let items = rows.compactMap { row -> WordCollocation? in
+                guard let phrase = row.string("phrase"), !phrase.isEmpty else { return nil }
+                return WordCollocation(
+                    posGroup: row.string("pos_group") ?? "",
+                    phrase: phrase,
+                    translation: row.string("translation_zh") ?? ""
+                )
+            }
+            if !items.isEmpty { return items }
+        }
         let rows = (try? connection.query(
             "SELECT phrase FROM collocations WHERE entry_word = ? ORDER BY frequency DESC, length(phrase) ASC LIMIT 8",
             bind: [.text(normalizedWord)]
         )) ?? []
-        return rows.compactMap { $0.string("phrase") }
+        return rows.compactMap { $0.string("phrase").map { WordCollocation(posGroup: "", phrase: $0) } }
     }
 
     private func examples(for normalizedWord: String) -> [WordExample] {
