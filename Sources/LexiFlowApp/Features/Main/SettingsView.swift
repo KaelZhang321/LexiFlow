@@ -572,18 +572,7 @@ struct SettingsView: View {
     private var aiTab: some View {
         let currentProvider = ai.providerKind(from: appModel.prefs)
         return VStack(alignment: .leading, spacing: LFSpacing.lg) {
-            settingsGroup(title: "AI 助手（支持内置 0.6B 离线模型 / Ollama / BYOK）") {
-                settingRow(title: "启用 AI 助手", subtitle: "默认关闭；云端发送前需确认，内置 0.6B 全程离线运行，结果以紫色独立展示") {
-                    Toggle("", isOn: Binding(
-                        get: { appModel.prefs.aiEnabled },
-                        set: { value in appModel.updatePrefs { $0.aiEnabled = value } }
-                    ))
-                    .labelsHidden()
-                    .toggleStyle(.switch)
-                }
-
-                Divider().overlay(LFColor.borderSubtle)
-
+            settingsGroup(title: "AI 助手（默认内置 0.6B 离线模型，可切换 Ollama / BYOK）") {
                 // 4 Provider Radio Cards (2x2 Grid)
                 VStack(alignment: .leading, spacing: LFSpacing.sm) {
                     LFOverline(title: "选择引擎与服务商")
@@ -1107,7 +1096,7 @@ struct SettingsView: View {
             .lfCard(padding: LFSpacing.xl, cornerRadius: LFRadius.lg, elevation: .e0)
 
             settingsGroup(title: "隐私承诺") {
-                Text("• 无账号、无广告、无分析或崩溃上报 SDK；核心功能全程离线。\n• 选中文本、译文、截图与剪贴板仅在本机内存和本地 SQLite 中处理。\n• 密码管理器与安全输入框始终强制阻止读取。\n• AI 助手为可选 BYOK 能力，默认关闭且发送前需确认。")
+                Text("• 无账号、无广告、无分析或崩溃上报 SDK；核心功能全程离线。\n• 选中文本、译文、截图与剪贴板仅在本机内存和本地 SQLite 中处理。\n• 密码管理器与安全输入框始终强制阻止读取。\n• AI 助手默认使用内置 0.6B 离线小模型，数据不出本机；切换到云端服务时发送前需确认。")
                     .font(LFFont.footnote(scale: scale))
                     .foregroundStyle(LFColor.textSecondary)
                     .lfBodyLineSpacing()

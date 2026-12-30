@@ -696,21 +696,28 @@ final class LexiFlowCoreTests: XCTestCase {
     }
 
     func testPreferencesAIFieldsRoundTrip() {
-        XCTAssertFalse(AppPreferences().aiEnabled)
-        XCTAssertEqual(AppPreferences().aiProvider, "openai")
+        XCTAssertEqual(AppPreferences().aiProvider, "embedded")
+        XCTAssertEqual(AppPreferences().aiBaseURL, "local://llama.cpp")
         var prefs = AppPreferences()
-        prefs.aiEnabled = true
         prefs.aiProvider = "anthropic"
         prefs.aiBaseURL = "https://api.anthropic.com"
         prefs.aiModel = "claude-3-5-haiku-latest"
         let decoded = PreferencesCodec.decode(PreferencesCodec.encode(prefs))
-        XCTAssertTrue(decoded.aiEnabled)
         XCTAssertEqual(decoded.aiProvider, "anthropic")
         XCTAssertEqual(decoded.aiBaseURL, "https://api.anthropic.com")
         XCTAssertEqual(decoded.aiModel, "claude-3-5-haiku-latest")
+
+        // 未主动启用过 AI 的旧版默认配置自动升级为零配置内置 0.6B
+        let legacyDefault = PreferencesCodec.decode(Data("{\"aiEnabled\":false,\"aiProvider\":\"openai\",\"aiBaseURL\":\"https://api.openai.com/v1\",\"aiModel\":\"gpt-4o-mini\"}".utf8))
+        XCTAssertEqual(legacyDefault.aiProvider, "embedded")
+        XCTAssertEqual(legacyDefault.aiBaseURL, "local://llama.cpp")
+
+        // 主动启用并选择云端服务的旧配置保持原选择
+        let legacyCloud = PreferencesCodec.decode(Data("{\"aiEnabled\":true,\"aiProvider\":\"openai\",\"aiBaseURL\":\"https://api.openai.com/v1\",\"aiModel\":\"gpt-4o-mini\"}".utf8))
+        XCTAssertEqual(legacyCloud.aiProvider, "openai")
+
         let legacy = PreferencesCodec.decode(Data("{\"clipboardFallbackEnabled\":false}".utf8))
-        XCTAssertFalse(legacy.aiEnabled)
-        XCTAssertEqual(legacy.aiProvider, "openai")
+        XCTAssertEqual(legacy.aiProvider, "embedded")
     }
 
     func testUserStoreAICacheRoundTrip() async throws {

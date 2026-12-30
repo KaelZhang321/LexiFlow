@@ -111,7 +111,6 @@ struct LearningView: View {
 
     private var aiQuizEntryCard: some View {
         let aiReady = appModel.ai.isReady(prefs: appModel.prefs)
-        let localModelReady = appModel.ai.localModelManager.isInstalled
         return VStack(alignment: .leading, spacing: LFSpacing.lg) {
             HStack(alignment: .center, spacing: LFSpacing.sm) {
                 Image(systemName: "sparkles")
@@ -123,7 +122,7 @@ struct LearningView: View {
                             .font(LFFont.title3(scale: scale))
                             .foregroundStyle(LFColor.textPrimary)
                         LFBadge(style: .custom(
-                            text: aiReady ? appModel.ai.providerKind(from: appModel.prefs).title : (localModelReady ? "0.6B 已就绪" : "词典/AI 双模式"),
+                            text: aiReady ? appModel.ai.providerKind(from: appModel.prefs).title : "本地词典",
                             color: LFColor.ai
                         ))
                     }
@@ -192,25 +191,6 @@ struct LearningView: View {
                 }
                 .buttonStyle(LFButtonStyle(variant: .primary, size: .large))
                 .disabled(!appModel.isReady || appModel.stats.totalVocab == 0)
-
-                if !aiReady {
-                    if localModelReady {
-                        Button {
-                            appModel.updatePrefs { $0.aiEnabled = true }
-                            appModel.setAIProvider(.embedded)
-                            quiz.start(appModel: appModel)
-                        } label: {
-                            Label("启用内置 0.6B 并出题", systemImage: "cpu")
-                        }
-                        .buttonStyle(LFButtonStyle(variant: .secondary, size: .large))
-                        .disabled(!appModel.isReady || appModel.stats.totalVocab == 0)
-                    } else {
-                        Button("配置 AI 引擎") {
-                            appModel.openSettings(category: .ai)
-                        }
-                        .buttonStyle(LFButtonStyle(variant: .secondary, size: .large))
-                    }
-                }
 
                 Spacer()
                 if appModel.stats.totalVocab == 0 {

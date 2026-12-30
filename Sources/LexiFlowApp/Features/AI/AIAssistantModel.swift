@@ -15,6 +15,8 @@ final class AIAssistantModel: ObservableObject {
     @Published var error: String?
     @Published var lastUsedCache = false
     @Published var lastDurationMs: Int?
+    @Published var awaitingConfirmation = false
+    @Published var skipConfirmationThisSession = false
 
     // 配置测试与模型发现（仅设置页观察）
     @Published var testStatus: String?
@@ -37,7 +39,7 @@ final class AIAssistantModel: ObservableObject {
     }
 
     func providerKind(from prefs: AppPreferences) -> AIProviderKind {
-        AIProviderKind(rawValue: prefs.aiProvider) ?? .openAICompatible
+        AIProviderKind(rawValue: prefs.aiProvider) ?? .embedded
     }
 
     func activeModelName(from prefs: AppPreferences) -> String {
@@ -54,7 +56,6 @@ final class AIAssistantModel: ObservableObject {
     }
 
     func isReady(prefs: AppPreferences) -> Bool {
-        guard prefs.aiEnabled else { return false }
         let provider = providerKind(from: prefs)
         if provider == .embedded {
             return localModelManager.isInstalled
@@ -95,6 +96,7 @@ final class AIAssistantModel: ObservableObject {
         self.error = nil
         self.lastUsedCache = false
         self.lastDurationMs = nil
+        self.awaitingConfirmation = false
     }
 
     func clearOutput() {
@@ -103,12 +105,28 @@ final class AIAssistantModel: ObservableObject {
         error = nil
         lastUsedCache = false
         lastDurationMs = nil
-    }
+    } // cancel() 已重置 awaitingConfirmation
 
     func cancel() {
         streamTask?.cancel()
         streamTask = nil
         isStreaming = false
+        awaitingConfirmation = false
+    }
+
+    /// 统一入口：内置离线模型直接开跑；云端服务需先确认外发内容。
+    func requestRun(prefs: AppPreferences, userStore: UserStore?, useCache: Bool = true) {
+        let provider = providerKind(from: prefs)
+        if provider.isOnDeviceOffline || skipConfirmationThisSession {
+            run(prefs: prefs, userStore: userStore, useCache: useCache)
+        } else {
+            awaitingConfirmation = true
+        }
+    }
+
+    func confirmRun(prefs: AppPreferences, userStore: UserStore?, useCache: Bool = true) {
+        awaitingConfirmation = false
+        run(prefs: prefs, userStore: userStore, useCache: useCache)
     }
 
     func unloadEmbeddedModel(notify: ((String) -> Void)? = nil) async {
@@ -231,12 +249,9 @@ final class AIAssistantModel: ObservableObject {
     func run(prefs: AppPreferences, userStore: UserStore?, useCache: Bool = true) {
         streamTask?.cancel()
         error = nil
+        awaitingConfirmation = false
         lastDurationMs = nil
 
-        guard prefs.aiEnabled else {
-            error = "AI 助手未启用，请先在设置 → AI 助手中开启并配置。"
-            return
-        }
         let provider = providerKind(from: prefs)
         let embeddedModelURL: URL?
         if provider == .embedded {

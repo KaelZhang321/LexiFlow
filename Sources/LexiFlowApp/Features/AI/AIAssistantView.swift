@@ -6,14 +6,11 @@ import LexiFlowCore
 struct AIAssistantView: View {
     @EnvironmentObject var appModel: AppModel
     @ObservedObject var ai: AIAssistantModel
-    @ObservedObject var localLLM: LocalLLMModelManager
     @Environment(\.lfFontScale) private var scale
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var isSheetFallback: Bool = false
 
-    @State private var showInlineConfirm = false
-    @State private var skipConfirmThisSession = false
     @State private var showContextEditor = false
     @State private var expandConfirmPreview = false
     @State private var forceRegenerate = false
@@ -35,28 +32,27 @@ struct AIAssistantView: View {
 
             Divider().overlay(LFColor.borderSubtle)
 
-            if !isConfigured {
-                unconfiguredState
-            } else {
-                ScrollView {
-                    VStack(alignment: .leading, spacing: LFSpacing.md) {
-                        taskRow
-                        inputEditor
-                        contextSection
-                        actionRow
-                        if showInlineConfirm {
-                            inlineConfirmCard
-                                .transition(.opacity.combined(with: .move(edge: .top)))
-                        }
-                        if let error = ai.error, !error.isEmpty {
-                            LFInlineError(message: error, actionTitle: "重试") {
-                                requestGeneration(regenerate: forceRegenerate)
-                            }
-                        }
-                        outputCard
+            ScrollView {
+                VStack(alignment: .leading, spacing: LFSpacing.md) {
+                    if !isConfigured {
+                        configurationNotice
                     }
-                    .padding(LFSpacing.lg)
+                    taskRow
+                    inputEditor
+                    contextSection
+                    actionRow
+                    if ai.awaitingConfirmation {
+                        inlineConfirmCard
+                            .transition(.opacity.combined(with: .move(edge: .top)))
+                    }
+                    if let error = ai.error, !error.isEmpty {
+                        LFInlineError(message: error, actionTitle: "重试") {
+                            requestGeneration(regenerate: forceRegenerate)
+                        }
+                    }
+                    outputCard
                 }
+                .padding(LFSpacing.lg)
             }
         }
         .frame(
@@ -111,110 +107,20 @@ struct AIAssistantView: View {
         }
     }
 
-    // MARK: - Unconfigured Empty State
+    // MARK: - Concise Configuration Notice (all configuration lives in Settings)
 
-    private var unconfiguredState: some View {
-        VStack(alignment: .leading, spacing: LFSpacing.lg) {
-            Spacer(minLength: LFSpacing.lg)
-            VStack(spacing: LFSpacing.md) {
-                ZStack {
-                    Circle()
-                        .fill(LFColor.aiSoft)
-                        .frame(width: 56, height: 56)
-                    Image(systemName: "sparkles")
-                        .font(.system(size: 26, weight: .medium))
-                        .foregroundStyle(LFColor.ai)
-                }
-                Text(unconfiguredTitle)
-                    .font(LFFont.title3(scale: scale))
-                    .foregroundStyle(LFColor.textPrimary)
-                Text(unconfiguredDescription)
-                    .font(LFFont.footnote(scale: scale))
-                    .foregroundStyle(LFColor.textSecondary)
-                    .multilineTextAlignment(.center)
-                    .lfBodyLineSpacing()
-            }
-            .frame(maxWidth: .infinity)
-
-            if appModel.prefs.aiEnabled && provider == .embedded && !localLLM.isInstalled {
-                VStack(alignment: .leading, spacing: LFSpacing.sm) {
-                    Text(localLLM.statusDetail)
-                        .font(LFFont.footnote(scale: scale))
-                        .foregroundStyle(LFColor.textSecondary)
-                    if case .downloading(let received, let total) = localLLM.phase, total > 0 {
-                        ProgressView(value: Double(received), total: Double(total))
-                            .tint(LFColor.ai)
-                    } else if case .verifying = localLLM.phase {
-                        ProgressView()
-                            .controlSize(.small)
-                    }
-                    HStack(spacing: LFSpacing.sm) {
-                        if localLLM.phase.isBusy {
-                            Button("暂停下载") { localLLM.cancelDownload() }
-                                .buttonStyle(LFButtonStyle(variant: .secondary, size: .regular, fullWidth: true))
-                        } else {
-                            Button {
-                                localLLM.startDownload()
-                            } label: {
-                                Label("一键下载 0.6B 模型（~397 MB）", systemImage: "arrow.down.circle.fill")
-                            }
-                            .buttonStyle(LFButtonStyle(variant: .primary, size: .regular, fullWidth: true))
-                        }
-                    }
-                }
-                .padding(LFSpacing.md)
-                .background(LFColor.surface)
-                .clipShape(RoundedRectangle(cornerRadius: LFRadius.md, style: .continuous))
-                .overlay(
-                    RoundedRectangle(cornerRadius: LFRadius.md, style: .continuous)
-                        .stroke(LFColor.borderSubtle, lineWidth: 1)
-                )
-            } else {
-                VStack(spacing: LFSpacing.sm) {
-                    providerMiniCard(title: "内置 0.6B 离线小模型", subtitle: "llama.cpp Metal · ~397MB · 免安装免 Key", icon: "cpu")
-                    providerMiniCard(title: "Ollama 本地模型", subtitle: "本地服务 · NDJSON 流式 · 免 Key", icon: "desktopcomputer")
-                    providerMiniCard(title: "OpenAI / Anthropic", subtitle: "自带密钥 BYOK · 钥匙串安全存储", icon: "cloud")
-                }
-            }
-
-            Button {
-                if isSheetFallback { appModel.showAIAssistant = false }
-                appModel.openSettings(category: .ai)
-            } label: {
-                Label("打开 AI 设置", systemImage: "gearshape")
-            }
-            .buttonStyle(LFButtonStyle(variant: appModel.prefs.aiEnabled && provider == .embedded ? .secondary : .primary, size: .regular, fullWidth: true))
-
-            Spacer(minLength: LFSpacing.huge)
+    private var configurationNotice: some View {
+        LFInlineError(message: configurationNoticeMessage, isWarning: true, actionTitle: "前往设置") {
+            if isSheetFallback { appModel.showAIAssistant = false }
+            appModel.openSettings(category: .ai)
         }
-        .padding(LFSpacing.xl)
     }
 
-    private func providerMiniCard(title: String, subtitle: String, icon: String) -> some View {
-        HStack(spacing: LFSpacing.md) {
-            Image(systemName: icon)
-                .font(.system(size: 14, weight: .medium))
-                .foregroundStyle(LFColor.ai)
-                .frame(width: 28, height: 28)
-                .background(LFColor.aiSoft)
-                .clipShape(RoundedRectangle(cornerRadius: LFRadius.sm, style: .continuous))
-            VStack(alignment: .leading, spacing: 2) {
-                Text(title)
-                    .font(LFFont.callout(scale: scale, weight: .medium))
-                    .foregroundStyle(LFColor.textPrimary)
-                Text(subtitle)
-                    .font(LFFont.caption(scale: scale, weight: .regular))
-                    .foregroundStyle(LFColor.textTertiary)
-            }
-            Spacer()
+    private var configurationNoticeMessage: String {
+        if provider == .embedded {
+            return "内置 0.6B 模型尚未下载（约 397 MB），请前往设置 → AI 助手下载或切换引擎。"
         }
-        .padding(LFSpacing.md)
-        .background(LFColor.surface)
-        .clipShape(RoundedRectangle(cornerRadius: LFRadius.md, style: .continuous))
-        .overlay(
-            RoundedRectangle(cornerRadius: LFRadius.md, style: .continuous)
-                .stroke(LFColor.borderSubtle, lineWidth: 1)
-        )
+        return "尚未在设置中配置 API Key，请前往设置 → AI 助手填写密钥。"
     }
 
     // MARK: - Task & Input
@@ -332,7 +238,7 @@ struct AIAssistantView: View {
                     }
                 }
                 .buttonStyle(LFButtonStyle(variant: .primary, size: .regular, fullWidth: true))
-                .disabled(ai.input.trimmed.isEmpty)
+                .disabled(ai.input.trimmed.isEmpty || (!isConfigured && !ai.isStreaming))
                 .keyboardShortcut(.return, modifiers: .command)
             }
 
@@ -344,7 +250,6 @@ struct AIAssistantView: View {
             if !ai.output.isEmpty || ai.error != nil {
                 LFIconButton(systemImage: "trash", tooltip: "清除结果", iconSize: 13) {
                     ai.clearOutput()
-                    showInlineConfirm = false
                 }
             }
         }
@@ -393,7 +298,7 @@ struct AIAssistantView: View {
                 .buttonStyle(LFButtonStyle(variant: .ghost, size: .small))
             }
 
-            Toggle(isOn: $skipConfirmThisSession) {
+            Toggle(isOn: $ai.skipConfirmationThisSession) {
                 Text("本次会话不再询问")
                     .font(LFFont.caption(scale: scale, weight: .regular))
                     .foregroundStyle(LFColor.textSecondary)
@@ -403,16 +308,15 @@ struct AIAssistantView: View {
             HStack(spacing: LFSpacing.sm) {
                 Button("取消") {
                     withAnimation(LFMotion.resolve(LFMotion.fast, reduceMotion: reduceMotion)) {
-                        showInlineConfirm = false
+                        ai.awaitingConfirmation = false
                     }
                 }
                 .buttonStyle(LFButtonStyle(variant: .secondary, size: .small))
                 Spacer()
                 Button("确认发送") {
                     withAnimation(LFMotion.resolve(LFMotion.fast, reduceMotion: reduceMotion)) {
-                        showInlineConfirm = false
+                        ai.confirmRun(prefs: appModel.prefs, userStore: appModel.userStore, useCache: !forceRegenerate)
                     }
-                    ai.run(prefs: appModel.prefs, userStore: appModel.userStore, useCache: !forceRegenerate)
                 }
                 .buttonStyle(LFButtonStyle(variant: .primary, size: .small))
             }
@@ -563,27 +467,16 @@ struct AIAssistantView: View {
         }
     }
 
-    private var unconfiguredTitle: String {
-        if !appModel.prefs.aiEnabled { return "开启端侧或云端 AI 助手" }
-        if provider == .embedded { return "下载内置 0.6B 小模型" }
-        return "请补充 API Key"
-    }
-
-    private var unconfiguredDescription: String {
-        if appModel.prefs.aiEnabled && provider == .embedded {
-            return "内置 Qwen3-0.6B（~397 MB，4-bit 量化）直接通过 llama.cpp Metal 离线推理，无需安装 Ollama、无需 API Key，闲置 3 分钟自动释放内存。"
-        }
-        return "AI 助手默认关闭。可选择内置 0.6B 纯离线小模型（免装 Ollama），或接入本地 Ollama、OpenAI 兼容与 Anthropic 服务。"
-    }
-
     private func requestGeneration(regenerate: Bool) {
         forceRegenerate = regenerate
-        // 内置 0.6B 纯离线推理零数据外发，直接生成无需网络确认弹窗
-        if provider == .embedded || skipConfirmThisSession {
-            ai.run(prefs: appModel.prefs, userStore: appModel.userStore, useCache: !regenerate)
-        } else {
-            withAnimation(LFMotion.resolve(LFMotion.base, reduceMotion: reduceMotion)) {
-                showInlineConfirm = true
+        withAnimation(LFMotion.resolve(LFMotion.base, reduceMotion: reduceMotion)) {
+            if provider.isOnDeviceOffline {
+                // 内置 0.6B 纯离线推理零数据外发，直接生成无需确认
+                ai.requestRun(prefs: appModel.prefs, userStore: appModel.userStore, useCache: !regenerate)
+            } else if ai.skipConfirmationThisSession {
+                ai.run(prefs: appModel.prefs, userStore: appModel.userStore, useCache: !regenerate)
+            } else {
+                ai.awaitingConfirmation = true
             }
         }
     }

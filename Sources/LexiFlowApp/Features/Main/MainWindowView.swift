@@ -75,7 +75,7 @@ struct MainWindowView: View {
             get: { appModel.showAIAssistant && !useSheetForAI },
             set: { appModel.showAIAssistant = $0 }
         )) {
-            AIAssistantView(ai: appModel.ai, localLLM: appModel.ai.localModelManager, isSheetFallback: false)
+            AIAssistantView(ai: appModel.ai, isSheetFallback: false)
                 .environmentObject(appModel)
                 .inspectorColumnWidth(min: 320, ideal: 360, max: 420)
         }
@@ -83,7 +83,7 @@ struct MainWindowView: View {
             get: { appModel.showAIAssistant && useSheetForAI },
             set: { appModel.showAIAssistant = $0 }
         )) {
-            AIAssistantView(ai: appModel.ai, localLLM: appModel.ai.localModelManager, isSheetFallback: true)
+            AIAssistantView(ai: appModel.ai, isSheetFallback: true)
                 .environmentObject(appModel)
         }
         .overlay {
@@ -462,7 +462,7 @@ struct MainWindowView: View {
                     HStack(spacing: 5) {
                         Image(systemName: "sparkles")
                             .font(.system(size: 13, weight: .medium))
-                            .foregroundStyle(appModel.prefs.aiEnabled ? LFColor.ai : LFColor.textTertiary)
+                            .foregroundStyle(LFColor.ai)
                         if windowWidth >= 1120 {
                             Text("AI")
                                 .font(LFFont.footnote(scale: scale, weight: .medium))

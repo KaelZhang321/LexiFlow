@@ -12,6 +12,11 @@ public struct CustomHotKey: Codable, Sendable, Equatable {
     }
 }
 
+/// 仅用于读取旧版本已移除字段的迁移键。
+private enum LegacyAICodingKeys: String, CodingKey {
+    case aiEnabled
+}
+
 /// 应用偏好（UserDefaults 中以 JSON Data 存储）。新增字段必须 decodeIfPresent 提供默认值。
 public struct AppPreferences: Codable, Sendable, Equatable {
     public var clipboardFallbackEnabled: Bool = true
@@ -35,11 +40,10 @@ public struct AppPreferences: Codable, Sendable, Equatable {
     public var autoCollectAfterLookup: Bool = false
     public var doubleClickLookupEnabled: Bool = false
     public var doubleClickExcludedBundleIDs: [String] = []
-    // AI BYOK（自带密钥）设置；密钥不在此处保存，仅保存非敏感配置。
-    public var aiEnabled: Bool = false
-    public var aiProvider: String = "openai"
-    public var aiBaseURL: String = "https://api.openai.com/v1"
-    public var aiModel: String = "gpt-4o-mini"
+    // AI 设置（默认零配置内置 0.6B 离线模型；密钥不在此处保存，仅保存非敏感配置）。
+    public var aiProvider: String = AIProviderKind.embedded.rawValue
+    public var aiBaseURL: String = AIProviderKind.embedded.defaultBaseURL
+    public var aiModel: String = LocalLLMModelSpec.qwen3_0_6B.displayName
     public var aiAnthropicVersion: String = "2023-06-01"
 
     public init() {}
@@ -67,10 +71,23 @@ public struct AppPreferences: Codable, Sendable, Equatable {
         autoCollectAfterLookup = try c.decodeIfPresent(Bool.self, forKey: .autoCollectAfterLookup) ?? false
         doubleClickLookupEnabled = try c.decodeIfPresent(Bool.self, forKey: .doubleClickLookupEnabled) ?? false
         doubleClickExcludedBundleIDs = try c.decodeIfPresent([String].self, forKey: .doubleClickExcludedBundleIDs) ?? []
-        aiEnabled = try c.decodeIfPresent(Bool.self, forKey: .aiEnabled) ?? false
-        aiProvider = try c.decodeIfPresent(String.self, forKey: .aiProvider) ?? "openai"
-        aiBaseURL = try c.decodeIfPresent(String.self, forKey: .aiBaseURL) ?? "https://api.openai.com/v1"
-        aiModel = try c.decodeIfPresent(String.self, forKey: .aiModel) ?? "gpt-4o-mini"
+        // 旧版本 AI 默认关闭且默认指向 OpenAI；未主动启用过的旧配置自动升级为内置 0.6B 零配置引擎。
+        let legacyContainer = try? decoder.container(keyedBy: LegacyAICodingKeys.self)
+        let legacyAIEnabled = (try? legacyContainer?.decodeIfPresent(Bool.self, forKey: .aiEnabled)) ?? false
+        var decodedProvider = try c.decodeIfPresent(String.self, forKey: .aiProvider) ?? AIProviderKind.embedded.rawValue
+        var decodedBaseURL = try c.decodeIfPresent(String.self, forKey: .aiBaseURL) ?? AIProviderKind.embedded.defaultBaseURL
+        var decodedModel = try c.decodeIfPresent(String.self, forKey: .aiModel) ?? LocalLLMModelSpec.qwen3_0_6B.displayName
+        if !legacyAIEnabled,
+           decodedProvider == AIProviderKind.openAICompatible.rawValue,
+           decodedBaseURL == AIProviderKind.openAICompatible.defaultBaseURL,
+           decodedModel == AIProviderKind.openAICompatible.defaultModel {
+            decodedProvider = AIProviderKind.embedded.rawValue
+            decodedBaseURL = AIProviderKind.embedded.defaultBaseURL
+            decodedModel = LocalLLMModelSpec.qwen3_0_6B.displayName
+        }
+        aiProvider = decodedProvider
+        aiBaseURL = decodedBaseURL
+        aiModel = decodedModel
         aiAnthropicVersion = try c.decodeIfPresent(String.self, forKey: .aiAnthropicVersion) ?? "2023-06-01"
     }
 

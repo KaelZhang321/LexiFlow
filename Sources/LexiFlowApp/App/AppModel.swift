@@ -385,6 +385,9 @@ final class AppModel: ObservableObject {
     func presentAIAssistant(task: AITaskType, input: String, context: String = "") {
         ai.prepare(task: task, input: input, context: context)
         showAIAssistant = true
+        // 点击 AI 讲解/深度讲解后直接开始生成（已配置引擎时）；未就绪仅展示一行设置引导。
+        guard ai.isReady(prefs: prefs) else { return }
+        ai.requestRun(prefs: prefs, userStore: userStore)
     }
 
     func clearAICache() async {
