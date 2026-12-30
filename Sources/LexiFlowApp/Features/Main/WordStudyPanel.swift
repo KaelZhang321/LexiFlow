@@ -155,7 +155,7 @@ struct WordStudyPanel<Footer: View>: View {
         case .definitions: return !groups.isEmpty || !(entry.definitionEN ?? "").isEmpty
         case .examples: return !allExamples.isEmpty
         case .roots: return !roots.isEmpty
-        case .relations: return !synonyms.isEmpty || !antonyms.isEmpty
+        case .relations: return !entry.relations.isEmpty
         case .collocations: return !entry.collocations.isEmpty
         case .forms: return !formItems.isEmpty
         case .etymology: return isEnglishEntry || !(entry.etymology ?? "").isEmpty
@@ -167,8 +167,7 @@ struct WordStudyPanel<Footer: View>: View {
         switch section {
         case .examples: return allExamples.isEmpty ? nil : allExamples.count
         case .relations:
-            let total = synonyms.count + antonyms.count
-            return total > 0 ? total : nil
+            return entry.relations.isEmpty ? nil : entry.relations.count
         case .collocations: return entry.collocations.isEmpty ? nil : entry.collocations.count
         case .grammar: return grammarNotes.isEmpty ? nil : grammarNotes.count
         default: return nil

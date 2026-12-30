@@ -550,7 +550,7 @@ def build(
     )
 
     log("[parse] WordNet relations ...")
-    wordnet_pairs = parse_wordnet(wordnet_dir, known_words, max_synonyms=10)
+    wordnet_pairs = parse_wordnet(wordnet_dir, known_words, max_synonyms=8)
     log(f"[parse] relations pairs={len(wordnet_pairs)}")
 
     log("[parse] Tatoeba examples/collocations ...")

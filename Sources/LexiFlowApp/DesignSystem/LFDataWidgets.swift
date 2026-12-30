@@ -96,6 +96,13 @@ struct LFRelationGrid: View {
 
     private var synonyms: [String] { uniqueWords(for: .synonym) }
     private var antonyms: [String] { uniqueWords(for: .antonym) }
+    private var hypernyms: [String] { uniqueWords(for: .hypernym) }
+    private var hyponyms: [String] { uniqueWords(for: .hyponym) }
+    private var similars: [String] { uniqueWords(for: .similar) }
+    private var deriveds: [String] { uniqueWords(for: .derived) }
+    private var hasAnyRelation: Bool {
+        !synonyms.isEmpty || !antonyms.isEmpty || !hypernyms.isEmpty || !hyponyms.isEmpty || !similars.isEmpty || !deriveds.isEmpty
+    }
 
     private func uniqueWords(for type: WordRelation.RelationType) -> [String] {
         var seen = Set<String>()
@@ -111,8 +118,8 @@ struct LFRelationGrid: View {
     }
 
     var body: some View {
-        if synonyms.isEmpty && antonyms.isEmpty {
-            Text("暂无近义词 / 反义词数据")
+        if !hasAnyRelation {
+            Text("暂无近义词 / 反义词 / 语义关联数据")
                 .font(LFFont.callout(scale: scale))
                 .foregroundStyle(LFColor.textTertiary)
         } else {
@@ -131,6 +138,38 @@ struct LFRelationGrid: View {
                         icon: "arrow.left.arrow.right.circle",
                         words: antonyms,
                         tint: LFColor.antonym
+                    )
+                }
+                if !hypernyms.isEmpty {
+                    relationSection(
+                        title: "上位词（更宽泛）",
+                        icon: "arrow.up.circle",
+                        words: hypernyms,
+                        tint: LFColor.accent
+                    )
+                }
+                if !hyponyms.isEmpty {
+                    relationSection(
+                        title: "下位词（更具体）",
+                        icon: "arrow.down.circle",
+                        words: hyponyms,
+                        tint: LFColor.posVerb
+                    )
+                }
+                if !similars.isEmpty {
+                    relationSection(
+                        title: "相似词",
+                        icon: "circle.dashed",
+                        words: similars,
+                        tint: LFColor.info
+                    )
+                }
+                if !deriveds.isEmpty {
+                    relationSection(
+                        title: "派生词",
+                        icon: "arrow.triangle.branch",
+                        words: deriveds,
+                        tint: LFColor.textSecondary
                     )
                 }
             }

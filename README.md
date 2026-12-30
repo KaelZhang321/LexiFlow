@@ -70,7 +70,7 @@ LexiFlow 不只是“翻译 + 背单词”。它把真实阅读中遇到的内�
 | macOS AVSpeechSynthesizer | 美式/英式朗读兜底（非真人录音） | 系统框架 | 系统内置 |
 | FreeDict、Common Voice | 多语种双语补充、语音语料 | 逐源独立许可 | 数据结构与注册已就绪，规划导入 |
 
-当前数据统计：**54,780** 词条 · **153,700** 结构化释义 · **154,377** 同反义关系 · **108,745** 双语/词典例句 · **29,837** 常见搭配 · **75,861** 发音记录 · **33,141** 词源 · **174** 词根词缀 · **11** 条来源许可登记 · CC-CEDICT 扩展包 **121,902** 条中→英词条。
+当前数据统计：**54,780** 词条 · **153,700** 结构化释义 · **218,664** 语义关系（同义/反义/上下位/相似/派生）· **108,745** 双语/词典例句 · **29,837** 常见搭配 · **75,861** 发音记录 · **33,141** 词源 · **174** 词根词缀 · **11** 条来源许可登记 · CC-CEDICT 扩展包 **121,902** 条中→英词条。
 
 > 词库构建由独立的 Python ETL（`DictionaryBuilder/`）完成，不进入 App 运行时；许可审计与质量校验是构建门禁。详见 [数据规范](docs/LexiFlow-Open-Dictionary-Data-Specification.md) 与 [THIRD_PARTY_NOTICES.md](Resources/THIRD_PARTY_NOTICES.md)。
 
@@ -226,7 +226,7 @@ KAELTALK_CODESIGN_IDENTITY="kaelShot Local Signing" ./Scripts/build-preview-dmg.
 - 同义词/反义词 chip：英文后显示简洁中文释义（`DictionaryStore.glosses(for:)` 批量查询首义，~18 字）。
 - 返回上一词：点击同义词/反义词/搭配跳转后，翻译页头部出现「返回上一词」按钮，可回到之前的查询（返回栈最多 12 条）。
 - 例句扩充：例句来源升级为 Tatoeba 全量英汉语料（72,668 对中英句对），入库 27,774 条例句，覆盖 10,662 个词条（此前 12,123 条 / 5,617 词）；搭配同步提升到 28,957 条。
-- 单词配图：新增 `Resources/word_images.json`，来自 Unicode CLDR 英文 Emoji 标注，3,268 个词条有本地配图（系统 Emoji 字体渲染，抽象词无匹配则不显示）。
+- 单词配图：`Resources/word_images.json`，来自 Unicode CLDR 英文 Emoji 标注（Unicode License v3），按精确关键词优先 + 词形变体扩展，覆盖 **4,326** 个词条（仅取象形 Emoji，系统 Emoji 字体渲染；抽象词无匹配则不显示）。
 - 词库重建：`Resources/dictionary.sqlite` / `dictionary_manifest.json` / `THIRD_PARTY_NOTICES.md` 同步更新；点击同义词/反义词的中文释义随词条加载。
 
 ## v1.3.0 多来源例句引擎（Sprint 4）

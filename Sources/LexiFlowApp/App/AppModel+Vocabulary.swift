@@ -90,9 +90,7 @@ extension AppModel {
             selectedReviewLogs = logs
             if let item {
                 let outcome = await dictionaryStore.lookup(item.lemma)
-                let relationWords = (outcome.entry?.relations ?? [])
-                    .filter { $0.type == .synonym || $0.type == .antonym }
-                    .map(\.word)
+                let relationWords = (outcome.entry?.relations ?? []).map(\.word)
                 let glosses = relationWords.isEmpty ? [:] : await dictionaryStore.glosses(for: relationWords)
                 let exampleKey = outcome.entry?.normalizedWord ?? item.lemma.normalizedWordKey
                 let examples = (try? await userStore.userExamples(for: exampleKey)) ?? []

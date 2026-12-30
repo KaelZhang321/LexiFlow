@@ -79,7 +79,7 @@ Builder: `DictionaryBuilder/` (Python 3.11+, build-time only, never shipped in a
 - `dictionary_entries` / `words`：54,780（英文；ECDICT rank≤40000 扩充 + 音标/关系增强）
 - `definitions`：153,700
 - `word_forms`：41,962
-- `word_relations`（WordNet 3.1 + OEWN 2026）：154,377
+- `word_relations`（WordNet 3.1 + OEWN 2026：synonym/antonym/hypernym/hyponym/similar/derived）：218,664
 - `example_sentences`：28,658；`examples`（Tatoeba + Kaikki）：108,745
 - `collocations`（Tatoeba 二元组）：29,837
 - `pronunciations`（CMUdict US + ipa-dict en_UK/en_US + ECDICT fallback）：75,861
@@ -88,6 +88,7 @@ Builder: `DictionaryBuilder/` (Python 3.11+, build-time only, never shipped in a
 - `source_licenses`：11（8 bundled + 2 planned + 1 system）
 - `media_resources`：0（外部资源仅存官方链接元信息）
 - `dictionary_fts`：54,780
+- 单词配图：`Resources/word_images.json`（Unicode CLDR，4,326 词）
 - CC-CEDICT 独立扩展包：`Resources/packs/cc-cedict.jsonl.gz`（121,902 条中→英词条；CC BY-SA 4.0）
 - 校验：`validate_database` → `ok=True, issues=0`
 

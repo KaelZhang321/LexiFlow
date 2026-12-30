@@ -318,10 +318,19 @@ public actor DictionaryStore {
     }
 
     private func relations(forEntryID entryID: Int) -> [WordRelation] {
-        let rows = (try? connection.query(
-            "SELECT relation_type, related_word FROM word_relations WHERE entry_id = ? ORDER BY relation_type, related_word LIMIT 24",
-            bind: [.integer(Int64(entryID))]
-        )) ?? []
+        let rows = (try? connection.query("""
+            SELECT relation_type, related_word FROM word_relations
+            WHERE entry_id = ?
+            ORDER BY CASE relation_type
+                WHEN 'synonym' THEN 0 WHEN 'antonym' THEN 1
+                WHEN 'hypernym' THEN 2 WHEN 'hyponym' THEN 3
+                WHEN 'similar' THEN 4 ELSE 5 END,
+                related_word
+            """, bind: [.integer(Int64(entryID))])) ?? []
+        let caps: [WordRelation.RelationType: Int] = [
+            .synonym: 18, .antonym: 10, .hypernym: 6, .hyponym: 6, .similar: 6, .derived: 6
+        ]
+        var counts: [WordRelation.RelationType: Int] = [:]
         var result: [WordRelation] = []
         var seen = Set<String>()
         for row in rows {
@@ -329,9 +338,11 @@ public actor DictionaryStore {
                   let type = WordRelation.RelationType(rawValue: typeRaw),
                   let word = row.string("related_word"), !word.isEmpty else { continue }
             let key = "\(typeRaw):\(word)"
-            if seen.insert(key).inserted {
-                result.append(WordRelation(type: type, word: word))
-            }
+            guard seen.insert(key).inserted else { continue }
+            let cap = caps[type] ?? 6
+            guard counts[type, default: 0] < cap else { continue }
+            counts[type, default: 0] += 1
+            result.append(WordRelation(type: type, word: word))
         }
         return result
     }

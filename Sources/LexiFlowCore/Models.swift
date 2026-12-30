@@ -78,7 +78,7 @@ public struct DictionarySourceInfo: Sendable, Equatable, Codable, Identifiable {
 
 public struct WordRelation: Sendable, Equatable, Hashable {
     public enum RelationType: String, Sendable, Codable {
-        case synonym, antonym, derived, hypernym, similar
+        case synonym, antonym, derived, hypernym, hyponym, similar
     }
     public var type: RelationType
     public var word: String
