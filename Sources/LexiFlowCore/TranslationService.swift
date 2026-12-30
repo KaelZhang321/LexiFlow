@@ -84,6 +84,7 @@ public enum GoogleFreeTranslationClient {
         var components = URLComponents(string: "https://translate.googleapis.com/translate_a/single")!
         components.queryItems = [
             URLQueryItem(name: "client", value: "gtx"),
+            URLQueryItem(name: "hl", value: "en"),
             URLQueryItem(name: "sl", value: sl),
             URLQueryItem(name: "tl", value: tl),
             URLQueryItem(name: "dt", value: "t"),
@@ -357,13 +358,15 @@ public final class AppleTranslationService {
                 text: text, source: source, target: target, wasCleaned: wasCleaned
             )
         case .auto:
-            if let googleResult = try? await GoogleFreeTranslationClient.translate(
-                text: text, source: source, target: target, wasCleaned: wasCleaned
-            ) {
-                return googleResult
+            do {
+                return try await GoogleFreeTranslationClient.translate(
+                    text: text, source: source, target: target, wasCleaned: wasCleaned
+                )
+            } catch {
+                NSLog("[LexiFlow] GoogleFreeTranslationClient failed, falling back to Apple: %@", error.localizedDescription)
+                // 断网或请求异常时自动回退 Apple 本地离线翻译
+                return try await translateWithApple(text: text, source: source, target: target, wasCleaned: wasCleaned)
             }
-            // 断网或请求异常时自动回退 Apple 本地离线翻译
-            return try await translateWithApple(text: text, source: source, target: target, wasCleaned: wasCleaned)
         case .apple:
             return try await translateWithApple(text: text, source: source, target: target, wasCleaned: wasCleaned)
         }

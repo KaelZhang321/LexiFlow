@@ -103,7 +103,10 @@ public enum WordRootAnalyzer {
 
         for (prefix, meaning) in prefixes.sorted(by: { $0.0.count > $1.0.count }) {
             let raw = String(prefix.dropLast())
-            // 单字母前缀（如 e-）仅在后面紧跟已知词根（如 emerge = e + merge）时匹配，避免误伤普通词
+            // 如果去掉首字母就是已知词根（如 emerge = e- + merge），优先匹配单字母前缀，避免被 em- 误切
+            if raw.count > 1, lower.hasPrefix("e"), roots.contains(where: { String(lower.dropFirst()).hasPrefix($0.0) }) {
+                continue
+            }
             if raw.count == 1 {
                 let rest = String(lower.dropFirst())
                 let matchesKnownRoot = roots.contains { rest.hasPrefix($0.0) }

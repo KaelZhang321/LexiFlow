@@ -153,29 +153,9 @@ extension AppModel {
     func applyHistoryItem(_ item: TranslationHistoryItem) {
         translateTask?.cancel()
         translateInput = item.sourceText
-        translateOutput = item.resultText
         translatePair = LanguagePair(source: item.sourceLang.isEmpty ? "en" : item.sourceLang,
                                      target: item.targetLang.isEmpty ? "zh-Hans" : item.targetLang)
-        cleanedText = nil
-        translateError = nil
-        translateLookup = nil
-        translateLookupInfo = nil
-        translateCollected = false
-        translateRelationGlosses = [:]
-        translateUserExamples = []
-        translateDocumentName = nil
-        isTranslating = false
-        translateTask = nil
-        translateLookupToken += 1
-        translateEnrichmentLoading = false
-        sentenceAnalysis = nil
-        if translatePair == .enToZh && PanelViewModel.isWordLike(item.sourceText) {
-            let token = translateLookupToken
-            translateEnrichmentLoading = true
-            Task { [weak self] in await self?.loadTranslateEnrichment(for: item.sourceText, token: token) }
-        } else if !PanelViewModel.isWordLike(item.sourceText) {
-            sentenceAnalysis = SentenceAnalyzer.analyze(sentence: item.sourceText)
-        }
+        translateCurrent()
     }
 
     func clearTranslationHistory() async {
