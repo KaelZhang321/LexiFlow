@@ -70,7 +70,7 @@ public final class NeuralSpeechSynthesisService: @unchecked Sendable {
         let directory = assetDirectory ?? ModelAssetManager.defaultDirectory()
         self.assetDirectory = directory
         self.engine = NativeKokoroEngine(directory: directory)
-        self.outputDirectory = FileManager.default.temporaryDirectory.appendingPathComponent("NexusNeuralSpeech", isDirectory: true)
+        self.outputDirectory = FileManager.default.temporaryDirectory.appendingPathComponent("LexiFlowNeuralSpeech", isDirectory: true)
     }
 
     public func unload() async {

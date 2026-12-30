@@ -48,7 +48,15 @@ public final class ModelAssetManager: ObservableObject {
     nonisolated public static func defaultDirectory(fileManager: FileManager = .default) -> URL {
         let support = fileManager.urls(for: .applicationSupportDirectory, in: .userDomainMask).first
             ?? fileManager.temporaryDirectory
-        return support.appendingPathComponent("Nexus/Assets/Kokoro-v1.0", isDirectory: true)
+        let preferred = support.appendingPathComponent("LexiFlow/Models/Kokoro-v1.0", isDirectory: true)
+        let legacy = support.appendingPathComponent("Nexus/Assets/Kokoro-v1.0", isDirectory: true)
+        let preferredManifest = preferred.appendingPathComponent("nexus-installation.json")
+        let legacyManifest = legacy.appendingPathComponent("nexus-installation.json")
+        if !fileManager.fileExists(atPath: preferredManifest.path),
+           fileManager.fileExists(atPath: legacyManifest.path) {
+            return legacy
+        }
+        return preferred
     }
 
     public var isInstalled: Bool {

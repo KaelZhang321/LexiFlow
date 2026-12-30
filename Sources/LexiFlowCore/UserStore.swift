@@ -90,9 +90,19 @@ public struct CSVImportSummary: Sendable, Equatable {
     public var skipped: Int = 0
 }
 
+public struct RestoreBackupResult: Sendable, Equatable {
+    public var vocabCount: Int
+    public var autoBackupURL: URL
+
+    public init(vocabCount: Int, autoBackupURL: URL) {
+        self.vocabCount = vocabCount
+        self.autoBackupURL = autoBackupURL
+    }
+}
+
 /// 用户学习数据库（SQLite，可写）。所有 I/O 在 actor 内串行执行。
 public actor UserStore {
-    private let connection: SQLiteConnection
+    private var connection: SQLiteConnection
     public let path: String
 
     private static let schemaVersion = 4
@@ -1435,6 +1445,112 @@ public actor UserStore {
         if fm.fileExists(atPath: url.path) { try fm.removeItem(at: url) }
         let escaped = url.path.replacingOccurrences(of: "'", with: "''")
         try connection.execute("VACUUM INTO '\(escaped)'")
+    }
+
+    /// 校验并原子恢复本地 SQLite 备份：
+    /// 1) 校验备份文件的 SQLite 完整性、schema 版本与核心表；
+    /// 2) 自动在 `AutoBackups/` 保存当前数据快照（最多保留最近 3 份）；
+    /// 3) 关闭当前连接并原子替换磁盘文件，随后重新打开并按需迁移；若失败则自动回滚。
+    public func restoreBackup(from url: URL) throws -> RestoreBackupResult {
+        let fm = FileManager.default
+        guard fm.fileExists(atPath: url.path) else {
+            throw LexiError.storageCorrupted("备份文件不存在：\(url.lastPathComponent)")
+        }
+
+        // 1. 验证备份文件合法性
+        do {
+            let candidate = try SQLiteConnection(path: url.path, readonly: true)
+            let checkRows = try candidate.query("PRAGMA quick_check")
+            let checkResult = checkRows.first?.string("quick_check") ?? ""
+            guard checkResult.lowercased() == "ok" else {
+                throw LexiError.storageCorrupted("备份文件完整性校验失败（\(checkResult)）")
+            }
+            let versionRows = try candidate.query("PRAGMA user_version")
+            let version = versionRows.first?.int("user_version") ?? 0
+            if version > Self.schemaVersion {
+                throw LexiError.migrationFailed(from: version, to: Self.schemaVersion)
+            }
+            let tableRows = try candidate.query(
+                "SELECT name FROM sqlite_master WHERE type='table' AND name='vocab_items' LIMIT 1"
+            )
+            guard !tableRows.isEmpty else {
+                throw LexiError.storageCorrupted("所选文件不是有效的 LexiFlow 备份数据库")
+            }
+        } catch let error as LexiError {
+            throw error
+        } catch {
+            throw LexiError.storageCorrupted("无法读取备份文件：\(error.localizedDescription)")
+        }
+
+        // 2. 自动保存当前数据库快照（保留最近 3 份）
+        let dbURL = URL(fileURLWithPath: path)
+        let autoDir = dbURL.deletingLastPathComponent().appendingPathComponent("AutoBackups", isDirectory: true)
+        try fm.createDirectory(at: autoDir, withIntermediateDirectories: true)
+        let formatter = DateFormatter()
+        formatter.dateFormat = "yyyyMMdd-HHmmss"
+        let autoBackupURL = autoDir.appendingPathComponent("pre-restore-\(formatter.string(from: Date())).sqlite")
+        try backup(to: autoBackupURL)
+        pruneAutoBackups(in: autoDir, keepLatest: 3)
+
+        // 3. 释放当前文件连接，替换主库文件并重新打开
+        _ = try? connection.execute("PRAGMA wal_checkpoint(TRUNCATE)")
+        connection = try SQLiteConnection(path: ":memory:")
+
+        for suffix in ["-wal", "-shm"] {
+            let sidecar = path + suffix
+            if fm.fileExists(atPath: sidecar) {
+                try? fm.removeItem(atPath: sidecar)
+            }
+        }
+
+        do {
+            if fm.fileExists(atPath: path) {
+                try fm.removeItem(atPath: path)
+            }
+            try fm.copyItem(at: url, to: dbURL)
+
+            let reopened = try SQLiteConnection(path: path)
+            try reopened.execute("PRAGMA journal_mode=WAL")
+            try reopened.execute("PRAGMA synchronous=NORMAL")
+            try reopened.execute("PRAGMA foreign_keys=ON")
+            try reopened.execute("PRAGMA busy_timeout=3000")
+            try reopened.execute("PRAGMA cache_size=-8000")
+            try Self.migrate(reopened)
+            try Self.checkIntegrity(reopened)
+            connection = reopened
+
+            let count = try connection.scalarInt("SELECT COUNT(*) AS v FROM vocab_items WHERE deleted_at IS NULL")
+            return RestoreBackupResult(vocabCount: count, autoBackupURL: autoBackupURL)
+        } catch {
+            // 回滚到恢复前自动快照
+            if fm.fileExists(atPath: path) { try? fm.removeItem(atPath: path) }
+            try? fm.copyItem(at: autoBackupURL, to: dbURL)
+            if let rollbackConn = try? SQLiteConnection(path: path) {
+                _ = try? rollbackConn.execute("PRAGMA journal_mode=WAL")
+                _ = try? rollbackConn.execute("PRAGMA foreign_keys=ON")
+                connection = rollbackConn
+            }
+            throw LexiError.storageWriteFailed("恢复备份失败，已自动回滚到恢复前状态：\(error.localizedDescription)")
+        }
+    }
+
+    private func pruneAutoBackups(in directory: URL, keepLatest: Int) {
+        let fm = FileManager.default
+        guard let files = try? fm.contentsOfDirectory(
+            at: directory,
+            includingPropertiesForKeys: [.contentModificationDateKey],
+            options: [.skipsHiddenFiles]
+        ) else { return }
+        let sorted = files
+            .filter { $0.pathExtension == "sqlite" }
+            .sorted { lhs, rhs in
+                let lDate = (try? lhs.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate) ?? .distantPast
+                let rDate = (try? rhs.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate) ?? .distantPast
+                return lDate > rDate
+            }
+        for stale in sorted.dropFirst(max(1, keepLatest)) {
+            try? fm.removeItem(at: stale)
+        }
     }
 
 

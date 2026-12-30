@@ -1008,6 +1008,11 @@ struct SettingsView: View {
                     Button("导出备份") { Task { await appModel.exportBackup() } }
                         .buttonStyle(LFButtonStyle(variant: .secondary, size: .regular))
                 }
+                Divider().overlay(LFColor.borderSubtle)
+                settingRow(title: "恢复本地 SQLite 备份", subtitle: "校验完整性后原子替换，恢复前自动保存当前快照（保留最近 3 份）") {
+                    Button("恢复备份…") { Task { await appModel.restoreBackup() } }
+                        .buttonStyle(LFButtonStyle(variant: .secondary, size: .regular))
+                }
             }
 
             settingsGroup(title: "外部例句包") {

@@ -1,0 +1,140 @@
+import XCTest
+@testable import LexiFlowCore
+
+final class BackupAndPerformanceTests: XCTestCase {
+
+    private func makeTempDir() throws -> URL {
+        let dir = FileManager.default.temporaryDirectory
+            .appendingPathComponent("lexiflow-tests-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        return dir
+    }
+
+    func testBackupAndRestoreRoundTrip() async throws {
+        let dir = try makeTempDir()
+        defer { try? FileManager.default.removeItem(at: dir) }
+
+        let dbPath = dir.appendingPathComponent("user_data.sqlite").path
+        let backupURL = dir.appendingPathComponent("snapshot.sqlite")
+        let store = try UserStore(path: dbPath)
+
+        // 1. 写入初始数据并备份
+        _ = try await store.collect(CollectRequest(
+            word: "resilient",
+            lemma: "resilient",
+            context: "She is remarkably resilient in the face of adversity."
+        ))
+        _ = try await store.collect(CollectRequest(
+            word: "pragmatic",
+            lemma: "pragmatic",
+            context: "We need a pragmatic approach to this problem."
+        ))
+        try await store.backup(to: backupURL)
+
+        // 2. 篡改当前库：新增一词并删除 resilient
+        _ = try await store.collect(CollectRequest(word: "ephemeral", lemma: "ephemeral"))
+        let beforeItems = try await store.fetchVocab(filter: .all)
+        XCTAssertEqual(beforeItems.count, 3)
+        if let resilient = beforeItems.first(where: { $0.lemma == "resilient" }) {
+            try await store.deleteVocab(vocabID: resilient.id)
+        }
+        let afterDelete = try await store.fetchVocab(filter: .all)
+        XCTAssertEqual(afterDelete.count, 2)
+
+        // 3. 恢复备份并验证无损还原 + 自动快照存在
+        let result = try await store.restoreBackup(from: backupURL)
+        XCTAssertEqual(result.vocabCount, 2)
+        XCTAssertTrue(FileManager.default.fileExists(atPath: result.autoBackupURL.path))
+
+        let restored = try await store.fetchVocab(filter: .all)
+        let lemmas = Set(restored.map(\.lemma))
+        XCTAssertEqual(lemmas, ["resilient", "pragmatic"])
+    }
+
+    func testRestoreRejectsCorruptOrInvalidBackup() async throws {
+        let dir = try makeTempDir()
+        defer { try? FileManager.default.removeItem(at: dir) }
+
+        let dbPath = dir.appendingPathComponent("user_data.sqlite").path
+        let store = try UserStore(path: dbPath)
+        _ = try await store.collect(CollectRequest(word: "anchor", lemma: "anchor"))
+
+        // 垃圾文本文件
+        let corruptURL = dir.appendingPathComponent("corrupt.sqlite")
+        try Data("not a sqlite database".utf8).write(to: corruptURL)
+        do {
+            _ = try await store.restoreBackup(from: corruptURL)
+            XCTFail("Expected corrupt backup to throw")
+        } catch {
+            // expected
+        }
+
+        // 合法 SQLite 但缺少 vocab_items 表
+        let emptySQLiteURL = dir.appendingPathComponent("empty.sqlite")
+        let emptyConn = try SQLiteConnection(path: emptySQLiteURL.path)
+        try emptyConn.execute("CREATE TABLE dummy (id INTEGER PRIMARY KEY)")
+        do {
+            _ = try await store.restoreBackup(from: emptySQLiteURL)
+            XCTFail("Expected invalid schema backup to throw")
+        } catch {
+            // expected
+        }
+
+        // 原库数据完好无损
+        let items = try await store.fetchVocab(filter: .all)
+        XCTAssertEqual(items.map(\.lemma), ["anchor"])
+    }
+
+    func testKokoroDefaultDirectoryUsesLexiFlowPathWhenNoLegacy() throws {
+        let dir = try makeTempDir()
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let path = ModelAssetManager.defaultDirectory().path
+        XCTAssertTrue(
+            path.contains("LexiFlow/Models/Kokoro-v1.0") || path.contains("Nexus/Assets/Kokoro-v1.0"),
+            "Unexpected Kokoro model directory: \(path)"
+        )
+    }
+
+    func testDictionaryLookupPerformanceBaseline() async throws {
+        let cwd = URL(fileURLWithPath: FileManager.default.currentDirectoryPath)
+        let dbURL = cwd.appendingPathComponent("Resources/dictionary.sqlite")
+        guard FileManager.default.fileExists(atPath: dbURL.path) else {
+            throw XCTSkip("Resources/dictionary.sqlite not found in current working directory")
+        }
+
+        let store = try DictionaryStore(path: dbURL.path)
+        let sampleWords = [
+            "reputation", "efficient", "pragmatic", "resilient", "abandon",
+            "curriculum", "analysis", "architecture", "benchmark", "cognitive",
+            "collocation", "consistent", "context", "database", "dictionary",
+            "eloquent", "ephemeral", "framework", "generate", "hierarchy",
+            "implement", "integrity", "interface", "knowledge", "language",
+            "latency", "memory", "migration", "network", "optimize"
+        ]
+
+        var coldSamplesMs: [Double] = []
+        for word in sampleWords {
+            let start = CFAbsoluteTimeGetCurrent()
+            _ = try await store.lookup(word)
+            coldSamplesMs.append((CFAbsoluteTimeGetCurrent() - start) * 1000.0)
+        }
+
+        var warmSamplesMs: [Double] = []
+        for word in sampleWords {
+            let start = CFAbsoluteTimeGetCurrent()
+            _ = try await store.lookup(word)
+            warmSamplesMs.append((CFAbsoluteTimeGetCurrent() - start) * 1000.0)
+        }
+
+        coldSamplesMs.sort()
+        warmSamplesMs.sort()
+        let p95Index = min(coldSamplesMs.count - 1, Int(Double(coldSamplesMs.count) * 0.95))
+        let coldP95 = coldSamplesMs[p95Index]
+        let warmP95 = warmSamplesMs[p95Index]
+
+        print(String(format: "[Perf] Dictionary lookup (n=%d): cold P95=%.2fms, warm P95=%.2fms",
+                     sampleWords.count, coldP95, warmP95))
+        XCTAssertLessThan(coldP95, 100.0, "Cold lookup P95 exceeded 100ms: \(coldP95)ms")
+        XCTAssertLessThan(warmP95, 15.0, "Warm lookup P95 exceeded 15ms: \(warmP95)ms")
+    }
+}

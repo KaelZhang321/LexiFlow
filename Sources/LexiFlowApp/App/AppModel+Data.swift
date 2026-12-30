@@ -31,6 +31,28 @@ extension AppModel {
         }
     }
 
+    func restoreBackup() async {
+        guard let userStore else { return }
+        guard let url = await presentOpenPanel(allowedType: "sqlite") else { return }
+
+        let alert = NSAlert()
+        alert.messageText = "确认恢复本地备份？"
+        alert.informativeText = "将用「\(url.lastPathComponent)」替换当前生词本与复习记录。恢复前会自动在本地保存一份当前数据的安全快照。"
+        alert.alertStyle = .warning
+        alert.addButton(withTitle: "恢复备份")
+        alert.addButton(withTitle: "取消")
+        guard alert.runModal() == .alertFirstButtonReturn else { return }
+
+        do {
+            let result = try await userStore.restoreBackup(from: url)
+            await refreshVocab()
+            await refreshStats()
+            showToast("备份已恢复（\(result.vocabCount) 个生词），已自动保留恢复前快照")
+        } catch {
+            showToast("恢复失败：\(error.localizedDescription)")
+        }
+    }
+
     func importCSV() async {
         guard let userStore else { return }
         guard let url = await presentOpenPanel(allowedType: "csv") else { return }

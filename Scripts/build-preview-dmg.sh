@@ -6,8 +6,10 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 ROOT="$(pwd)"
 APP_NAME="LexiFlow"
-VERSION="${MARKETING_VERSION:-1.0.0}"
-BUILD_NUMBER="${CURRENT_PROJECT_VERSION:-1}"
+PROJECT_VERSION="$(awk -F'"' '/MARKETING_VERSION:/ {print $2; exit}' project.yml 2>/dev/null || true)"
+PROJECT_BUILD="$(awk -F'"' '/CURRENT_PROJECT_VERSION:/ {print $2; exit}' project.yml 2>/dev/null || true)"
+VERSION="${MARKETING_VERSION:-${PROJECT_VERSION:-1.0.0}}"
+BUILD_NUMBER="${CURRENT_PROJECT_VERSION:-${PROJECT_BUILD:-1}}"
 IDENTITY="${KAELTALK_CODESIGN_IDENTITY:-${LEXIFLOW_CODESIGN_IDENTITY:-kaelShot Local Signing}}"
 
 mkdir -p build

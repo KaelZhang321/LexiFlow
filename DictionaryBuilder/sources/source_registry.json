@@ -77,7 +77,7 @@
       "redistribution_allowed": 1,
       "version": "2026-12",
       "bundled": true,
-      "notes": "中→英反向查询词库；以 language=zh 独立词条与许可字段隔离存储，已做格式转换，修改版数据按 CC BY-SA 4.0 相同方式共享；保留 MDBG/CEDICT 署名。"
+      "notes": "中→英反向查询词库；以独立扩展包 Resources/packs/cc-cedict.jsonl.gz 分发（未合入主 dictionary.sqlite），修改版数据按 CC BY-SA 4.0 相同方式共享；保留 MDBG/CEDICT 署名。"
     },
     {
       "id": "kaikki-wiktionary",
@@ -88,7 +88,7 @@
       "share_alike": 1,
       "commercial_use": 1,
       "redistribution_allowed": 1,
-      "version": "optional",
+      "version": "2026-12",
       "bundled": true,
       "notes": "English Wiktionary examples + etymology subset imported via Kaikki.org Wiktextract JSONL (CC BY-SA 4.0 / GFDL; attribution preserved)."
     },

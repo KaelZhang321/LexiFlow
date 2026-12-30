@@ -66,13 +66,13 @@ CC BY-SA / GFDL 来源的数据与 LexiFlow 自有用户数据分层存储；详
 - 随应用打包：是
 - 商业使用：允许；再分发：允许；相同方式共享：是
 - 署名：CC-CEDICT — © MDBG, licensed under CC BY-SA 4.0
-- 备注：中→英反向查询词库；以 language=zh 独立词条与许可字段隔离存储，已做格式转换，修改版数据按 CC BY-SA 4.0 相同方式共享；保留 MDBG/CEDICT 署名。
+- 备注：中→英反向查询词库；以独立扩展包 `Resources/packs/cc-cedict.jsonl.gz` 分发（未合入主 `dictionary.sqlite`），修改版数据按 CC BY-SA 4.0 相同方式共享；保留 MDBG/CEDICT 署名。
 
 ## Kaikki / Wiktionary (English) (`kaikki-wiktionary`)
 
 - 来源：https://kaikki.org/dictionary/English/
 - 许可：CC BY-SA 4.0 AND GFDL
-- 版本：optional
+- 版本：2026-12
 - 随应用打包：是
 - 商业使用：允许；再分发：允许；相同方式共享：是
 - 署名：Wiktionary contributors — CC BY-SA 4.0 / GFDL; extracted by Kaikki.org (Wiktextract)
