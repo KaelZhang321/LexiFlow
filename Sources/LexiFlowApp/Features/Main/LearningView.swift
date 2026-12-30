@@ -5,6 +5,7 @@ import LexiFlowCore
 struct LearningView: View {
     @EnvironmentObject var appModel: AppModel
     @State private var selectedMode: ReviewMode = .flashcard
+    @State private var showMoreTraining = false
 
     private var session: ReviewSessionModel { appModel.reviewSession }
 
@@ -74,7 +75,28 @@ struct LearningView: View {
                     .buttonStyle(PrimaryButtonStyle())
                     .disabled(!appModel.isReady)
                 }
-                DisclosureGroup("更多训练") {
+                Button {
+                    withAnimation(.easeInOut(duration: 0.15)) {
+                        showMoreTraining.toggle()
+                    }
+                } label: {
+                    HStack(spacing: 6) {
+                        Image(systemName: "chevron.right")
+                            .font(.system(size: 10, weight: .semibold))
+                            .rotationEffect(.degrees(showMoreTraining ? 90 : 0))
+                        Text("更多训练")
+                            .font(.system(size: 13, weight: .medium))
+                        Spacer(minLength: 0)
+                    }
+                    .foregroundStyle(Theme.textSecondary)
+                    .padding(.vertical, 6)
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(showMoreTraining ? "收起更多训练" : "展开更多训练")
+                .accessibilityValue(showMoreTraining ? "已展开" : "已收起")
+
+                if showMoreTraining {
                     VStack(alignment: .leading, spacing: 10) {
                         HStack(spacing: 8) {
                             Text("模式")
@@ -99,10 +121,9 @@ struct LearningView: View {
                         }
                         .buttonStyle(SecondaryButtonStyle())
                     }
-                    .padding(.top, 8)
+                    .padding(.top, 4)
+                    .transition(.opacity)
                 }
-                .font(.system(size: 13, weight: .medium))
-                .foregroundStyle(Theme.textTertiary)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .cardBackground()

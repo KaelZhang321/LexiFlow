@@ -273,3 +273,8 @@ KAELTALK_CODESIGN_IDENTITY="kaelShot Local Signing" ./Scripts/build-preview-dmg.
 - 修复所有偏好（含 `onboardingCompleted`）未持久化的问题：`AppModel` 改用 `UserDefaults.standard` 读写 `lexiflow.preferences.v1`（兼容读取旧 suite 并迁移）。
 - 升级后的已有用户（本机已存在 `user_data.sqlite`）自动视为已完成引导，不再重复弹出引导页；全新安装首次启动仍正常显示两步引导；用户菜单/关于页“重新查看引导”仍可手动打开。
 - 该修复同时使外观主题、自动语向、划词自动收藏、双击取词、浮窗位置、语音声线等所有设置项在重启后正确保留。
+
+## v1.7.3 学习中心交互修复
+
+- 修复“继续今日学习 / 开始今日学习”按钮点击后界面无反应：`AppModel` 转发 `reviewSession.objectWillChange`，学习会话状态变化后学习页立即切换到复习卡片。
+- 优化“更多训练”：改为整行可点击展开/收起（含箭头旋转、无障碍状态），不再需要点击左侧小三角。

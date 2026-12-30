@@ -154,6 +154,11 @@ final class AppModel: ObservableObject {
                 self?.objectWillChange.send()
             }
             .store(in: &cancellables)
+        reviewSession.objectWillChange
+            .sink { [weak self] _ in
+                self?.objectWillChange.send()
+            }
+            .store(in: &cancellables)
 
         if prefs.trialStartedAt == nil {
             updatePrefs { $0.trialStartedAt = Date() }
