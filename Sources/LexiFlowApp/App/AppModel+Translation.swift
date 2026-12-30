@@ -67,6 +67,16 @@ extension AppModel {
         translateEngineID = ""
         translateAlternatives = []
         translateResult = nil
+        googleResult = nil
+        googleError = nil
+        isLoadingGoogle = false
+        baiduResult = nil
+        baiduError = nil
+        isLoadingBaidu = false
+        localResult = nil
+        localError = nil
+        isLoadingLocal = false
+        activeResultTab = TranslationEngineMode.fromStored(prefs.translationEngine)
         translateError = nil
         cleanedText = nil
         translateLookup = nil
@@ -91,36 +101,116 @@ extension AppModel {
             }.value
             if Task.isCancelled { return }
             self.cleanedText = cleaned
+            if !PanelViewModel.isWordLike(text) {
+                self.sentenceAnalysis = SentenceAnalyzer.analyze(sentence: cleaned.text)
+            } else {
+                self.sentenceAnalysis = nil
+            }
+            await self.fetchTranslation(for: self.activeResultTab, text: cleaned.text, pair: pair, wasCleaned: cleaned.wasCleaned, token: lookupToken)
+            self.isTranslating = false
+        }
+    }
+
+    func selectResultTab(_ tab: TranslationEngineMode) {
+        activeResultTab = tab
+        let text = (cleanedText?.text ?? translateInput).trimmed
+        guard !text.isEmpty else { return }
+        let pair = translatePair
+        let token = translateLookupToken
+        switch tab {
+        case .google:
+            if googleResult == nil && !isLoadingGoogle {
+                Task { await fetchTranslation(for: .google, text: text, pair: pair, wasCleaned: cleanedText?.wasCleaned ?? false, token: token) }
+            }
+        case .baidu:
+            if baiduResult == nil && !isLoadingBaidu {
+                Task { await fetchTranslation(for: .baidu, text: text, pair: pair, wasCleaned: cleanedText?.wasCleaned ?? false, token: token) }
+            }
+        case .local:
+            if localResult == nil && !isLoadingLocal {
+                Task { await fetchTranslation(for: .local, text: text, pair: pair, wasCleaned: cleanedText?.wasCleaned ?? false, token: token) }
+            }
+        }
+    }
+
+    func retryActiveResultTab() {
+        let text = (cleanedText?.text ?? translateInput).trimmed
+        guard !text.isEmpty else { return }
+        let tab = activeResultTab
+        switch tab {
+        case .google: googleResult = nil; googleError = nil
+        case .baidu: baiduResult = nil; baiduError = nil
+        case .local: localResult = nil; localError = nil
+        }
+        Task {
+            await fetchTranslation(for: tab, text: text, pair: translatePair, wasCleaned: cleanedText?.wasCleaned ?? false, token: translateLookupToken)
+        }
+    }
+
+    private func fetchTranslation(for tab: TranslationEngineMode, text: String, pair: LanguagePair, wasCleaned: Bool, token: Int) async {
+        switch tab {
+        case .google:
+            isLoadingGoogle = true
+            googleError = nil
+            defer { if token == translateLookupToken { isLoadingGoogle = false } }
             do {
-                let result = try await self.translationService.translate(
-                    text: cleaned.text,
+                let res = try await GoogleFreeTranslationClient.translate(
+                    text: text, source: pair.source, target: pair.target, wasCleaned: wasCleaned
+                )
+                guard token == translateLookupToken else { return }
+                googleResult = res
+                translateOutput = res.text
+                translateEngineID = res.engineID
+                translateAlternatives = res.alternatives
+                translateResult = res
+                await recordTranslation(sourceText: text, resultText: res.text, pair: pair, engine: res.engineID)
+            } catch {
+                guard token == translateLookupToken else { return }
+                googleError = error.localizedDescription
+            }
+
+        case .baidu:
+            isLoadingBaidu = true
+            baiduError = nil
+            defer { if token == translateLookupToken { isLoadingBaidu = false } }
+            do {
+                let res = try await BaiduTranslationClient.translate(
+                    text: text,
                     source: pair.source,
                     target: pair.target,
-                    wasCleaned: cleaned.wasCleaned
+                    appID: prefs.baiduAppID,
+                    secretKey: baiduSecretKey,
+                    wasCleaned: wasCleaned
                 )
-                if Task.isCancelled { return }
-                self.translateOutput = result.text
-                self.translateEngineID = result.engineID
-                self.translateAlternatives = result.alternatives
-                self.translateResult = result
-                if !PanelViewModel.isWordLike(text) {
-                    self.sentenceAnalysis = SentenceAnalyzer.analyze(sentence: cleaned.text)
-                } else {
-                    self.sentenceAnalysis = nil
-                }
-                await self.recordTranslation(
-                    sourceText: cleaned.text,
-                    resultText: result.text,
-                    pair: pair,
-                    engine: result.engineID
-                )
-            } catch is CancellationError {
-                return
+                guard token == translateLookupToken else { return }
+                baiduResult = res
+                translateOutput = res.text
+                translateEngineID = res.engineID
+                translateResult = res
+                await recordTranslation(sourceText: text, resultText: res.text, pair: pair, engine: res.engineID)
             } catch {
-                if Task.isCancelled { return }
-                self.translateError = error.localizedDescription
+                guard token == translateLookupToken else { return }
+                baiduError = error.localizedDescription
             }
-            self.isTranslating = false
+
+        case .local:
+            isLoadingLocal = true
+            localError = nil
+            defer { if token == translateLookupToken { isLoadingLocal = false } }
+            do {
+                let res = try await translationService.translateLocal(
+                    text: text, source: pair.source, target: pair.target, wasCleaned: wasCleaned
+                )
+                guard token == translateLookupToken else { return }
+                localResult = res
+                translateOutput = res.text
+                translateEngineID = res.engineID
+                translateResult = res
+                await recordTranslation(sourceText: text, resultText: res.text, pair: pair, engine: res.engineID)
+            } catch {
+                guard token == translateLookupToken else { return }
+                localError = error.localizedDescription
+            }
         }
     }
 

@@ -296,7 +296,19 @@ struct TranslateView: View {
                     .font(LFFont.callout(scale: scale, weight: .semibold))
                     .foregroundStyle(LFColor.textSecondary)
 
-                if isMultiSentence && appModel.translateEntry == nil {
+                // Google / Baidu / 本机 三源独立结果切换
+                HStack(spacing: 2) {
+                    ForEach(TranslationEngineMode.allCases) { tab in
+                        languageSegment(title: tab.shortTitle, active: appModel.activeResultTab == tab) {
+                            appModel.selectResultTab(tab)
+                        }
+                    }
+                }
+                .padding(2)
+                .background(LFColor.fill)
+                .clipShape(RoundedRectangle(cornerRadius: LFRadius.segmentContainer, style: .continuous))
+
+                if isMultiSentence && appModel.translateEntry == nil && appModel.activeResultTab == .local {
                     HStack(spacing: 2) {
                         languageSegment(title: "逐句对照", active: bilingualSentenceMode) { bilingualSentenceMode = true }
                         languageSegment(title: "整段", active: !bilingualSentenceMode) { bilingualSentenceMode = false }
@@ -338,34 +350,200 @@ struct TranslateView: View {
                 .buttonStyle(LFButtonStyle(variant: .ghost, size: .small))
             }
 
-            // Result Content（单词模式自带顶部固定 Tab + 内部滚动，其他模式使用整区滚动）
+            // Result Content（Google / Baidu / 本机 三个选项各自仅显示自己的专属结果页面）
             if appModel.translateInput.trimmed.isEmpty && appModel.translateOutput.isEmpty && appModel.translateLookup == nil && !appModel.isTranslating {
                 ScrollView {
                     idleTargetState
                         .padding(.bottom, LFSpacing.lg)
                 }
-            } else if let entry = appModel.translateEntry {
-                WordStudyPanel(entry: entry) {
-                    if !appModel.translateOutput.isEmpty {
-                        DisclosureGroup("查看设备端机器翻译") {
-                            Text(appModel.translateOutput)
-                                .font(LFFont.body(scale: scale))
+            } else {
+                switch appModel.activeResultTab {
+                case .google:
+                    ScrollView {
+                        googleResultPage
+                            .padding(.bottom, LFSpacing.lg)
+                    }
+                case .baidu:
+                    ScrollView {
+                        baiduResultPage
+                            .padding(.bottom, LFSpacing.lg)
+                    }
+                case .local:
+                    if let entry = appModel.translateEntry {
+                        WordStudyPanel(entry: entry) {
+                            if let local = appModel.localResult, !local.text.isEmpty {
+                                DisclosureGroup("查看 Apple 本地机器翻译") {
+                                    Text(local.text)
+                                        .font(LFFont.body(scale: scale))
+                                        .foregroundStyle(LFColor.textSecondary)
+                                        .lfBodyLineSpacing()
+                                        .textSelection(.enabled)
+                                        .frame(maxWidth: .infinity, alignment: .leading)
+                                        .padding(.top, LFSpacing.sm)
+                                }
+                                .font(LFFont.footnote(scale: scale, weight: .medium))
                                 .foregroundStyle(LFColor.textSecondary)
-                                .lfBodyLineSpacing()
-                                .textSelection(.enabled)
-                                .frame(maxWidth: .infinity, alignment: .leading)
-                                .padding(.top, LFSpacing.sm)
+                                .lfCard(padding: LFSpacing.lg, cornerRadius: LFRadius.lg, elevation: .e0)
+                            }
                         }
-                        .font(LFFont.footnote(scale: scale, weight: .medium))
-                        .foregroundStyle(LFColor.textSecondary)
-                        .lfCard(padding: LFSpacing.lg, cornerRadius: LFRadius.lg, elevation: .e0)
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    } else {
+                        ScrollView {
+                            sentenceResultArea
+                                .padding(.bottom, LFSpacing.lg)
+                        }
                     }
                 }
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-            } else {
-                ScrollView {
-                    sentenceResultArea
-                        .padding(.bottom, LFSpacing.lg)
+            }
+        }
+    }
+
+    // MARK: - Google Dedicated Result Page
+
+    private var googleResultPage: some View {
+        VStack(alignment: .leading, spacing: LFSpacing.lg) {
+            if appModel.isLoadingGoogle {
+                VStack(alignment: .leading, spacing: LFSpacing.md) {
+                    LFSkeletonBlock(width: 140, height: 22)
+                    LFSkeletonBlock(height: 16)
+                    LFSkeletonBlock(width: 240, height: 16)
+                }
+                .lfCard(padding: LFSpacing.xl, cornerRadius: LFRadius.lg, elevation: .e0)
+            } else if let res = appModel.googleResult {
+                VStack(alignment: .leading, spacing: LFSpacing.md) {
+                    HStack {
+                        Text("出自：Google 免费翻译")
+                            .font(LFFont.caption(scale: scale, weight: .semibold))
+                            .foregroundStyle(LFColor.accent)
+                            .padding(.horizontal, LFSpacing.xs)
+                            .padding(.vertical, 2)
+                            .background(LFColor.accentSoft)
+                            .clipShape(RoundedRectangle(cornerRadius: LFRadius.xs, style: .continuous))
+                        if let ipa = res.phonetic, !ipa.isEmpty {
+                            Text("/\(ipa)/")
+                                .font(LFFont.footnote(scale: scale))
+                                .foregroundStyle(LFColor.textTertiary)
+                        }
+                        Spacer()
+                    }
+                    Text(res.text)
+                        .font(LFFont.bodyLarge(scale: scale))
+                        .foregroundStyle(LFColor.textPrimary)
+                        .lfBodyLargeLineSpacing()
+                        .textSelection(.enabled)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+
+                    if !res.alternatives.isEmpty {
+                        Divider().overlay(LFColor.borderSubtle)
+                        VStack(alignment: .leading, spacing: 4) {
+                            ForEach(res.alternatives, id: \.self) { alt in
+                                Text(alt)
+                                    .font(LFFont.callout(scale: scale))
+                                    .foregroundStyle(LFColor.textSecondary)
+                                    .textSelection(.enabled)
+                            }
+                        }
+                    }
+                }
+                .lfCard(padding: LFSpacing.xl, cornerRadius: LFRadius.lg, elevation: .e0)
+
+                if !res.googleDefinitions.isEmpty {
+                    VStack(alignment: .leading, spacing: LFSpacing.sm) {
+                        LFSectionHeader(title: "英文权威定义")
+                        ForEach(res.googleDefinitions, id: \.self) { def in
+                            Text(def)
+                                .font(LFFont.callout(scale: scale))
+                                .foregroundStyle(LFColor.textPrimary)
+                                .textSelection(.enabled)
+                        }
+                    }
+                    .lfCard(padding: LFSpacing.xl, cornerRadius: LFRadius.lg, elevation: .e0)
+                }
+
+                if !res.googleSynonyms.isEmpty {
+                    VStack(alignment: .leading, spacing: LFSpacing.sm) {
+                        LFSectionHeader(title: "同义词", count: res.googleSynonyms.count)
+                        LazyVGrid(columns: [GridItem(.adaptive(minimum: 110), spacing: LFSpacing.xs, alignment: .leading)], alignment: .leading, spacing: LFSpacing.xs) {
+                            ForEach(res.googleSynonyms, id: \.self) { syn in
+                                Button {
+                                    appModel.lookupRelatedWord(syn)
+                                } label: {
+                                    Text(syn)
+                                        .font(LFFont.footnote(scale: scale, weight: .medium))
+                                        .foregroundStyle(LFColor.textPrimary)
+                                        .padding(.horizontal, LFSpacing.sm)
+                                        .padding(.vertical, 4)
+                                        .background(LFColor.accentSoft)
+                                        .clipShape(Capsule())
+                                }
+                                .buttonStyle(.plain)
+                            }
+                        }
+                    }
+                    .lfCard(padding: LFSpacing.xl, cornerRadius: LFRadius.lg, elevation: .e0)
+                }
+
+                if !res.googleExamples.isEmpty {
+                    VStack(alignment: .leading, spacing: LFSpacing.sm) {
+                        LFSectionHeader(title: "Google 官方例句", count: res.googleExamples.count)
+                        ForEach(Array(res.googleExamples.enumerated()), id: \.offset) { idx, ex in
+                            Text("\(idx + 1). \(ex)")
+                                .font(LFFont.callout(scale: scale))
+                                .foregroundStyle(LFColor.textPrimary)
+                                .textSelection(.enabled)
+                        }
+                    }
+                    .lfCard(padding: LFSpacing.xl, cornerRadius: LFRadius.lg, elevation: .e0)
+                }
+            } else if let err = appModel.googleError {
+                LFInlineError(message: "Google 翻译暂不可用：\(err)", isWarning: true, actionTitle: "重试") {
+                    appModel.retryActiveResultTab()
+                }
+            }
+        }
+    }
+
+    // MARK: - Baidu Dedicated Result Page
+
+    private var baiduResultPage: some View {
+        VStack(alignment: .leading, spacing: LFSpacing.lg) {
+            if appModel.isLoadingBaidu {
+                VStack(alignment: .leading, spacing: LFSpacing.md) {
+                    LFSkeletonBlock(width: 140, height: 22)
+                    LFSkeletonBlock(height: 16)
+                }
+                .lfCard(padding: LFSpacing.xl, cornerRadius: LFRadius.lg, elevation: .e0)
+            } else if let res = appModel.baiduResult {
+                VStack(alignment: .leading, spacing: LFSpacing.md) {
+                    HStack {
+                        Text("出自：百度翻译 API")
+                            .font(LFFont.caption(scale: scale, weight: .semibold))
+                            .foregroundStyle(LFColor.accent)
+                            .padding(.horizontal, LFSpacing.xs)
+                            .padding(.vertical, 2)
+                            .background(LFColor.accentSoft)
+                            .clipShape(RoundedRectangle(cornerRadius: LFRadius.xs, style: .continuous))
+                        Spacer()
+                    }
+                    Text(res.text)
+                        .font(LFFont.bodyLarge(scale: scale))
+                        .foregroundStyle(LFColor.textPrimary)
+                        .lfBodyLargeLineSpacing()
+                        .textSelection(.enabled)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                }
+                .lfCard(padding: LFSpacing.xl, cornerRadius: LFRadius.lg, elevation: .e0)
+            } else if let err = appModel.baiduError {
+                VStack(alignment: .leading, spacing: LFSpacing.sm) {
+                    LFInlineError(message: err, isWarning: true, actionTitle: "重试") {
+                        appModel.retryActiveResultTab()
+                    }
+                    if appModel.prefs.baiduAppID.trimmed.isEmpty {
+                        Button("前往设置填写百度 APP ID") {
+                            appModel.openSettings()
+                        }
+                        .buttonStyle(LFButtonStyle(variant: .secondary, size: .small))
+                    }
                 }
             }
         }

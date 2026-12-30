@@ -219,6 +219,26 @@ final class AppModel: ObservableObject {
     @Published var translateEngineID = ""
     @Published var translateAlternatives: [String] = []
     @Published var translateResult: TranslationResult?
+    @Published var activeResultTab: TranslationEngineMode = .google
+    @Published var googleResult: TranslationResult?
+    @Published var googleError: String?
+    @Published var isLoadingGoogle = false
+    @Published var baiduResult: TranslationResult?
+    @Published var baiduError: String?
+    @Published var isLoadingBaidu = false
+    @Published var localResult: TranslationResult?
+    @Published var localError: String?
+    @Published var isLoadingLocal = false
+
+    private let baiduSecretDefaultsKey = "lexiflow.baiduSecretKey"
+
+    var baiduSecretKey: String {
+        get { UserDefaults.standard.string(forKey: baiduSecretDefaultsKey) ?? "" }
+        set {
+            UserDefaults.standard.set(newValue, forKey: baiduSecretDefaultsKey)
+            objectWillChange.send()
+        }
+    }
     @Published var cleanedText: CleanedText?
     @Published var isTranslating = false
     @Published var translateError: String?
@@ -337,7 +357,9 @@ final class AppModel: ObservableObject {
         LFColor.useSystemAccent = (next.accentStyle == "system")
         persistPrefs()
         speech.preferredVoice = NeuralSpeechVoice(rawValue: next.neuralVoice) ?? .heart
-        translationService.preferredEngine = TranslationEngineMode(rawValue: next.translationEngine) ?? .auto
+        let mode = TranslationEngineMode.fromStored(next.translationEngine)
+        translationService.preferredEngine = mode
+        activeResultTab = mode
         notifyPrefsChanged()
         refreshTrialState()
         showOnboarding = !next.onboardingCompleted

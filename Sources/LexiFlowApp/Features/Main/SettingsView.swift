@@ -232,6 +232,39 @@ struct SettingsView: View {
                     .frame(width: 150)
                 }
             }
+
+            settingsGroup(title: "默认翻译来源与百度翻译 API") {
+                settingRow(title: "默认优先展示结果", subtitle: "翻译中心默认选中的结果标签页（Google / Baidu / 本机）") {
+                    Picker("默认翻译来源", selection: Binding(
+                        get: { TranslationEngineMode.fromStored(appModel.prefs.translationEngine).rawValue },
+                        set: { value in appModel.updatePrefs { $0.translationEngine = value } }
+                    )) {
+                        Text("Google").tag(TranslationEngineMode.google.rawValue)
+                        Text("Baidu").tag(TranslationEngineMode.baidu.rawValue)
+                        Text("本机").tag(TranslationEngineMode.local.rawValue)
+                    }
+                    .labelsHidden()
+                    .frame(width: 150)
+                }
+                Divider().overlay(LFColor.borderSubtle)
+                settingRow(title: "百度翻译 APP ID", subtitle: "在百度翻译开放平台（fanyi-api.baidu.com）开发者信息中获取") {
+                    TextField("输入 APP ID", text: Binding(
+                        get: { appModel.prefs.baiduAppID },
+                        set: { value in appModel.updatePrefs { $0.baiduAppID = value } }
+                    ))
+                    .textFieldStyle(.roundedBorder)
+                    .frame(width: 220)
+                }
+                Divider().overlay(LFColor.borderSubtle)
+                settingRow(title: "百度翻译密钥", subtitle: "仅保存在本机，用于计算 MD5 签名，绝不上传至其他服务器") {
+                    SecureField("输入密钥", text: Binding(
+                        get: { appModel.baiduSecretKey },
+                        set: { value in appModel.baiduSecretKey = value }
+                    ))
+                    .textFieldStyle(.roundedBorder)
+                    .frame(width: 220)
+                }
+            }
         }
     }
 

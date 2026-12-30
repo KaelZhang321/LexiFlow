@@ -249,4 +249,19 @@ final class BackupAndPerformanceTests: XCTestCase {
         XCTAssertEqual(result.engineID, "google-free")
         XCTAssertFalse(result.text.isEmpty)
     }
+
+    func testBaiduTranslationResponseParsingAndMD5() throws {
+        XCTAssertEqual(BaiduTranslationClient.md5Hex("2015063000000001apple143566028812345678"), "f89f9594663708c1605f3d736d01d2d4")
+        let okJSON = """
+        {"from":"en","to":"zh","trans_result":[{"src":"emerge","dst":"出现"}]}
+        """
+        let res = try BaiduTranslationClient.parseResponse(data: Data(okJSON.utf8), source: "en", target: "zh-Hans")
+        XCTAssertEqual(res.engineID, "baidu")
+        XCTAssertEqual(res.text, "出现")
+
+        let errJSON = """
+        {"error_code":"54001","error_msg":"Invalid Sign"}
+        """
+        XCTAssertThrowsError(try BaiduTranslationClient.parseResponse(data: Data(errJSON.utf8), source: "en", target: "zh-Hans"))
+    }
 }

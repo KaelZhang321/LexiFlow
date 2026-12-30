@@ -45,8 +45,10 @@ public struct AppPreferences: Codable, Sendable, Equatable {
     public var doubleClickExcludedBundleIDs: [String] = []
     /// 隐私底线：默认关闭，仅用户开启或手动点击“加载实拍图”时才请求 Wikimedia Commons。
     public var allowOnlineWordPhotos: Bool = false
-    /// 翻译引擎：auto（Google 免费优先，离线回退本地）/ google / apple
-    public var translationEngine: String = TranslationEngineMode.auto.rawValue
+    /// 默认翻译结果来源：google / baidu / local
+    public var translationEngine: String = TranslationEngineMode.google.rawValue
+    /// 百度翻译开放平台 APP ID（密钥保存在本机 Keychain/UserDefaults，不进入代码库）
+    public var baiduAppID: String = ""
     // AI 设置（默认零配置内置 0.6B 离线模型；密钥不在此处保存，仅保存非敏感配置）。
     public var aiProvider: String = AIProviderKind.embedded.rawValue
     public var aiBaseURL: String = AIProviderKind.embedded.defaultBaseURL
@@ -79,7 +81,8 @@ public struct AppPreferences: Codable, Sendable, Equatable {
         doubleClickLookupEnabled = try c.decodeIfPresent(Bool.self, forKey: .doubleClickLookupEnabled) ?? false
         doubleClickExcludedBundleIDs = try c.decodeIfPresent([String].self, forKey: .doubleClickExcludedBundleIDs) ?? []
         allowOnlineWordPhotos = try c.decodeIfPresent(Bool.self, forKey: .allowOnlineWordPhotos) ?? false
-        translationEngine = try c.decodeIfPresent(String.self, forKey: .translationEngine) ?? TranslationEngineMode.auto.rawValue
+        translationEngine = try c.decodeIfPresent(String.self, forKey: .translationEngine) ?? TranslationEngineMode.google.rawValue
+        baiduAppID = try c.decodeIfPresent(String.self, forKey: .baiduAppID) ?? ""
         // 旧版本 AI 默认关闭且默认指向 OpenAI；未主动启用过的旧配置自动升级为内置 0.6B 零配置引擎。
         let legacyContainer = try? decoder.container(keyedBy: LegacyAICodingKeys.self)
         let legacyAIEnabled = (try? legacyContainer?.decodeIfPresent(Bool.self, forKey: .aiEnabled)) ?? false

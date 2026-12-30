@@ -2,17 +2,37 @@ import Foundation
 import SwiftUI
 import Translation
 import AppKit
+import CryptoKit
 
-public enum TranslationEngineMode: String, Sendable, CaseIterable, Codable {
-    case auto = "auto"
+public enum TranslationEngineMode: String, Sendable, CaseIterable, Codable, Identifiable {
     case google = "google"
-    case apple = "apple"
+    case baidu = "baidu"
+    case local = "local"
+
+    public var id: String { rawValue }
+
+    public var shortTitle: String {
+        switch self {
+        case .google: return "Google"
+        case .baidu: return "Baidu"
+        case .local: return "本机"
+        }
+    }
 
     public var title: String {
         switch self {
-        case .auto: return "智能（Google 免费优先，离线回退本地）"
         case .google: return "Google 免费翻译"
-        case .apple: return "仅本地离线翻译（Apple）"
+        case .baidu: return "百度翻译 API"
+        case .local: return "本机离线（Apple + 本地词典）"
+        }
+    }
+
+    public static func fromStored(_ raw: String) -> TranslationEngineMode {
+        switch raw.lowercased() {
+        case "google", "auto": return .google
+        case "baidu": return .baidu
+        case "local", "apple": return .local
+        default: return .google
         }
     }
 }
@@ -255,6 +275,90 @@ public enum TranslationAvailability: Sendable, Equatable {
     case unsupported
 }
 
+/// 百度翻译开放平台通用文本翻译 API（https://fanyi-api.baidu.com/product/113）。
+public enum BaiduTranslationClient {
+    public static func mapLanguageCode(_ code: String) -> String {
+        let lower = code.lowercased()
+        if lower.hasPrefix("zh") { return "zh" }
+        if lower.hasPrefix("en") { return "en" }
+        return lower.isEmpty ? "auto" : lower
+    }
+
+    public static func md5Hex(_ string: String) -> String {
+        let digest = Insecure.MD5.hash(data: Data(string.utf8))
+        return digest.map { String(format: "%02x", $0) }.joined()
+    }
+
+    public static func translate(text: String,
+                                 source: String,
+                                 target: String,
+                                 appID: String,
+                                 secretKey: String,
+                                 wasCleaned: Bool = false) async throws -> TranslationResult {
+        let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else {
+            throw LexiError.translationFailed(reason: "翻译文本为空")
+        }
+        let cleanAppID = appID.trimmingCharacters(in: .whitespacesAndNewlines)
+        let cleanSecret = secretKey.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !cleanAppID.isEmpty, !cleanSecret.isEmpty else {
+            throw LexiError.translationFailed(reason: "请在设置中填写百度翻译 APP ID 与密钥")
+        }
+
+        let salt = String(Int.random(in: 100000...999999999))
+        let sign = md5Hex(cleanAppID + trimmed + salt + cleanSecret)
+
+        var components = URLComponents(string: "https://fanyi-api.baidu.com/api/trans/vip/translate")!
+        components.queryItems = [
+            URLQueryItem(name: "q", value: trimmed),
+            URLQueryItem(name: "from", value: mapLanguageCode(source)),
+            URLQueryItem(name: "to", value: mapLanguageCode(target)),
+            URLQueryItem(name: "appid", value: cleanAppID),
+            URLQueryItem(name: "salt", value: salt),
+            URLQueryItem(name: "sign", value: sign)
+        ]
+        guard let url = components.url else {
+            throw LexiError.translationFailed(reason: "无法构造百度翻译请求 URL")
+        }
+
+        var request = URLRequest(url: url)
+        request.timeoutInterval = 10
+        let (data, response) = try await URLSession.shared.data(for: request)
+        guard let http = response as? HTTPURLResponse, (200..<300).contains(http.statusCode) else {
+            throw LexiError.translationFailed(reason: "百度翻译 HTTP \((response as? HTTPURLResponse)?.statusCode ?? -1)")
+        }
+        return try parseResponse(data: data, source: source, target: target, wasCleaned: wasCleaned)
+    }
+
+    public static func parseResponse(data: Data,
+                                     source: String,
+                                     target: String,
+                                     wasCleaned: Bool = false) throws -> TranslationResult {
+        guard let root = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else {
+            throw LexiError.translationFailed(reason: "百度翻译返回格式异常")
+        }
+        if let errCode = root["error_code"] as? String, !errCode.isEmpty {
+            let errMsg = (root["error_msg"] as? String) ?? "未知错误"
+            throw LexiError.translationFailed(reason: "百度翻译错误 \(errCode)：\(errMsg)")
+        }
+        guard let list = root["trans_result"] as? [[String: Any]], !list.isEmpty else {
+            throw LexiError.translationFailed(reason: "百度翻译结果为空")
+        }
+        let joined = list.compactMap { $0["dst"] as? String }.joined(separator: "\n")
+        guard !joined.isEmpty else {
+            throw LexiError.translationFailed(reason: "百度翻译结果为空")
+        }
+        return TranslationResult(
+            text: joined,
+            sourceLang: source,
+            targetLang: target,
+            engineID: "baidu",
+            wasCleaned: wasCleaned,
+            cached: false
+        )
+    }
+}
+
 /// 串行队列 + 续体桥接 SwiftUI `.translationTask`。每个请求只 resume 一次。
 @MainActor
 public final class TranslationBridge: ObservableObject {
@@ -346,7 +450,7 @@ public struct TranslationHostView: View {
 public final class AppleTranslationService {
     private let bridge = TranslationBridge()
     private var hostWindow: NSWindow?
-    public var preferredEngine: TranslationEngineMode = .auto
+    public var preferredEngine: TranslationEngineMode = .google
 
     public init() {}
 
@@ -386,10 +490,6 @@ public final class AppleTranslationService {
     public func translate(text: String, source: String, target: String, wasCleaned: Bool = false) async throws -> TranslationResult {
         switch preferredEngine {
         case .google:
-            return try await GoogleFreeTranslationClient.translate(
-                text: text, source: source, target: target, wasCleaned: wasCleaned
-            )
-        case .auto:
             do {
                 return try await GoogleFreeTranslationClient.translate(
                     text: text, source: source, target: target, wasCleaned: wasCleaned
@@ -407,9 +507,13 @@ public final class AppleTranslationService {
                     fallbackReason: error.localizedDescription
                 )
             }
-        case .apple:
+        case .baidu, .local:
             return try await translateWithApple(text: text, source: source, target: target, wasCleaned: wasCleaned)
         }
+    }
+
+    public func translateLocal(text: String, source: String, target: String, wasCleaned: Bool = false) async throws -> TranslationResult {
+        try await translateWithApple(text: text, source: source, target: target, wasCleaned: wasCleaned)
     }
 
     private func translateWithApple(text: String, source: String, target: String, wasCleaned: Bool) async throws -> TranslationResult {
