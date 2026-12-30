@@ -93,6 +93,17 @@ public enum GoogleFreeTranslationClient {
         return lower.isEmpty ? "auto" : lower
     }
 
+    private static let sharedProxySession: URLSession = {
+        let config = URLSessionConfiguration.ephemeral
+        config.timeoutIntervalForRequest = 8
+        config.timeoutIntervalForResource = 12
+        config.httpMaximumConnectionsPerHost = 4
+        if let proxyDict = CFNetworkCopySystemProxySettings()?.takeRetainedValue() as? [AnyHashable: Any] {
+            config.connectionProxyDictionary = proxyDict
+        }
+        return URLSession(configuration: config)
+    }()
+
     public static func translate(text: String,
                                  source: String,
                                  target: String,
@@ -113,15 +124,7 @@ public enum GoogleFreeTranslationClient {
             ("translate.google.com", "gtx")
         ]
 
-        // 使用最新系统代理配置（兼容 Clash 等本地代理）
-        let config = URLSessionConfiguration.ephemeral
-        config.timeoutIntervalForRequest = 8
-        config.timeoutIntervalForResource = 12
-        if let proxyDict = CFNetworkCopySystemProxySettings()?.takeRetainedValue() as? [AnyHashable: Any] {
-            config.connectionProxyDictionary = proxyDict
-        }
-        let proxySession = URLSession(configuration: config)
-        defer { proxySession.finishTasksAndInvalidate() }
+        let proxySession = sharedProxySession
 
         let chromeUA = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
         var lastError: Error = LexiError.translationFailed(reason: "Google 翻译服务暂不可用")

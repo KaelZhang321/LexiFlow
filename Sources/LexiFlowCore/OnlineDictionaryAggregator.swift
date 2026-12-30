@@ -108,6 +108,9 @@ public actor OnlineDictionaryAggregator {
     public static let shared = OnlineDictionaryAggregator()
 
     private let cacheDirectory: URL
+    private var memoryCache: [String: AggregatedWordDetail] = [:]
+    private let maxMemoryCacheEntries = 200
+    private let sharedSession: URLSession
 
     public init(baseDirectory: URL? = nil) {
         let fm = FileManager.default
@@ -115,6 +118,15 @@ public actor OnlineDictionaryAggregator {
             .appendingPathComponent("LexiFlow", isDirectory: true)
         self.cacheDirectory = support.appendingPathComponent("OnlineDictCache", isDirectory: true)
         try? fm.createDirectory(at: cacheDirectory, withIntermediateDirectories: true)
+
+        let config = URLSessionConfiguration.ephemeral
+        config.timeoutIntervalForRequest = 7
+        config.timeoutIntervalForResource = 10
+        config.httpMaximumConnectionsPerHost = 4
+        if let proxyDict = CFNetworkCopySystemProxySettings()?.takeRetainedValue() as? [AnyHashable: Any] {
+            config.connectionProxyDictionary = proxyDict
+        }
+        self.sharedSession = URLSession(configuration: config)
     }
 
     private func cacheURL(for word: String) -> URL {
@@ -124,16 +136,25 @@ public actor OnlineDictionaryAggregator {
     }
 
     public func cached(for word: String) -> AggregatedWordDetail? {
+        let key = word.lowercased()
+        if let mem = memoryCache[key] {
+            return mem
+        }
         let url = cacheURL(for: word)
         guard let data = try? Data(contentsOf: url),
               let item = try? JSONDecoder().decode(AggregatedWordDetail.self, from: data) else {
             return nil
         }
+        memoryCache[key] = item
         return item
     }
 
     private func saveCache(_ detail: AggregatedWordDetail) {
         guard !detail.isEmpty else { return }
+        if memoryCache.count >= maxMemoryCacheEntries {
+            memoryCache.removeAll(keepingCapacity: true)
+        }
+        memoryCache[detail.word.lowercased()] = detail
         let url = cacheURL(for: detail.word)
         if let data = try? JSONEncoder().encode(detail) {
             try? data.write(to: url, options: .atomic)
@@ -150,14 +171,7 @@ public actor OnlineDictionaryAggregator {
             return hit
         }
 
-        let config = URLSessionConfiguration.ephemeral
-        config.timeoutIntervalForRequest = 7
-        config.timeoutIntervalForResource = 10
-        if let proxyDict = CFNetworkCopySystemProxySettings()?.takeRetainedValue() as? [AnyHashable: Any] {
-            config.connectionProxyDictionary = proxyDict
-        }
-        let session = URLSession(configuration: config)
-        defer { session.finishTasksAndInvalidate() }
+        let session = sharedSession
 
         async let freeDictTask = Self.fetchFreeDict(word: word, session: session)
         async let datamuseTask = Self.fetchDatamuse(word: word, session: session)

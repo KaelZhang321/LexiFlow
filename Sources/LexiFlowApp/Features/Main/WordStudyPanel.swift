@@ -40,7 +40,6 @@ struct WordStudyPanel<Footer: View>: View {
     @State private var selectedExamplePOS = "全部"
     @State private var showAllExamples = false
     @State private var expandedExampleID: String?
-    @State private var hoveredExampleID: String?
     @State private var exampleTranslations: [String: String] = [:]
     @State private var translatingExampleIDs = Set<String>()
     @State private var showGrammarCard = false
@@ -209,7 +208,7 @@ struct WordStudyPanel<Footer: View>: View {
                     .overlay(LFColor.borderSubtle)
 
                 ScrollView {
-                    VStack(alignment: .leading, spacing: LFSpacing.lg) {
+                    LazyVStack(alignment: .leading, spacing: LFSpacing.lg) {
                         if showsHeaderCard {
                             headerCard
                                 .id("wordStudyTop")
@@ -795,7 +794,6 @@ struct WordStudyPanel<Footer: View>: View {
     }
 
     private func exampleRow(_ example: WordExample) -> some View {
-        let isHovered = hoveredExampleID == example.id
         return VStack(alignment: .leading, spacing: 6) {
             HStack(alignment: .top, spacing: LFSpacing.sm) {
                 Text(highlightedExampleText(example.en, target: entry.word))
@@ -806,7 +804,7 @@ struct WordStudyPanel<Footer: View>: View {
                     .textSelection(.enabled)
                     .frame(maxWidth: .infinity, alignment: .leading)
 
-                // 操作按钮：悬停高亮显示（键盘/VoiceOver 下仍可达）
+                // 操作按钮：常驻轻量展示，避免滚动时 onHover 触发整页重绘
                 HStack(spacing: 2) {
                     LFIconButton(systemImage: "speaker.wave.2", tooltip: "朗读例句", iconSize: 13) {
                         appModel.speech.speak(text: example.en, language: "en", accent: "us")
@@ -825,8 +823,7 @@ struct WordStudyPanel<Footer: View>: View {
                         }
                     }
                 }
-                .opacity(isHovered || expandedExampleID == example.id ? 1 : 0.28)
-                .animation(LFMotion.resolve(LFMotion.fast, reduceMotion: reduceMotion), value: isHovered)
+                .opacity(expandedExampleID == example.id ? 1 : 0.72)
             }
 
             if !example.zh.isEmpty {
@@ -874,10 +871,6 @@ struct WordStudyPanel<Footer: View>: View {
             }
         }
         .padding(.vertical, LFSpacing.md)
-        .onHover { hovering in
-            if hovering { hoveredExampleID = example.id }
-            else if hoveredExampleID == example.id { hoveredExampleID = nil }
-        }
     }
 
     private func filterPill(_ title: String, active: Bool, action: @escaping () -> Void) -> some View {
@@ -1368,14 +1361,6 @@ struct WordStudyPanel<Footer: View>: View {
             }
         }
         .help(filled == 3 ? "核心搭配" : (filled == 2 ? "常用搭配" : "进阶搭配"))
-    }
-
-    private var activeGoogleResult: TranslationResult? {
-        guard let res = appModel.translateResult,
-              appModel.translateInput.trimmed.normalizedWordKey == entry.normalizedWord else {
-            return nil
-        }
-        return res
     }
 
     private func highlightedExampleText(_ sentence: String, target: String) -> AttributedString {
