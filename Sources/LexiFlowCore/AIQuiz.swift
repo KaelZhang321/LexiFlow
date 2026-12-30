@@ -154,10 +154,27 @@ public struct AIQuizQuestion: Identifiable, Sendable, Equatable {
 /// AI 测验 Prompt 构造与健壮 JSON 解析器（针对 0.6B 小模型和云端大模型均稳定可靠）。
 public enum AIQuizEngine {
     public static func systemPrompt(for type: AIQuizQuestionType) -> String {
+        var prompt = """
+        你是严谨的英语命题专家。请根据给定单词与参考释义命制 1 道练习题。
+        硬性规则：
+        1. 只输出 1 个合法 JSON 对象；禁止 Markdown、代码块、注释或任何额外文字。
+        2. 英文例句自然简短（8–16 词），不出现中文注释。
+        3. 中文解析不超过 60 字，严格忠实于参考释义，不编造。
+        4. 所有字段名与字符串使用英文双引号；options 必须为字符串数组。
         """
-        你是严谨的英语命题专家。严格只输出单个合法 JSON 对象，不要输出任何额外文字、解释或 Markdown 代码块。
-        所有中文解析需简洁准确，不编造释义，严格忠实于给定参考释义。
-        """
+        switch type {
+        case .contextCloze, .mixed:
+            prompt += "\n5. 语境填空题：sentence 中恰好包含一处 ____；options 必须为 4 个不同英文词；answer 必须与其中一个 option 完全一致。"
+        case .meaningChoice:
+            prompt += "\n5. 词义单选题：options 必须为 4 个互不相同的简体中文释义；answer 必须与其中一个 option 完全一致。"
+        case .synonymNuance:
+            prompt += "\n5. 近义辨析题：sentence 中恰好包含一处 ____；options 必须为 4 个不同英文词（含目标词）；answer 必须与其中一个 option 完全一致。"
+        case .spellingFill:
+            prompt += "\n5. 拼写填空题：sentence 中必须用 ____ 代替目标词；只需输出 sentence、hint、answer、explanation 四个字段。"
+        case .usageJudgment:
+            prompt += "\n5. 用法判断题：sentence 包含目标词；is_correct 只能为 true 或 false；只需输出 sentence、is_correct、explanation 三个字段。"
+        }
+        return prompt
     }
 
     public static func userPrompt(for seed: AIQuizSeedWord,
@@ -174,11 +191,12 @@ public enum AIQuizEngine {
         switch type {
         case .contextCloze, .mixed:
             return """
-            目标单词：\(seed.word)（释义：\(shortDef)）
-            候选干扰词参考：\(poolWords.isEmpty ? "自行选择 3 个常见英文词" : poolWords)
-            请出一道「语境填空选择题」：写 1 句自然英文例句并用 ____ 挖空目标词，给 4 个英文选项（其中 1 个为 \(seed.word)，其余 3 个为不同英文词）。
+            目标单词：\(seed.word)（参考释义：\(shortDef)）
+            干扰词参考：\(poolWords.isEmpty ? "自行选择 3 个常见英文词" : poolWords)
+            题型：语境填空选择。写 1 句自然英文例句，用 ____ 挖空 \(seed.word)（句中不得出现该词），给 4 个不同英文选项（其中 1 个为 \(seed.word)，其余 3 个词性相近、易混淆）。
+            explanation 先给整句中文翻译，再点出搭配要点（60 字内）。
             只输出 JSON：
-            {"sentence":"包含 ____ 的英文句","options":["\(seed.word)","干扰词1","干扰词2","干扰词3"],"answer":"\(seed.word)","explanation":"中文解析（含整句译文与用法要点，60字内）"}
+            {"sentence":"包含 ____ 的英文句","options":["\(seed.word)","干扰词1","干扰词2","干扰词3"],"answer":"\(seed.word)","explanation":"整句中文翻译与用法要点（60字内）"}
             """
 
         case .meaningChoice:
@@ -190,34 +208,38 @@ public enum AIQuizEngine {
                 .joined(separator: " | ")
             return """
             目标单词：\(seed.word)（参考释义：\(shortDef)）
-            参考干扰释义：\(distractorDefs.isEmpty ? "自行编拟 3 个明显不同的中文释义" : distractorDefs)
-            请出一道「语境词义单选题」：写 1 句含 \(seed.word) 的自然英文例句，提供 4 个互不相同的简体中文释义选项（其中 1 个准确匹配 \(seed.word) 在句中的含义）。
+            干扰释义参考：\(distractorDefs.isEmpty ? "自行编拟 3 个明显不同的中文释义" : distractorDefs)
+            题型：语境词义单选。写 1 句含 \(seed.word) 的自然英文例句，给 4 个互不相同的简体中文释义选项（其中 1 个准确匹配 \(seed.word) 在句中的含义，其余 3 个为合理干扰）。
+            explanation 说明句子翻译与语境线索（60 字内）。
             只输出 JSON：
-            {"sentence":"包含 \(seed.word) 的英文句","options":["正确中文释义","干扰释义1","干扰释义2","干扰释义3"],"answer":"正确中文释义","explanation":"中文解析（含句子翻译与核心语境，60字内）"}
+            {"sentence":"包含 \(seed.word) 的英文句","options":["正确中文释义","干扰释义1","干扰释义2","干扰释义3"],"answer":"正确中文释义","explanation":"句子翻译与核心语境（60字内）"}
             """
 
         case .synonymNuance:
             return """
-            目标单词：\(seed.word)（释义：\(shortDef)，近义参考：\(synHint)）
-            请出一道「近义辨析选择题」：写 1 句用 ____ 挖空的英文句，只有 \(seed.word) 最贴合该语境，再给 3 个容易混淆的近义/形近英文词作为干扰项。
+            目标单词：\(seed.word)（参考释义：\(shortDef)；近义词参考：\(synHint)）
+            题型：近义辨析选择。写 1 句用 ____ 挖空的英文句（句中不得出现 \(seed.word)），只有 \(seed.word) 最贴合该语境；给 4 个英文选项，其余 3 个为容易混淆的近义或形近词。
+            explanation 点明 \(seed.word) 与干扰词的语境/语气差异（60 字内）。
             只输出 JSON：
-            {"sentence":"包含 ____ 的英文句","options":["\(seed.word)","易混词1","易混词2","易混词3"],"answer":"\(seed.word)","explanation":"点明 \(seed.word) 与干扰词的语境差异（65字内）"}
+            {"sentence":"包含 ____ 的英文句","options":["\(seed.word)","易混词1","易混词2","易混词3"],"answer":"\(seed.word)","explanation":"语境与语气差异（60字内）"}
             """
 
         case .spellingFill:
             return """
-            目标单词：\(seed.word)（释义：\(shortDef)）
-            请出一道「语境拼写填空题」：写 1 句包含 ____ 的自然英文例句，让学习者根据句子与中文释义拼写出 \(seed.word)。
+            目标单词：\(seed.word)（参考释义：\(shortDef)）
+            题型：语境拼写填空。写 1 句自然英文例句，用 ____ 代替 \(seed.word)（句中不得出现该词），让学习者根据句意与中文提示拼出目标词。
+            hint 用简体中文，不得出现英文答案；explanation 给整句中文翻译及搭配记忆点（60 字内）。
             只输出 JSON：
             {"sentence":"包含 ____ 的英文句","hint":"简短中文提示（不含英文单词）","answer":"\(seed.word)","explanation":"整句中文翻译及搭配记忆点（60字内）"}
             """
 
         case .usageJudgment:
             return """
-            目标单词：\(seed.word)（释义：\(shortDef)）
-            请出一道「用法正误判断题」：造 1 个包含 \(seed.word) 的英文短句（可以是地道正确用法，也可以故意用错词性或搭配），并标记是否正确。
+            目标单词：\(seed.word)（参考释义：\(shortDef)）
+            题型：用法正误判断。写 1 个包含 \(seed.word) 的简短英文句子（地道正确用法，或故意用错词性/搭配），并在 is_correct 标记 true/false。
+            explanation 说明原因；若错误须给出正确示范（60 字内）。
             只输出 JSON：
-            {"sentence":"包含 \(seed.word) 的英文句","is_correct":true,"explanation":"说明为何正确或错在哪里，并给出正确示范（65字内）"}
+            {"sentence":"包含 \(seed.word) 的英文句","is_correct":true,"explanation":"说明正确或错误原因，并给出正确示范（60字内）"}
             """
         }
     }

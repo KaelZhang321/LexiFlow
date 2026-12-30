@@ -678,6 +678,12 @@ final class LexiFlowCoreTests: XCTestCase {
         XCTAssertTrue(message.contains("四级词汇"))
         XCTAssertTrue(AITaskType.wordExplanation.systemPrompt.contains("词根词缀"))
         XCTAssertTrue(AITaskType.wordExplanation.systemPrompt.contains("近义词"))
+        XCTAssertTrue(AITaskType.followUp.systemPrompt.contains("追问"))
+        let followUpMessage = AITaskType.followUp.userMessage(input: "再给两个例句", context: "上文讲解结果")
+        XCTAssertTrue(followUpMessage.contains("用户追问"))
+        XCTAssertTrue(followUpMessage.contains("上文 AI 结果"))
+        XCTAssertTrue(AIQuizEngine.systemPrompt(for: .contextCloze).contains("____"))
+        XCTAssertTrue(AIQuizEngine.systemPrompt(for: .usageJudgment).contains("is_correct"))
     }
 
     func testAIClientCacheKeyDeterministic() {

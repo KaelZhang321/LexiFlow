@@ -322,7 +322,7 @@ final class AIAssistantModel: ObservableObject {
 
             let stream: AsyncThrowingStream<String, Error>
             if let modelURL = embeddedModelURL {
-                let sysPrompt = activeTask.systemPrompt + "\n输出请控制在 260 字以内，条理清晰、言简意赅。"
+                let sysPrompt = activeTask.systemPrompt + "\n请直接输出最终 Markdown 结果，不要复述提示词或上文，总字数不超过 260 字。"
                 let userPrompt = activeTask.userMessage(input: trimmedInput, context: trimmedContext)
                 stream = await self.embeddedEngine.stream(
                     modelURL: modelURL,

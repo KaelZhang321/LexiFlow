@@ -132,46 +132,147 @@ public enum AITaskType: String, CaseIterable, Codable, Sendable, Identifiable {
 
     public var systemPrompt: String {
         let base = """
-        你是 LexiFlow 的英语学习助手。请用简体中文作答（英文词句保留原文），输出精炼、结构清晰的 Markdown，直接切入主题，不要客套寒暄。不编造词典出处；不确定时直接说明。
+        你是 LexiFlow 的英语学习助手。用简体中文作答，英文词句保留原文；只输出精炼、结构清晰的 Markdown 要点，不写开场白或总结，不编造词典出处，不确定时直接说明。
         """
         switch self {
         case .wordExplanation:
             return base + """
-            \n请按以下结构讲解单词：
-            **核心释义**：常见词性与精准中文含义
-            **构词记忆**：词根词缀拆分与记忆锚点
-            **近义词与反义词**：各列 2–4 个并点明核心差异
-            **高频搭配**：3–5 个地道搭配
-            **双语例句**：2 句真实语境例句（附中文）
-            **易错提醒**：1 条常见误区或搭配陷阱
+
+            请针对目标单词做「超越词典」的速记讲解，可参考下方本地词典资料（仅用于校准，避免照抄）：
+            - **词根词缀**：有资料则据此给记忆锚点；没有词根时改用联想记忆，不编造词源
+            - **近义词辨析**：挑最易混的 1–2 个近义词，各用一句话说明差别（无资料可省略）
+            - **高频搭配**：3 个自然搭配，每个附简短中文
+            - **双语例句**：2 个不同日常/学习场景的英文例句（目标词加粗），各附中文
+            - **易错提醒**：1 条常见误用或搭配陷阱
+            总字数控制在 240 字以内，不复述完整词典释义。
             """
         case .explainContext:
-            return base + "\n结合上下文解释输入内容的准确含义、隐含语气、关键搭配与句式亮点，并给出 1 个可迁移例句。"
+            return base + """
+
+            请结合下方参考译文或上下文，讲解给出的句子/段落：
+            - **核心意思**：一句自然中文概括（输入为中文时，给出对应英文表达）
+            - **结构要点**：主干、从句/非谓语或关键时态（只列最关键 1–2 点）
+            - **重点表达**：2–3 个可迁移词组的含义与用法
+            - **语气/场景**：一句话说明作者态度或适用场合
+            - **仿写一句**：保留核心结构改写 1 句新英文（附中文）
+            控制在 220 字以内，不逐词翻译，不编造原文没有的信息。
+            """
         case .polish:
-            return base + "\n先给出**润色版本**，再以要点说明 2–4 处关键改动原因，最后提供 1 个更正式或更地道的替代表达。严格保留原意。"
+            return base + """
+
+            请润色给出的英文或中文表达，严格保留原意：
+            - **润色版本**：可直接使用的一句话（关键改动加粗）
+            - **改动说明**：2–3 条要点，说明为何更自然或准确
+            - **更正式/地道替代**：另给 1 个版本
+            控制在 180 字以内，不分析背景。
+            """
         case .grammar:
-            return base + "\n拆解句子主干、从句/非谓语结构、时态语态与关键词组，最后给出 1 句可直接套用的仿写模板。"
+            return base + """
+
+            请解析给出的英文句子（可参考下方译文或上下文）：
+            - **句子主干**：主语 + 谓语 + 宾语/表语
+            - **修饰结构**：从句、非谓语或介词短语（没有则写“无复杂修饰”）
+            - **时态与语态**：一句话说明
+            - **重点搭配**：2 个值得记的搭配
+            - **仿写模板**：1 个可直接套用的填空句型
+            - **易错提醒**：1 条最容易用错的点
+            控制在 220 字以内，不逐词翻译。
+            """
         case .sentenceMaking:
-            return base + "\n围绕输入词/结构写出 3 个由浅入深、场景不同的地道英文例句（日常/职场/学术），每句附中文翻译与 1 个可替换表达。"
+            return base + """
+
+            围绕目标词写 3 个由浅入深的英文例句，依次覆盖日常交流、学习/职场、书面/学术场景；每句附中文翻译并把目标词加粗；最后补充 2 个可替换搭配或同义表达。
+            只输出 Markdown 列表，控制在 200 字以内，不写开场解释。
+            """
         case .synonymDiscrimination:
-            return base + "\n对比输入词与 3–4 个核心近义词：分别说明语义侧重、语气强弱、典型搭配与 1 条例句，最后给出一句话选词口诀。"
+            return base + """
+
+            请围绕目标词做近义词辨析：从参考资料中的近义词（不足时选学习者最易混淆的常见词）挑 3 个，逐一对比：
+            - 每条格式：**目标词 vs 对比词**：语义轻重/语气/典型搭配差别（各 35 字内）
+            最后给出 1 句选词口诀。控制在 200 字以内，不编造生僻词。
+            """
         case .weakWordAnalysis:
-            return base + "\n归纳这些易错词的 3 个共性薄弱点（词形混淆/熟词僻义/搭配错误等），并给出 7 天可执行复习建议。"
+            return base + """
+
+            请根据给出的近期错词列表归纳薄弱点：
+            - **共性问题**：2–3 条（词形混淆/熟词僻义/搭配错误等）
+            - **重点易混对**：挑 2 组最容易混的，各用一句话区分
+            - **7 天复习建议**：3 条可执行的小任务
+            控制在 200 字以内，不逐个展开所有词。
+            """
         case .readingGeneration:
-            return base + "\n围绕主题写一篇 180–230 词的英文短文（B1–B2），随后列出 6 个带中文释义的重点词、2 道理解题（附简答）与 2 个可模仿句型。"
+            return base + """
+
+            围绕给定主题写一篇 150–180 词的英文短文（B1–B2 难度，段落清晰），随后附：
+            - **重点词**：5 个（英文 + 中文）
+            - **理解题**：2 道简短英文问答题（附答案）
+            - **可模仿句型**：2 个
+            使用 Markdown 小标题，避免冗长解释。
+            """
         case .followUp:
-            return base + "\n请基于下方给出的上文结果，简洁直接回答用户的追问；涉及英语词汇或例句时给出清晰要点与必要示例。"
+            return base + """
+
+            用户正在查看上一条 AI 结果并提出追问，请结合上文直接回答追问本身：
+            - 只补充追问需要的解释、例句或对比，不重复上文全文
+            - 若要求更多例句、改写或区别，用 2–4 条要点给出（例句附中文）
+            控制在 180 字以内，直接给答案，不寒暄。
+            """
         }
     }
 
     public func userMessage(input: String, context: String) -> String {
         let trimmedInput = input.trimmed
         let trimmedContext = context.trimmed
-        var message = "输入：\n\(trimmedInput)"
-        if !trimmedContext.isEmpty {
-            message += "\n\n上下文 / 参考资料：\n\(trimmedContext)"
+        switch self {
+        case .wordExplanation:
+            var message = "目标单词：\(trimmedInput)"
+            if !trimmedContext.isEmpty {
+                message += "\n\n本地词典参考资料（仅参考校准，勿照抄）：\n\(trimmedContext)"
+            }
+            return message
+        case .explainContext:
+            var message = "待讲解内容：\n\(trimmedInput)"
+            if !trimmedContext.isEmpty {
+                message += "\n\n参考译文 / 上下文：\n\(trimmedContext)"
+            }
+            return message
+        case .polish:
+            var message = "待润色内容：\n\(trimmedInput)"
+            if !trimmedContext.isEmpty {
+                message += "\n\n语境 / 参考：\n\(trimmedContext)"
+            }
+            return message
+        case .grammar:
+            var message = "目标句子：\n\(trimmedInput)"
+            if !trimmedContext.isEmpty {
+                message += "\n\n参考译文 / 上下文：\n\(trimmedContext)"
+            }
+            return message
+        case .sentenceMaking, .synonymDiscrimination:
+            var message = "目标单词：\(trimmedInput)"
+            if !trimmedContext.isEmpty {
+                message += "\n\n词典 / 语境参考：\n\(trimmedContext)"
+            }
+            return message
+        case .weakWordAnalysis:
+            var message = "近期错词 / 易混词：\n\(trimmedInput)"
+            if !trimmedContext.isEmpty {
+                message += "\n\n学习记录 / 补充语境：\n\(trimmedContext)"
+            }
+            return message
+        case .readingGeneration:
+            var message = "主题：\(trimmedInput)"
+            if !trimmedContext.isEmpty {
+                message += "\n\n补充要求：\n\(trimmedContext)"
+            }
+            return message
+        case .followUp:
+            var message = "用户追问：\(trimmedInput)"
+            if !trimmedContext.isEmpty {
+                message += "\n\n上文 AI 结果（背景参考，不要复述）：\n\(trimmedContext)"
+            }
+            return message
         }
-        return message
     }
 }
 

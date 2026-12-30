@@ -235,7 +235,7 @@ final class AIQuizModel: ObservableObject {
                                         system: String,
                                         user: String) async throws -> String {
         var out = ""
-        for try await chunk in await engine.stream(modelURL: modelURL, system: system, user: user, maxTokens: 240, greedy: false) {
+        for try await chunk in await engine.stream(modelURL: modelURL, system: system, user: user, maxTokens: 300, greedy: false) {
             if Task.isCancelled { break }
             out += chunk
         }
