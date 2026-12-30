@@ -41,7 +41,8 @@ if over_hard:
 print("Large-file guard passed (0 files >= 100 MiB).")
 PY
 
-echo "=== [6/6] Dictionary & Localization Check ==="
+echo "=== [6/6] Dictionary, Golden Quality Audit & Localization Check ==="
+python3 Scripts/audit-dictionary-quality.py
 python3 - <<'PY'
 import json, sqlite3, os, sys
 
