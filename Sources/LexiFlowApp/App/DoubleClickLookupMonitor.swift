@@ -85,7 +85,7 @@ final class DoubleClickLookupMonitor {
         pendingTask = Task { [weak self] in
             try? await Task.sleep(nanoseconds: delayNs)
             guard !Task.isCancelled, let self, self.isEnabled else { return }
-            let result = await self.selectionCapture.captureSelection(allowClipboardFallback: false)
+            let result = await self.selectionCapture.captureSelection(allowClipboardFallback: true)
             guard !Task.isCancelled, self.isEnabled else { return }
             if case .success(let capture) = result {
                 let text = capture.text.trimmed

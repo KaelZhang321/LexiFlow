@@ -798,8 +798,12 @@ struct WordStudyPanel<Footer: View>: View {
         let isHovered = hoveredExampleID == example.id
         return VStack(alignment: .leading, spacing: 6) {
             HStack(alignment: .top, spacing: LFSpacing.sm) {
-                LFInteractiveWordWrap(sentence: example.en, highlightWord: entry.word, serif: true, fontSize: 15)
-                    .environmentObject(appModel)
+                Text(highlightedExampleText(example.en, target: entry.word))
+                    .font(LFFont.body(scale: scale, serif: true))
+                    .foregroundStyle(LFColor.textPrimary)
+                    .lfBodyLineSpacing()
+                    .fixedSize(horizontal: false, vertical: true)
+                    .textSelection(.enabled)
                     .frame(maxWidth: .infinity, alignment: .leading)
 
                 // 操作按钮：悬停高亮显示（键盘/VoiceOver 下仍可达）
@@ -1372,6 +1376,19 @@ struct WordStudyPanel<Footer: View>: View {
             return nil
         }
         return res
+    }
+
+    private func highlightedExampleText(_ sentence: String, target: String) -> AttributedString {
+        var attr = AttributedString(sentence)
+        let needle = target.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !needle.isEmpty else { return attr }
+        var searchRange = attr.startIndex..<attr.endIndex
+        while let found = attr[searchRange].range(of: needle, options: [.caseInsensitive]) {
+            attr[found].foregroundColor = LFColor.accent
+            attr[found].inlinePresentationIntent = .stronglyEmphasized
+            searchRange = found.upperBound..<attr.endIndex
+        }
+        return attr
     }
 
     private func sourceTag(_ text: String, accent: Bool = false) -> some View {

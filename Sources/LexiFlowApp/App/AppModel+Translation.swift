@@ -135,13 +135,28 @@ extension AppModel {
             if let zh = detail.primaryTranslationZH, !zh.isEmpty {
                 translateOutput = zh
             }
-            // 为在线综合返回的近义词/反义词补充本地词典中文释义
+            // 为在线综合返回的近义词/反义词补充本地词典中文释义；本地未收录的短语/生僻词用 Google 批量补齐
             if let dictionaryStore {
                 let relWords = detail.synonyms + detail.antonyms
                 if !relWords.isEmpty {
                     let extraGlosses = await dictionaryStore.glosses(for: relWords)
                     if token == translateLookupToken {
                         translateRelationGlosses.merge(extraGlosses) { _, new in new }
+                    }
+                    let missing = relWords.filter {
+                        let key = $0.normalizedWordKey
+                        return (translateRelationGlosses[key] ?? "").isEmpty
+                    }
+                    if !missing.isEmpty {
+                        let batch = Array(missing.prefix(10))
+                        let joined = batch.joined(separator: "\n")
+                        if let res = try? await GoogleFreeTranslationClient.translate(text: joined, source: "en", target: "zh-Hans"),
+                           token == translateLookupToken {
+                            let lines = res.text.components(separatedBy: .newlines).map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
+                            for (idx, word) in batch.enumerated() where idx < lines.count && !lines[idx].isEmpty {
+                                translateRelationGlosses[word.normalizedWordKey] = lines[idx]
+                            }
+                        }
                     }
                 }
             }
