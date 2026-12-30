@@ -613,7 +613,13 @@ struct WordStudyPanel<Footer: View>: View {
 
             if let gResult = activeGoogleResult {
                 VStack(alignment: .leading, spacing: LFSpacing.xs) {
-                    sourceTag(gResult.engineID == "google-free" ? "Google 免费翻译" : "Apple 本地翻译", accent: true)
+                    if gResult.engineID == "google-free" {
+                        sourceTag("Google 免费翻译", accent: true)
+                    } else if let reason = gResult.fallbackReason, !reason.isEmpty {
+                        sourceTag("Apple 本地翻译（Google 不可用：\(reason)）", accent: false)
+                    } else {
+                        sourceTag("Apple 本地翻译", accent: true)
+                    }
                     Text(gResult.text)
                         .font(LFFont.bodyLarge(scale: scale))
                         .foregroundStyle(LFColor.textPrimary)

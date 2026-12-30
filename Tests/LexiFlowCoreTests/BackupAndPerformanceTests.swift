@@ -242,4 +242,11 @@ final class BackupAndPerformanceTests: XCTestCase {
         XCTAssertEqual(result.text, "An efficient solution for everyone.")
         XCTAssertEqual(result.alternatives, ["noun: solution、answer、resolution"])
     }
+
+    func testGoogleFreeTranslationLiveEmerge() async throws {
+        let result = try await GoogleFreeTranslationClient.translate(text: "emerge", source: "en", target: "zh-Hans")
+        print("[LiveGoogle] engine=\(result.engineID), text=\(result.text), alts=\(result.alternatives.count), defs=\(result.googleDefinitions.count), syns=\(result.googleSynonyms.count), exs=\(result.googleExamples.count)")
+        XCTAssertEqual(result.engineID, "google-free")
+        XCTAssertFalse(result.text.isEmpty)
+    }
 }

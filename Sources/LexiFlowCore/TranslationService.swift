@@ -34,6 +34,8 @@ public struct TranslationResult: Sendable, Equatable {
     public let googleSynonyms: [String]
     /// Google 返回的官方例句（dt=ex）
     public let googleExamples: [String]
+    /// 若回退到本地翻译，记录 Google 失败原因便于排查
+    public let fallbackReason: String?
 
     public init(text: String,
                 sourceLang: String,
@@ -45,7 +47,8 @@ public struct TranslationResult: Sendable, Equatable {
                 phonetic: String? = nil,
                 googleDefinitions: [String] = [],
                 googleSynonyms: [String] = [],
-                googleExamples: [String] = []) {
+                googleExamples: [String] = [],
+                fallbackReason: String? = nil) {
         self.text = text
         self.sourceLang = sourceLang
         self.targetLang = targetLang
@@ -57,6 +60,7 @@ public struct TranslationResult: Sendable, Equatable {
         self.googleDefinitions = googleDefinitions
         self.googleSynonyms = googleSynonyms
         self.googleExamples = googleExamples
+        self.fallbackReason = fallbackReason
     }
 }
 
@@ -81,33 +85,53 @@ public enum GoogleFreeTranslationClient {
 
         let sl = mapLanguageCode(source)
         let tl = mapLanguageCode(target)
-        var components = URLComponents(string: "https://translate.googleapis.com/translate_a/single")!
-        components.queryItems = [
-            URLQueryItem(name: "client", value: "gtx"),
-            URLQueryItem(name: "hl", value: "en"),
-            URLQueryItem(name: "sl", value: sl),
-            URLQueryItem(name: "tl", value: tl),
-            URLQueryItem(name: "dt", value: "t"),
-            URLQueryItem(name: "dt", value: "bd"),
-            URLQueryItem(name: "dt", value: "md"),
-            URLQueryItem(name: "dt", value: "ss"),
-            URLQueryItem(name: "dt", value: "ex"),
-            URLQueryItem(name: "dt", value: "rm"),
-            URLQueryItem(name: "q", value: trimmed)
-        ]
-        guard let url = components.url else {
-            throw LexiError.translationFailed(reason: "无法构造 Google 翻译请求 URL")
-        }
+        let hosts = ["translate.googleapis.com", "translate.google.com"]
 
-        var request = URLRequest(url: url)
-        request.timeoutInterval = 10
-        request.setValue("Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)", forHTTPHeaderField: "User-Agent")
-
-        let (data, response) = try await session.data(for: request)
-        guard let http = response as? HTTPURLResponse, (200..<300).contains(http.statusCode) else {
-            throw LexiError.translationFailed(reason: "Google 翻译服务暂不可用")
+        // 使用最新系统代理配置（兼容 Clash 等本地代理）
+        let config = URLSessionConfiguration.ephemeral
+        config.timeoutIntervalForRequest = 10
+        config.timeoutIntervalForResource = 12
+        if let proxyDict = CFNetworkCopySystemProxySettings()?.takeRetainedValue() as? [AnyHashable: Any] {
+            config.connectionProxyDictionary = proxyDict
         }
-        return try parseResponse(data: data, source: source, target: target, wasCleaned: wasCleaned)
+        let proxySession = URLSession(configuration: config)
+        defer { proxySession.finishTasksAndInvalidate() }
+
+        var lastError: Error = LexiError.translationFailed(reason: "Google 翻译服务暂不可用")
+        for host in hosts {
+            var components = URLComponents()
+            components.scheme = "https"
+            components.host = host
+            components.path = "/translate_a/single"
+            components.queryItems = [
+                URLQueryItem(name: "client", value: "gtx"),
+                URLQueryItem(name: "hl", value: "en"),
+                URLQueryItem(name: "sl", value: sl),
+                URLQueryItem(name: "tl", value: tl),
+                URLQueryItem(name: "dt", value: "t"),
+                URLQueryItem(name: "dt", value: "bd"),
+                URLQueryItem(name: "dt", value: "md"),
+                URLQueryItem(name: "dt", value: "ss"),
+                URLQueryItem(name: "dt", value: "ex"),
+                URLQueryItem(name: "dt", value: "rm"),
+                URLQueryItem(name: "q", value: trimmed)
+            ]
+            guard let url = components.url else { continue }
+            var request = URLRequest(url: url)
+            request.timeoutInterval = 10
+            request.setValue("Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)", forHTTPHeaderField: "User-Agent")
+            do {
+                let (data, response) = try await proxySession.data(for: request)
+                guard let http = response as? HTTPURLResponse, (200..<300).contains(http.statusCode) else {
+                    lastError = LexiError.translationFailed(reason: "HTTP \((response as? HTTPURLResponse)?.statusCode ?? -1)")
+                    continue
+                }
+                return try parseResponse(data: data, source: source, target: target, wasCleaned: wasCleaned)
+            } catch {
+                lastError = error
+            }
+        }
+        throw lastError
     }
 
     public static func parseResponse(data: Data,
@@ -364,8 +388,16 @@ public final class AppleTranslationService {
                 )
             } catch {
                 NSLog("[LexiFlow] GoogleFreeTranslationClient failed, falling back to Apple: %@", error.localizedDescription)
-                // 断网或请求异常时自动回退 Apple 本地离线翻译
-                return try await translateWithApple(text: text, source: source, target: target, wasCleaned: wasCleaned)
+                let fallback = try await translateWithApple(text: text, source: source, target: target, wasCleaned: wasCleaned)
+                return TranslationResult(
+                    text: fallback.text,
+                    sourceLang: fallback.sourceLang,
+                    targetLang: fallback.targetLang,
+                    engineID: fallback.engineID,
+                    wasCleaned: fallback.wasCleaned,
+                    cached: fallback.cached,
+                    fallbackReason: error.localizedDescription
+                )
             }
         case .apple:
             return try await translateWithApple(text: text, source: source, target: target, wasCleaned: wasCleaned)
