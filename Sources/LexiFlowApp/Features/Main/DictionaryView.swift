@@ -277,18 +277,14 @@ struct DictionaryView: View {
     @ViewBuilder
     private var detailPane: some View {
         if let entry = appModel.dictionarySelectedEntry {
-            ScrollView {
-                WordStudyPanel(
-                    entry: entry,
-                    relationGlosses: appModel.dictionarySelectedGlosses,
-                    onSelectWord: { word in
-                        appModel.dictionarySearchText = word
-                    }
-                )
-                .padding(.horizontal, LFSpacing.xl)
-                .padding(.vertical, LFSpacing.sm)
-                .frame(maxWidth: .infinity, alignment: .leading)
-            }
+            WordStudyPanel(
+                entry: entry,
+                relationGlosses: appModel.dictionarySelectedGlosses,
+                onSelectWord: { word in
+                    appModel.dictionarySearchText = word
+                },
+                contentPaddingHorizontal: LFSpacing.xl
+            )
             .frame(minWidth: 440, maxWidth: .infinity, maxHeight: .infinity)
         } else {
             LFEmptyState(

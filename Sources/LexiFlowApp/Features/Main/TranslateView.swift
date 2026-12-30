@@ -336,32 +336,35 @@ struct TranslateView: View {
                 .buttonStyle(LFButtonStyle(variant: .ghost, size: .small))
             }
 
-            // Scrollable Result Content
-            ScrollView {
-                VStack(alignment: .leading, spacing: LFSpacing.lg) {
-                    if appModel.translateInput.trimmed.isEmpty && appModel.translateOutput.isEmpty && appModel.translateLookup == nil && !appModel.isTranslating {
-                        idleTargetState
-                    } else if let entry = appModel.translateEntry {
-                        WordStudyPanel(entry: entry)
-                        if !appModel.translateOutput.isEmpty {
-                            DisclosureGroup("查看设备端机器翻译") {
-                                Text(appModel.translateOutput)
-                                    .font(LFFont.body(scale: scale))
-                                    .foregroundStyle(LFColor.textSecondary)
-                                    .lfBodyLineSpacing()
-                                    .textSelection(.enabled)
-                                    .frame(maxWidth: .infinity, alignment: .leading)
-                                    .padding(.top, LFSpacing.sm)
-                            }
-                            .font(LFFont.footnote(scale: scale, weight: .medium))
-                            .foregroundStyle(LFColor.textSecondary)
-                            .lfCard(padding: LFSpacing.lg, cornerRadius: LFRadius.lg, elevation: .e0)
+            // Result Content（单词模式自带顶部固定 Tab + 内部滚动，其他模式使用整区滚动）
+            if appModel.translateInput.trimmed.isEmpty && appModel.translateOutput.isEmpty && appModel.translateLookup == nil && !appModel.isTranslating {
+                ScrollView {
+                    idleTargetState
+                        .padding(.bottom, LFSpacing.lg)
+                }
+            } else if let entry = appModel.translateEntry {
+                WordStudyPanel(entry: entry) {
+                    if !appModel.translateOutput.isEmpty {
+                        DisclosureGroup("查看设备端机器翻译") {
+                            Text(appModel.translateOutput)
+                                .font(LFFont.body(scale: scale))
+                                .foregroundStyle(LFColor.textSecondary)
+                                .lfBodyLineSpacing()
+                                .textSelection(.enabled)
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                                .padding(.top, LFSpacing.sm)
                         }
-                    } else {
-                        sentenceResultArea
+                        .font(LFFont.footnote(scale: scale, weight: .medium))
+                        .foregroundStyle(LFColor.textSecondary)
+                        .lfCard(padding: LFSpacing.lg, cornerRadius: LFRadius.lg, elevation: .e0)
                     }
                 }
-                .padding(.bottom, LFSpacing.lg)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+            } else {
+                ScrollView {
+                    sentenceResultArea
+                        .padding(.bottom, LFSpacing.lg)
+                }
             }
         }
     }

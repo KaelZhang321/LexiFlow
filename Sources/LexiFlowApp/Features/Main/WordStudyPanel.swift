@@ -3,8 +3,8 @@ import AppKit
 import LexiFlowCore
 
 /// 单词详解核心面板（翻译中心与词典中心共用）：
-/// 头部（New York 34 + 音标/发音 + 收藏/微课/更多）→ 吸顶锚点栏 → 释义 / 例句 / 词根 / 近反义 / 搭配 / 词形 / 词源 / 语法（默认折叠）。
-struct WordStudyPanel: View {
+/// 顶部永久固定 Tab 锚点栏（滚动不消失）→ 可滚动正文（单词头 + 释义 / 例句 / 词根 / 近反义 / 搭配 / 词形 / 词源 / 语法）。
+struct WordStudyPanel<Footer: View>: View {
     @EnvironmentObject var appModel: AppModel
     @Environment(\.lfFontScale) private var scale
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -13,6 +13,22 @@ struct WordStudyPanel: View {
     var relationGlosses: [String: String]? = nil
     var userExamples: [WordExample] = []
     var onSelectWord: ((String) -> Void)? = nil
+    var contentPaddingHorizontal: CGFloat = 0
+    @ViewBuilder var footer: () -> Footer
+
+    init(entry: WordEntry,
+         relationGlosses: [String: String]? = nil,
+         userExamples: [WordExample] = [],
+         onSelectWord: ((String) -> Void)? = nil,
+         contentPaddingHorizontal: CGFloat = 0,
+         @ViewBuilder footer: @escaping () -> Footer) {
+        self.entry = entry
+        self.relationGlosses = relationGlosses
+        self.userExamples = userExamples
+        self.onSelectWord = onSelectWord
+        self.contentPaddingHorizontal = contentPaddingHorizontal
+        self.footer = footer
+    }
 
     @AppStorage("lexiflow.expandEnglishDefs") private var showEnglishDefs = false
     @State private var selectedSection: StudySection = .definitions
@@ -155,62 +171,86 @@ struct WordStudyPanel: View {
 
     var body: some View {
         ScrollViewReader { proxy in
-            VStack(alignment: .leading, spacing: LFSpacing.lg) {
-                headerCard
+            VStack(alignment: .leading, spacing: 0) {
+                // 顶部永久固定 Tab 栏：无论点击哪个 Tab 或向下滚动多久，Tab 始终保持在最上方
                 anchorBar(proxy: proxy)
+                    .frame(maxWidth: LFSpacing.readingMaxWidth + 120, alignment: .leading)
+                    .padding(.horizontal, contentPaddingHorizontal)
+                    .padding(.top, LFSpacing.xs)
+                    .padding(.bottom, LFSpacing.sm)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .background(LFColor.bgWindow)
+                    .zIndex(2)
 
-                // 1. 释义
-                definitionsCard
-                    .id(StudySection.definitions)
+                Divider()
+                    .overlay(LFColor.borderSubtle)
 
-                // 2. 例句
-                if hasData(for: .examples) {
-                    examplesCard
-                        .id(StudySection.examples)
-                }
+                ScrollView {
+                    VStack(alignment: .leading, spacing: LFSpacing.lg) {
+                        headerCard
+                            .id("wordStudyTop")
 
-                // 3 & 4. 词根词缀 & 近义词/反义词
-                if hasData(for: .roots) {
-                    rootsCard
-                        .id(StudySection.roots)
-                }
+                        // 1. 释义
+                        definitionsCard
+                            .id(StudySection.definitions)
 
-                if hasData(for: .relations) {
-                    relationsCard
-                        .id(StudySection.relations)
-                }
+                        // 2. 例句
+                        if hasData(for: .examples) {
+                            examplesCard
+                                .id(StudySection.examples)
+                        }
 
-                // 5. 常见搭配
-                if hasData(for: .collocations) {
-                    collocationsCard
-                        .id(StudySection.collocations)
-                }
+                        // 3 & 4. 词根词缀 & 近义词/反义词
+                        if hasData(for: .roots) {
+                            rootsCard
+                                .id(StudySection.roots)
+                        }
 
-                // 6. 词形变化
-                if hasData(for: .forms) {
-                    formsCard
-                        .id(StudySection.forms)
-                }
+                        if hasData(for: .relations) {
+                            relationsCard
+                                .id(StudySection.relations)
+                        }
 
-                // 7. 历史词源与记忆
-                etymologyMemoryCard
-                    .id(StudySection.etymology)
+                        // 5. 常见搭配
+                        if hasData(for: .collocations) {
+                            collocationsCard
+                                .id(StudySection.collocations)
+                        }
 
-                // 8. 语法用法（默认折叠）
-                if hasData(for: .grammar) {
-                    grammarCard
-                        .id(StudySection.grammar)
+                        // 6. 词形变化
+                        if hasData(for: .forms) {
+                            formsCard
+                                .id(StudySection.forms)
+                        }
+
+                        // 7. 历史词源与记忆
+                        etymologyMemoryCard
+                            .id(StudySection.etymology)
+
+                        // 8. 语法用法（默认折叠）
+                        if hasData(for: .grammar) {
+                            grammarCard
+                                .id(StudySection.grammar)
+                        }
+
+                        footer()
+                    }
+                    .frame(maxWidth: LFSpacing.readingMaxWidth + 120, alignment: .leading)
+                    .padding(.horizontal, contentPaddingHorizontal)
+                    .padding(.top, LFSpacing.md)
+                    .padding(.bottom, LFSpacing.lg)
+                    .frame(maxWidth: .infinity, alignment: .leading)
                 }
             }
-            .frame(maxWidth: LFSpacing.readingMaxWidth + 120, alignment: .leading)
-        }
-        .onChange(of: entry.word) { _, _ in
-            selectedSection = .definitions
-            selectedExampleCategory = "全部"
-            selectedExamplePOS = "全部"
-            showAllExamples = false
-            expandedExampleID = nil
-            localCollected = nil
+            .onChange(of: entry.word) { _, _ in
+                selectedSection = .definitions
+                selectedExampleCategory = "全部"
+                selectedExamplePOS = "全部"
+                showAllExamples = false
+                expandedExampleID = nil
+                localCollected = nil
+                proxy.scrollTo("wordStudyTop", anchor: .top)
+            }
         }
     }
 
@@ -464,7 +504,11 @@ struct WordStudyPanel: View {
                         if sec == .grammar { showGrammarCard = true }
                         withAnimation(LFMotion.resolve(LFMotion.base, reduceMotion: reduceMotion)) {
                             selectedSection = sec
-                            proxy.scrollTo(sec, anchor: .top)
+                            if sec == .definitions {
+                                proxy.scrollTo("wordStudyTop", anchor: .top)
+                            } else {
+                                proxy.scrollTo(sec, anchor: .top)
+                            }
                         }
                     } label: {
                         VStack(spacing: 6) {
@@ -1031,6 +1075,24 @@ struct WordStudyPanel: View {
         components.queryItems = [URLQueryItem(name: "keyword", value: "\(entry.word) 英语 单词 讲解")]
         if let url = components.url {
             NSWorkspace.shared.open(url)
+        }
+    }
+}
+
+extension WordStudyPanel where Footer == EmptyView {
+    init(entry: WordEntry,
+         relationGlosses: [String: String]? = nil,
+         userExamples: [WordExample] = [],
+         onSelectWord: ((String) -> Void)? = nil,
+         contentPaddingHorizontal: CGFloat = 0) {
+        self.init(
+            entry: entry,
+            relationGlosses: relationGlosses,
+            userExamples: userExamples,
+            onSelectWord: onSelectWord,
+            contentPaddingHorizontal: contentPaddingHorizontal
+        ) {
+            EmptyView()
         }
     }
 }
