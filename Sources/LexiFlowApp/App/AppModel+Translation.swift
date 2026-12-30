@@ -135,6 +135,16 @@ extension AppModel {
             if let zh = detail.primaryTranslationZH, !zh.isEmpty {
                 translateOutput = zh
             }
+            // 为在线综合返回的近义词/反义词补充本地词典中文释义
+            if let dictionaryStore {
+                let relWords = detail.synonyms + detail.antonyms
+                if !relWords.isEmpty {
+                    let extraGlosses = await dictionaryStore.glosses(for: relWords)
+                    if token == translateLookupToken {
+                        translateRelationGlosses.merge(extraGlosses) { _, new in new }
+                    }
+                }
+            }
         } catch {
             guard token == translateLookupToken else { return }
             aggregatedError = error.localizedDescription
