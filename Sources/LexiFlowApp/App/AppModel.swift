@@ -118,9 +118,12 @@ final class AppModel: ObservableObject {
     let reviewSession = ReviewSessionModel()
 
     private init() {
-        let defaults = UserDefaults(suiteName: prefsSuite)
-        if let data = defaults?.data(forKey: prefsKey) {
+        let standard = UserDefaults.standard
+        if let data = standard.data(forKey: prefsKey) {
             prefs = PreferencesCodec.decode(data)
+        } else if let legacy = UserDefaults(suiteName: prefsSuite)?.data(forKey: prefsKey) {
+            prefs = PreferencesCodec.decode(legacy)
+            standard.set(legacy, forKey: prefsKey)
         } else {
             prefs = AppPreferences()
         }
@@ -141,6 +144,11 @@ final class AppModel: ObservableObject {
         guard !bootstrapped else { return }
         bootstrapped = true
         speech.preferredVoice = NeuralSpeechVoice(rawValue: prefs.neuralVoice) ?? .heart
+        if !prefs.onboardingCompleted, FileManager.default.fileExists(atPath: AppPaths.userDatabasePath) {
+            prefs.onboardingCompleted = true
+            persistPrefs()
+        }
+        showOnboarding = !prefs.onboardingCompleted
         modelAssets.objectWillChange
             .sink { [weak self] _ in
                 self?.objectWillChange.send()
@@ -177,7 +185,7 @@ final class AppModel: ObservableObject {
     }
 
     private func persistPrefs() {
-        UserDefaults(suiteName: prefsSuite)?.set(PreferencesCodec.encode(prefs), forKey: prefsKey)
+        UserDefaults.standard.set(PreferencesCodec.encode(prefs), forKey: prefsKey)
     }
 
     private func notifyPrefsChanged() {

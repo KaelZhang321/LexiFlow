@@ -267,3 +267,9 @@ KAELTALK_CODESIGN_IDENTITY="kaelShot Local Signing" ./Scripts/build-preview-dmg.
 ## v1.7.1 最近查词样式优化
 
 - 翻译首页最近查词改为等宽自适应网格卡片（最小列宽 150pt），统一 32pt 最小高度、圆角 8pt 与边距；长单词单行省略显示（悬停 `.help` 查看完整单词），不再换行或破坏对齐；标题旁显示最近查词数量。
+
+## v1.7.2 引导页仅首次启动显示修复
+
+- 修复所有偏好（含 `onboardingCompleted`）未持久化的问题：`AppModel` 改用 `UserDefaults.standard` 读写 `lexiflow.preferences.v1`（兼容读取旧 suite 并迁移）。
+- 升级后的已有用户（本机已存在 `user_data.sqlite`）自动视为已完成引导，不再重复弹出引导页；全新安装首次启动仍正常显示两步引导；用户菜单/关于页“重新查看引导”仍可手动打开。
+- 该修复同时使外观主题、自动语向、划词自动收藏、双击取词、浮窗位置、语音声线等所有设置项在重启后正确保留。
