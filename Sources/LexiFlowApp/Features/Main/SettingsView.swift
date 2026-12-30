@@ -15,6 +15,7 @@ struct SettingsView: View {
                 doubleClickSection
                 autoCollectSection
                 learningSection
+                voiceSection
                 dataSection
                 licenseSection
                 aboutSection
@@ -165,6 +166,73 @@ struct SettingsView: View {
             }
         }
         .cardBackground()
+    }
+
+    private var voiceSection: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            SectionTitle(title: "语音播报", subtitle: "Kokoro 本地神经语音（自然女声 Heart），中文/日韩或模型缺失时自动回退 macOS 系统语音")
+            HStack(alignment: .top, spacing: 10) {
+                Image(systemName: appModel.speech.isNeuralAvailable ? "waveform.badge.mic" : "waveform")
+                    .font(.system(size: 16, weight: .medium))
+                    .foregroundStyle(Theme.accent)
+                    .frame(width: 24)
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(appModel.speech.isNeuralAvailable ? "Kokoro 神经语音已就绪（CoreML · 全程本地离线）" : "当前使用 macOS 系统语音")
+                        .font(.system(size: 13, weight: .semibold))
+                        .foregroundStyle(Theme.textPrimary)
+                    Text(appModel.modelAssets.statusDetail)
+                        .font(.system(size: 11.5))
+                        .foregroundStyle(Theme.textSecondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                Spacer(minLength: 0)
+            }
+            HStack(spacing: 8) {
+                if voicePackReady {
+                    Button {
+                        appModel.speech.speak(text: "Hello! This is LexiFlow's natural neural voice.", language: "en", accent: "us")
+                    } label: {
+                        Label("试听神经语音", systemImage: "play.fill")
+                    }
+                    .buttonStyle(PrimaryButtonStyle())
+                } else {
+                    Button {
+                        appModel.modelAssets.startDownload()
+                    } label: {
+                        Label("下载神经语音包", systemImage: "arrow.down.circle")
+                    }
+                    .buttonStyle(PrimaryButtonStyle())
+                    .disabled(voicePackBusy)
+                }
+                if voicePackBusy {
+                    Button("取消下载") {
+                        appModel.modelAssets.cancelDownload()
+                    }
+                    .buttonStyle(SecondaryButtonStyle())
+                }
+                Button("重新检测") {
+                    appModel.modelAssets.refresh()
+                }
+                .buttonStyle(GhostButtonStyle())
+                Spacer(minLength: 0)
+            }
+        }
+        .cardBackground()
+        .onAppear {
+            appModel.modelAssets.refresh()
+        }
+    }
+
+    private var voicePackReady: Bool {
+        if case .ready = appModel.modelAssets.phase { return true }
+        return false
+    }
+
+    private var voicePackBusy: Bool {
+        switch appModel.modelAssets.phase {
+        case .downloading, .verifying: return true
+        default: return false
+        }
     }
 
     private var selectionSection: some View {

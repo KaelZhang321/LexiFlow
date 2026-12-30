@@ -1,5 +1,6 @@
 import Foundation
 import SwiftUI
+import Combine
 import AppKit
 import LexiFlowCore
 
@@ -64,6 +65,8 @@ final class AppModel: ObservableObject {
     private(set) var userStore: UserStore?
     private(set) var dictionaryStore: DictionaryStore?
     let translationService = AppleTranslationService()
+    let modelAssets = ModelAssetManager()
+    private var cancellables = Set<AnyCancellable>()
     let speech = SpeechService()
     let selectionCapture = SelectionCaptureService()
     private let licenseKeychain = KeychainStore(service: "com.lexiflow.app.license")
@@ -135,6 +138,11 @@ final class AppModel: ObservableObject {
     func bootstrap() async {
         guard !bootstrapped else { return }
         bootstrapped = true
+        modelAssets.objectWillChange
+            .sink { [weak self] _ in
+                self?.objectWillChange.send()
+            }
+            .store(in: &cancellables)
 
         if prefs.trialStartedAt == nil {
             updatePrefs { $0.trialStartedAt = Date() }

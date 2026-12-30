@@ -245,3 +245,10 @@ KAELTALK_CODESIGN_IDENTITY="kaelShot Local Signing" ./Scripts/build-preview-dmg.
 - **回车即翻译**：原文输入框按 Enter 立即触发翻译；`Shift + Enter` 插入换行；中文输入法组词确认（marked text）时不会误触发；正在翻译时再次回车会取消并重新开始。
 - **划词后自动加入生词本**：设置 → 划词自动收藏 新增开关（默认关闭）。开启后划词/双击取词查词成功后自动收藏到生词本并进入学习队列；手动输入不会自动收藏，密码管理器与安全输入框始终不会读取或收藏。
 - 相关文件：`Sources/LexiFlowApp/Shared/SourceTextEditor.swift`、`AppModel+Translation.swift`、`PanelViewModel.swift`、`TranslateView.swift`、`SettingsView.swift`、`Preferences.swift`。
+
+
+## v1.6.0 真人神经语音播报（Kokoro CoreML）
+
+- 集成 snapper（KaelTalk）的本地 Kokoro 神经语音（FluidAudio / CoreML / ANE）：英文单词、例句与朗读默认使用 Kokoro `af_heart` 自然女声（24kHz WAV），替换原 `AVSpeechSynthesizer` 的机械音；中文/日韩文本或模型不可用时回退 macOS 系统语音，并优先选择最高质量系统 voice。
+- 语音模型优先复用 `~/Library/Application Support/Nexus/Assets/Kokoro-v1.0` 已有资产；设置 → 语音播报显示状态，可试听、下载/取消、重新检测。
+- 新增 `SpeechLanguageRouter`/`NeuralSpeechVoice` 单元测试，共 42 tests；构建脚本改用 SwiftPM Release + 手动组装 `.app`（`Scripts/build-preview-dmg.sh`）以兼容 FluidAudio 包。

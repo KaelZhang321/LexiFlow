@@ -1,5 +1,5 @@
 #!/bin/bash
-# 构建 LexiFlow Release App（arm64）、签名并打包 DMG。
+# 使用 SwiftPM Release 构建 LexiFlow（arm64），手动组装 .app，签名并打包 DMG。
 # 用法：KAELTALK_CODESIGN_IDENTITY="kaelShot Local Signing" ./Scripts/build-preview-dmg.sh
 set -euo pipefail
 
@@ -19,64 +19,63 @@ if [ "$IDENTITY" != "-" ]; then
   fi
 fi
 
-if command -v xcodegen >/dev/null 2>&1; then
-  USER="${USER:-kael}" xcodegen generate >/dev/null
-else
-  echo "error: 未安装 xcodegen（需生成 LexiFlow.xcodeproj）" >&2
-  exit 1
-fi
-
 # 清理历史产物，保证 build/ 仅保留最新 DMG 与校验文件
 rm -f build/LexiFlow-*.dmg build/LexiFlow-*.dmg.sha256
-rm -rf build/dmg-staging
+rm -rf build/dmg-staging build/$APP_NAME.app
 
-DERIVED="build/PreviewDerivedData"
-xcodebuild build \
-  -project LexiFlow.xcodeproj \
-  -scheme LexiFlow \
-  -configuration Release \
-  -destination 'platform=macOS,arch=arm64' \
-  -derivedDataPath "$DERIVED" \
-  ARCHS=arm64 \
-  ONLY_ACTIVE_ARCH=NO \
-  CODE_SIGN_STYLE=Manual \
-  CODE_SIGN_ENTITLEMENTS=Config/LexiFlow.entitlements \
-  CODE_SIGN_IDENTITY="$IDENTITY" \
-  DEVELOPMENT_TEAM="" \
-  MARKETING_VERSION="$VERSION" \
-  CURRENT_PROJECT_VERSION="$BUILD_NUMBER" \
-  2>&1 | tail -n 25
+echo "[1/4] swift build -c release --product LexiFlowApp"
+swift build -c release --product LexiFlowApp 2>&1 | tail -n 8
 
-APP="$DERIVED/Build/Products/Release/$APP_NAME.app"
-if [ ! -d "$APP" ]; then
-  echo "error: 未找到构建产物 $APP" >&2
+BIN_DIR="$(swift build -c release --show-bin-path)"
+BIN="$BIN_DIR/LexiFlowApp"
+if [ ! -x "$BIN" ]; then
+  echo "error: 未找到 SwiftPM 构建产物 $BIN" >&2
   exit 1
 fi
 
-# 内嵌框架 inside-out 重签名（当前无第三方框架，保留通用逻辑）
+APP="$ROOT/build/$APP_NAME.app"
+mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
+cp "$BIN" "$APP/Contents/MacOS/$APP_NAME"
+chmod +x "$APP/Contents/MacOS/$APP_NAME"
+
+ditto "Resources/" "$APP/Contents/Resources/"
+# License 文件保持平铺在 Resources 根目录（与历史 Xcode 构建产物兼容）
+cp Resources/Licenses/*.txt "$APP/Contents/Resources/"
+
+cp "Config/Info.plist" "$APP/Contents/Info.plist"
+PLIST="$APP/Contents/Info.plist"
+/usr/libexec/PlistBuddy -c "Set :CFBundleExecutable $APP_NAME" "$PLIST"
+/usr/libexec/PlistBuddy -c "Set :CFBundleIdentifier com.lexiflow.app" "$PLIST"
+/usr/libexec/PlistBuddy -c "Set :CFBundleShortVersionString $VERSION" "$PLIST"
+/usr/libexec/PlistBuddy -c "Set :CFBundleVersion $BUILD_NUMBER" "$PLIST"
+/usr/libexec/PlistBuddy -c "Set :CFBundleName $APP_NAME" "$PLIST"
+if ! /usr/libexec/PlistBuddy -c "Print :CFBundleDisplayName" "$PLIST" >/dev/null 2>&1; then
+  /usr/libexec/PlistBuddy -c "Add :CFBundleDisplayName string $APP_NAME" "$PLIST"
+fi
+printf 'APPL????' > "$APP/Contents/PkgInfo"
+
+echo "[2/4] codesign $APP"
 if [ -d "$APP/Contents/Frameworks" ]; then
   find "$APP/Contents/Frameworks" -type d -name "*.framework" -print0 2>/dev/null | while IFS= read -r -d '' fw; do
     codesign --force --deep --options runtime --timestamp=none --sign "$IDENTITY" "$fw"
   done
 fi
-
 codesign --force --deep --options runtime --timestamp=none --sign "$IDENTITY" "$APP"
 codesign --verify --deep --strict --verbose=2 "$APP"
 
+echo "[3/4] create DMG"
 STAGING="build/dmg-staging"
 mkdir -p "$STAGING"
 ditto "$APP" "$STAGING/$APP_NAME.app"
 ln -s /Applications "$STAGING/Applications"
-
 DMG="build/$APP_NAME-$VERSION.dmg"
 hdiutil create -volname "$APP_NAME" -srcfolder "$STAGING" -ov -format UDZO "$DMG" >/dev/null
-
-# 签名 DMG（若使用真实身份）
 if [ "$IDENTITY" != "-" ]; then
   codesign --force --timestamp=none --sign "$IDENTITY" "$DMG" >/dev/null 2>&1 || true
 fi
 shasum -a 256 "$DMG" > "$DMG.sha256"
 
-rm -rf "$STAGING" "$DERIVED"
+echo "[4/4] cleanup"
+rm -rf "$STAGING" "$APP" build/PreviewDerivedData
 echo "Built: $ROOT/$DMG"
 cat "$DMG.sha256"

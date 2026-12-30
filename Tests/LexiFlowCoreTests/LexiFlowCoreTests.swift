@@ -621,4 +621,21 @@ final class LexiFlowCoreTests: XCTestCase {
         let tomorrow = try await store.fetchVocab(filter: .today, now: now.addingTimeInterval(2 * 86400))
         XCTAssertTrue(tomorrow.isEmpty)
     }
+    // MARK: Neural speech
+
+    func testSpeechLanguageRouter() {
+        XCTAssertFalse(SpeechLanguageRouter.requiresSystemVoice(for: "Hello world"))
+        XCTAssertTrue(SpeechLanguageRouter.requiresSystemVoice(for: "你好"))
+        XCTAssertTrue(SpeechLanguageRouter.requiresSystemVoice(for: "こんにちは"))
+        XCTAssertTrue(SpeechLanguageRouter.requiresSystemVoice(for: "안녕하세요"))
+        XCTAssertEqual(SpeechLanguageRouter.systemLanguageCode(for: "Hello", preferredEnglishAccent: "en-GB"), "en-GB")
+        XCTAssertEqual(SpeechLanguageRouter.systemLanguageCode(for: "你好", preferredEnglishAccent: "en-US"), "zh-CN")
+    }
+
+    func testNeuralSpeechVoiceRawValues() {
+        XCTAssertEqual(NeuralSpeechVoice.heart.rawValue, "af_heart")
+        XCTAssertEqual(NeuralSpeechVoice.michael.rawValue, "am_michael")
+        XCTAssertEqual(NeuralSpeechVoice.allCases.count, 2)
+    }
+
 }

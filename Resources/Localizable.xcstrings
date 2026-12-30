@@ -7040,6 +7040,246 @@
           }
         }
       }
+    },
+    "语音播报": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "语音播报"
+          }
+        }
+      }
+    },
+    "Kokoro 本地神经语音（自然女声 Heart），中文/日韩或模型缺失时自动回退 macOS 系统语音": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kokoro 本地神经语音（自然女声 Heart），中文/日韩或模型缺失时自动回退 macOS 系统语音"
+          }
+        }
+      }
+    },
+    "Kokoro 神经语音已就绪（CoreML · 全程本地离线）": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kokoro 神经语音已就绪（CoreML · 全程本地离线）"
+          }
+        }
+      }
+    },
+    "当前使用 macOS 系统语音": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "当前使用 macOS 系统语音"
+          }
+        }
+      }
+    },
+    "试听神经语音": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "试听神经语音"
+          }
+        }
+      }
+    },
+    "下载神经语音包": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "下载神经语音包"
+          }
+        }
+      }
+    },
+    "取消下载": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "取消下载"
+          }
+        }
+      }
+    },
+    "重新检测": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "重新检测"
+          }
+        }
+      }
+    },
+    "尚未下载": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "尚未下载"
+          }
+        }
+      }
+    },
+    "尚未下载；需要时自动使用 macOS 系统声音": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "尚未下载；需要时自动使用 macOS 系统声音"
+          }
+        }
+      }
+    },
+    "正在准备语音资源…": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在准备语音资源…"
+          }
+        }
+      }
+    },
+    "正在加载资源并校验 Heart / Michael…": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在加载资源并校验 Heart / Michael…"
+          }
+        }
+      }
+    },
+    "已取消；已下载的分片已保留，可继续下载": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已取消；已下载的分片已保留，可继续下载"
+          }
+        }
+      }
+    },
+    "正在取消；已保留可续传的分片…": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在取消；已保留可续传的分片…"
+          }
+        }
+      }
+    },
+    "语音包已卸载，学习记录未改变": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "语音包已卸载，学习记录未改变"
+          }
+        }
+      }
+    },
+    "Kokoro 本地神经声音（CoreML）": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kokoro 本地神经声音（CoreML）"
+          }
+        }
+      }
+    },
+    "macOS 系统声音": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "macOS 系统声音"
+          }
+        }
+      }
+    },
+    "Heart · 自然女声": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Heart · 自然女声"
+          }
+        }
+      }
+    },
+    "Michael · 自然男声": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Michael · 自然男声"
+          }
+        }
+      }
+    },
+    "CoreML 模型已就绪 · 全程本地离线": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "CoreML 模型已就绪 · 全程本地离线"
+          }
+        }
+      }
+    },
+    "没有可生成的英文文本": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "没有可生成的英文文本"
+          }
+        }
+      }
+    },
+    "Kokoro 当前仅支持英文，中文及其他 CJK 文本应使用系统声音": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kokoro 当前仅支持英文，中文及其他 CJK 文本应使用系统声音"
+          }
+        }
+      }
+    },
+    "尚未安装 CoreML 神经语音包，将使用系统声音": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "尚未安装 CoreML 神经语音包，将使用系统声音"
+          }
+        }
+      }
+    },
+    "请先在设置 → 语音与音频中下载本地神经语音包": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "请先在设置 → 语音与音频中下载本地神经语音包"
+          }
+        }
+      }
     }
   },
   "version": "1.0"
