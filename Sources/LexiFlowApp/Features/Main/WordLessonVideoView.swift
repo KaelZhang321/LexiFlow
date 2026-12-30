@@ -1,5 +1,4 @@
 import SwiftUI
-import Combine
 import LexiFlowCore
 
 /// 单词微课“视频”播放器：离线生成的分镜幻灯片 + 自动播放 + 语音朗读，不依赖任何网络视频资源。
@@ -15,8 +14,6 @@ struct WordLessonVideoView: View {
     @State private var isPlaying = true
     @State private var elapsed: Double = 0
 
-    private let ticker = Timer.publish(every: 0.1, on: .main, in: .common).autoconnect()
-
     init(entry: WordEntry) {
         self.entry = entry
         let groups = DictionaryDefinitionFormatter.parseChinese(entry.definitionZH ?? "")
@@ -31,7 +28,13 @@ struct WordLessonVideoView: View {
         }
         .background(LFColor.stageBackground)
         .onAppear { narrateCurrent() }
-        .onReceive(ticker) { _ in tick() }
+        .task(id: isPlaying) {
+            guard isPlaying else { return }
+            while !Task.isCancelled && isPlaying {
+                try? await Task.sleep(for: .milliseconds(100))
+                if !Task.isCancelled && isPlaying { tick() }
+            }
+        }
         .onDisappear { appModel.speech.stop() }
     }
 

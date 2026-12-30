@@ -745,7 +745,8 @@ final class LexiFlowCoreTests: XCTestCase {
         XCTAssertEqual(legacy.accentStyle, "indigo")
         XCTAssertEqual(legacy.fontScale, "standard")
         XCTAssertEqual(legacy.fontScaleMultiplier, 1.0)
-        XCTAssertEqual(legacy.defaultHomeSection, "auto")
+        XCTAssertEqual(legacy.defaultHomeSection, "translate")
+        XCTAssertEqual(legacy.translateSourceRatio, 0.26, accuracy: 0.001)
         XCTAssertTrue(legacy.customHotKeys.isEmpty)
 
         var custom = AppPreferences()
@@ -822,6 +823,111 @@ final class LexiFlowCoreTests: XCTestCase {
         try await store.restoreSavedSentence(id: sent!.id, now: now)
         sentences = try await store.fetchSavedSentences()
         XCTAssertEqual(sentences.count, 1)
+    }
+
+    func testAIEndpointNormalization() throws {
+        XCTAssertEqual(
+            try AIClient.resolveChatEndpoint(provider: .openAICompatible, rawBaseURL: "https://api.openai.com").absoluteString,
+            "https://api.openai.com/v1/chat/completions"
+        )
+        XCTAssertEqual(
+            try AIClient.resolveChatEndpoint(provider: .openAICompatible, rawBaseURL: "https://api.openai.com/v1/").absoluteString,
+            "https://api.openai.com/v1/chat/completions"
+        )
+        XCTAssertEqual(
+            try AIClient.resolveChatEndpoint(provider: .openAICompatible, rawBaseURL: "https://proxy.example.com/v1/chat/completions").absoluteString,
+            "https://proxy.example.com/v1/chat/completions"
+        )
+        XCTAssertEqual(
+            try AIClient.resolveChatEndpoint(provider: .anthropic, rawBaseURL: "https://api.anthropic.com").absoluteString,
+            "https://api.anthropic.com/v1/messages"
+        )
+        XCTAssertEqual(
+            try AIClient.resolveChatEndpoint(provider: .anthropic, rawBaseURL: "https://api.anthropic.com/v1").absoluteString,
+            "https://api.anthropic.com/v1/messages"
+        )
+        XCTAssertEqual(
+            try AIClient.resolveChatEndpoint(provider: .ollama, rawBaseURL: "http://localhost:11434/v1/").absoluteString,
+            "http://localhost:11434/api/chat"
+        )
+        XCTAssertEqual(
+            try AIClient.resolveOllamaTagsEndpoint(rawBaseURL: "http://localhost:11434/v1").absoluteString,
+            "http://localhost:11434/api/tags"
+        )
+        XCTAssertEqual(
+            try AIClient.resolveOllamaTagsEndpoint(rawBaseURL: "http://localhost:11434/api/chat").absoluteString,
+            "http://localhost:11434/api/tags"
+        )
+        XCTAssertThrowsError(try AIClient.resolveChatEndpoint(provider: .openAICompatible, rawBaseURL: "not-a-url"))
+    }
+
+    func testAIStreamAndFullResponseParsing() throws {
+        // Ollama NDJSON streaming chunks + done
+        let ollamaChunk = try AIClient.parseStreamLine(
+            #"{"model":"llama3.2","message":{"role":"assistant","content":"你好"},"done":false}"#,
+            provider: .ollama
+        )
+        XCTAssertEqual(ollamaChunk, "你好")
+        let ollamaDone = try AIClient.parseStreamLine(
+            #"{"model":"llama3.2","message":{"role":"assistant","content":""},"done":true}"#,
+            provider: .ollama
+        )
+        XCTAssertNil(ollamaDone)
+        XCTAssertThrowsError(
+            try AIClient.parseStreamLine(#"{"error":"model not found"}"#, provider: .ollama)
+        ) { error in
+            XCTAssertEqual(error as? AIError, .serverError("model not found"))
+        }
+
+        // OpenAI SSE & Anthropic SSE
+        let openAIChunk = try AIClient.parseStreamLine(
+            #"data: {"choices":[{"delta":{"content":"hello"}}]}"#,
+            provider: .openAICompatible
+        )
+        XCTAssertEqual(openAIChunk, "hello")
+        XCTAssertNil(try AIClient.parseStreamLine("data: [DONE]", provider: .openAICompatible))
+
+        let anthropicChunk = try AIClient.parseStreamLine(
+            #"data: {"type":"content_block_delta","delta":{"type":"text_delta","text":"world"}}"#,
+            provider: .anthropic
+        )
+        XCTAssertEqual(anthropicChunk, "world")
+
+        // Full response rejects JSON error payload and handles multi-line NDJSON fallback
+        XCTAssertThrowsError(
+            try AIClient.parseFullResponse(Data(#"{"error":{"message":"invalid api key"}}"#.utf8), provider: .openAICompatible)
+        ) { error in
+            XCTAssertEqual(error as? AIError, .serverError("invalid api key"))
+        }
+        let ndjson = """
+        {"message":{"content":"Hi "},"done":false}
+        {"message":{"content":"there"},"done":false}
+        {"done":true}
+        """
+        XCTAssertEqual(try AIClient.parseFullResponse(Data(ndjson.utf8), provider: .ollama), "Hi there")
+    }
+
+    func testUserStoreFilterCountsSingleQuery() async throws {
+        let dir = try makeTempDir()
+        let store = try UserStore(path: dir.appendingPathComponent("counts.sqlite").path)
+        let now = Date(timeIntervalSince1970: 1_800_000_000)
+        let yesterday = now.addingTimeInterval(-86_400)
+
+        let c1 = try await store.collect(CollectRequest(word: "active1", lemma: "active1", normalizedLemma: "active1", now: now))
+        let c2 = try await store.collect(CollectRequest(word: "archived1", lemma: "archived1", normalizedLemma: "archived1", now: yesterday))
+        let c3 = try await store.collect(CollectRequest(word: "due1", lemma: "due1", normalizedLemma: "due1", now: yesterday))
+
+        try await store.setArchived(vocabID: c2.vocabID, archived: true, now: now)
+        _ = try await store.applyReview(vocabID: c3.vocabID, rating: .again, mode: .flashcard, now: yesterday)
+
+        let counts = try await store.fetchFilterCounts(now: now)
+        XCTAssertEqual(counts[.all], 3)
+        XCTAssertEqual(counts[.active], 2)
+        XCTAssertEqual(counts[.archived], 1)
+        XCTAssertEqual(counts[.today], 1)
+        XCTAssertEqual(counts[.due], 1)
+        XCTAssertEqual(counts[.mastered], 0)
+        _ = c1
     }
 
 }

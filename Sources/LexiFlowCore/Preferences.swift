@@ -26,9 +26,9 @@ public struct AppPreferences: Codable, Sendable, Equatable {
     public var appearance: String = "system"
     public var accentStyle: String = "indigo"          // "indigo" | "system"
     public var fontScale: String = "standard"          // "small" | "standard" | "large"
-    public var defaultHomeSection: String = "auto"     // "auto" | "today" | "translate"
+    public var defaultHomeSection: String = "translate" // "translate" | "today" | "auto"
     public var customHotKeys: [String: CustomHotKey] = [:]
-    public var translateSourceRatio: Double = 0.40
+    public var translateSourceRatio: Double = 0.26
     public var panelPosition: String = "mouse"
     public var neuralVoice: String = "heart"
     public var autoTranslateDirection: Bool = true
@@ -58,9 +58,9 @@ public struct AppPreferences: Codable, Sendable, Equatable {
         appearance = try c.decodeIfPresent(String.self, forKey: .appearance) ?? "system"
         accentStyle = try c.decodeIfPresent(String.self, forKey: .accentStyle) ?? "indigo"
         fontScale = try c.decodeIfPresent(String.self, forKey: .fontScale) ?? "standard"
-        defaultHomeSection = try c.decodeIfPresent(String.self, forKey: .defaultHomeSection) ?? "auto"
+        defaultHomeSection = try c.decodeIfPresent(String.self, forKey: .defaultHomeSection) ?? "translate"
         customHotKeys = try c.decodeIfPresent([String: CustomHotKey].self, forKey: .customHotKeys) ?? [:]
-        translateSourceRatio = try c.decodeIfPresent(Double.self, forKey: .translateSourceRatio) ?? 0.40
+        translateSourceRatio = try c.decodeIfPresent(Double.self, forKey: .translateSourceRatio) ?? 0.26
         panelPosition = try c.decodeIfPresent(String.self, forKey: .panelPosition) ?? "mouse"
         neuralVoice = try c.decodeIfPresent(String.self, forKey: .neuralVoice) ?? "heart"
         autoTranslateDirection = try c.decodeIfPresent(Bool.self, forKey: .autoTranslateDirection) ?? true

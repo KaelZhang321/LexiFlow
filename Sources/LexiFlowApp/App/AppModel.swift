@@ -135,11 +135,12 @@ final class AppModel: ObservableObject {
     @Published var isReady = false
     @Published var bootstrapError: String?
     @Published var section: AppSection = .translate
-    @Published var toast: String?
     @Published var toastItem: LFToastItem?
     @Published var showOnboarding = false
     @Published var showSettings = false
     @Published var showCommandPalette = false
+    @Published var showAIAssistant = false
+    @Published var isReviewFocusActive = false
     @Published var settingsCategory: SettingsCategory = .general
     @Published var settingsHighlightTerm: String?
     @Published var globalSearchText = ""
@@ -170,22 +171,8 @@ final class AppModel: ObservableObject {
     private let licenseKeychain = KeychainStore(service: "com.lexiflow.app.license")
     private var bootstrapped = false
 
-    // MARK: AI BYOK
-    @Published var showAIAssistant = false
-    @Published var aiTask: AITaskType = .explainContext
-    @Published var aiInput = ""
-    @Published var aiContext = ""
-    @Published var aiOutput = ""
-    @Published var aiIsStreaming = false
-    @Published var aiError: String?
-    @Published var aiLastUsedCache = false
-    @Published var aiTestStatus: String?
-    @Published var aiKeyStored = false
-    @Published var aiKeyInput = ""
-    @Published var aiLocalModels: [String] = []
-    @Published var aiModelDiscoveryStatus: String?
-    let aiKeychain = KeychainStore(service: "com.lexiflow.app.ai")
-    var aiTaskHandle: Task<Void, Never>?
+    // MARK: AI BYOK (isolated ObservableObject to avoid app-wide re-renders during streaming)
+    let ai = AIAssistantModel()
 
     // MARK: Vocabulary
     @Published var vocab: [VocabItem] = []
@@ -258,7 +245,6 @@ final class AppModel: ObservableObject {
         } else {
             prefs = AppPreferences()
         }
-        aiKeyStored = !((aiKeychain.read() ?? "").trimmed.isEmpty)
         LFColor.useSystemAccent = (prefs.accentStyle == "system")
         activationObserver = NotificationCenter.default.addObserver(
             forName: NSApplication.didBecomeActiveNotification,
@@ -282,14 +268,11 @@ final class AppModel: ObservableObject {
             persistPrefs()
         }
         showOnboarding = !prefs.onboardingCompleted
-        modelAssets.objectWillChange
-            .sink { [weak self] _ in
-                self?.objectWillChange.send()
-            }
-            .store(in: &cancellables)
-        reviewSession.objectWillChange
-            .sink { [weak self] _ in
-                self?.objectWillChange.send()
+        // 仅订阅 isActive 变更驱动专注模式切换，避免每次复习状态/语音进度刷新触发全局重绘。
+        reviewSession.$isActive
+            .removeDuplicates()
+            .sink { [weak self] active in
+                self?.isReviewFocusActive = active
             }
             .store(in: &cancellables)
 
@@ -359,11 +342,60 @@ final class AppModel: ObservableObject {
         switch prefs.defaultHomeSection {
         case "today":
             section = .today
-        case "translate":
-            section = .translate
-        default:
+        case "auto":
             section = todayRemainingCount > 0 ? .today : .translate
+        default:
+            section = .translate
         }
+    }
+
+    // MARK: AI Coordination
+
+    func setAIProvider(_ provider: AIProviderKind) {
+        updatePrefs {
+            $0.aiProvider = provider.rawValue
+            $0.aiBaseURL = provider.defaultBaseURL
+            $0.aiModel = provider.defaultModel
+        }
+        ai.testStatus = nil
+        ai.testSucceeded = nil
+        ai.modelDiscoveryStatus = nil
+        if provider == .ollama {
+            Task {
+                await ai.discoverLocalModels(prefs: prefs) { [weak self] model in
+                    self?.updatePrefs { $0.aiModel = model }
+                }
+            }
+        } else {
+            ai.localModels = []
+        }
+    }
+
+    func presentAIAssistant(task: AITaskType, input: String, context: String = "") {
+        ai.prepare(task: task, input: input, context: context)
+        showAIAssistant = true
+    }
+
+    func clearAICache() async {
+        guard let userStore else { return }
+        do {
+            let count = try await userStore.clearAICache()
+            showToast(count > 0 ? "已清空 \(count) 条 AI 本地缓存" : "暂无 AI 缓存")
+        } catch {
+            showToast("清空 AI 缓存失败")
+        }
+    }
+
+    func appendAIOutputToSelectedVocabNote() async {
+        let text = ai.output.trimmed
+        guard !text.isEmpty, let item = selectedVocab else {
+            showToast("请先在生词本选中一个词条")
+            return
+        }
+        let prefix = item.customNote.trimmed
+        let merged = prefix.isEmpty ? "[AI 笔记]\n\(text)" : "\(prefix)\n\n[AI 笔记]\n\(text)"
+        await updateNoteForSelected(merged)
+        showToast("已将 AI 内容追加到「\(item.word)」备注")
     }
 
     func openSettings(category: SettingsCategory = .general, highlight: String? = nil) {
@@ -419,14 +451,28 @@ final class AppModel: ObservableObject {
     func refreshStats() async {
         guard let userStore else { return }
         do {
-            let boundary = prefs.schedulerConfig.dayBoundaryHour
             stats = try await userStore.stats(now: Date(), config: prefs.schedulerConfig)
-            let rangeDays = statsRangeDays ?? 90
-            dailyPoints = try await userStore.dailyReviewPoints(days: rangeDays, now: Date(), dayBoundaryHour: boundary)
-            heatmapPoints = try await userStore.dailyReviewPoints(days: 364, now: Date(), dayBoundaryHour: boundary)
-            extendedStats = try await userStore.fetchExtendedStats(days: statsRangeDays, now: Date(), dayBoundaryHour: boundary)
         } catch {
             showToast("读取统计失败：\(error.localizedDescription)")
+        }
+    }
+
+    /// 懒加载重型图表数据（趋势、364 天热力图、评分/状态/来源/错词分布），仅在「今日」与「统计」页按需触发。
+    func refreshAnalytics() async {
+        guard let userStore else { return }
+        do {
+            let boundary = prefs.schedulerConfig.dayBoundaryHour
+            let rangeDays = statsRangeDays ?? 90
+            async let statsTask = userStore.stats(now: Date(), config: prefs.schedulerConfig)
+            async let dailyTask = userStore.dailyReviewPoints(days: rangeDays, now: Date(), dayBoundaryHour: boundary)
+            async let heatTask = userStore.dailyReviewPoints(days: 364, now: Date(), dayBoundaryHour: boundary)
+            async let extTask = userStore.fetchExtendedStats(days: statsRangeDays, now: Date(), dayBoundaryHour: boundary)
+            stats = try await statsTask
+            dailyPoints = try await dailyTask
+            heatmapPoints = try await heatTask
+            extendedStats = try await extTask
+        } catch {
+            showToast("读取分析数据失败：\(error.localizedDescription)")
         }
     }
 
@@ -564,23 +610,15 @@ final class AppModel: ObservableObject {
         }
     }
 
-    // MARK: Toast
+    // MARK: Toast (Single Source of Truth; timer managed by LFToastOverlay)
 
     func showToast(_ message: String, actionTitle: String? = nil, duration: TimeInterval? = nil, action: (() -> Void)? = nil) {
         let resolvedDuration = duration ?? (actionTitle != nil ? 5.0 : 2.5)
-        toast = message
         toastItem = LFToastItem(message: message, actionTitle: actionTitle, duration: resolvedDuration, action: action)
-        Task { [weak self] in
-            try? await Task.sleep(for: .seconds(resolvedDuration))
-            if self?.toast == message {
-                self?.toast = nil
-            }
-        }
     }
 
     func dismissToast() {
         toastItem = nil
-        toast = nil
     }
 
     // MARK: Review

@@ -60,7 +60,7 @@ struct StatisticsView: View {
         }
         .background(LFColor.bgWindow)
         .onAppear {
-            Task { await appModel.refreshStats() }
+            Task { await appModel.refreshAnalytics() }
         }
     }
 
@@ -105,7 +105,7 @@ struct StatisticsView: View {
                     let active = selectedRange == option
                     Button {
                         appModel.statsRangeDays = option.days
-                        Task { await appModel.refreshStats() }
+                        Task { await appModel.refreshAnalytics() }
                     } label: {
                         Text(option.rawValue)
                             .font(LFFont.footnote(scale: scale, weight: active ? .semibold : .medium))

@@ -17,10 +17,10 @@ struct MainWindowView: View {
     @State private var suggestionIndex = 0
     @State private var windowWidth: CGFloat = LFSpacing.mainIdealWidth
 
-    private let primarySections: [AppSection] = [.today, .translate, .dictionary, .vocabulary, .learning, .statistics]
+    private let primarySections: [AppSection] = [.translate, .today, .dictionary, .vocabulary, .learning, .statistics]
 
     private var isFocusMode: Bool {
-        appModel.section == .learning && appModel.reviewSession.isActive
+        appModel.section == .learning && appModel.isReviewFocusActive
     }
 
     private var effectiveSidebarCollapsed: Bool {
@@ -74,7 +74,7 @@ struct MainWindowView: View {
             get: { appModel.showAIAssistant && !useSheetForAI },
             set: { appModel.showAIAssistant = $0 }
         )) {
-            AIAssistantView(isSheetFallback: false)
+            AIAssistantView(ai: appModel.ai, isSheetFallback: false)
                 .environmentObject(appModel)
                 .inspectorColumnWidth(min: 320, ideal: 360, max: 420)
         }
@@ -82,7 +82,7 @@ struct MainWindowView: View {
             get: { appModel.showAIAssistant && useSheetForAI },
             set: { appModel.showAIAssistant = $0 }
         )) {
-            AIAssistantView(isSheetFallback: true)
+            AIAssistantView(ai: appModel.ai, isSheetFallback: true)
                 .environmentObject(appModel)
         }
         .overlay {
@@ -102,7 +102,7 @@ struct MainWindowView: View {
                 .interactiveDismissDisabled()
         }
         .sheet(isPresented: $appModel.showSettings) {
-            SettingsView()
+            SettingsView(ai: appModel.ai, modelAssets: appModel.modelAssets)
                 .environmentObject(appModel)
                 .frame(minWidth: 800, idealWidth: 840, minHeight: 600, idealHeight: 640)
         }
@@ -134,7 +134,7 @@ struct MainWindowView: View {
             // Brand Header
             HStack(spacing: LFSpacing.sm) {
                 Button {
-                    appModel.section = .today
+                    appModel.section = .translate
                 } label: {
                     HStack(spacing: LFSpacing.sm) {
                         ZStack {
@@ -155,7 +155,7 @@ struct MainWindowView: View {
                 }
                 .buttonStyle(.plain)
                 .help("LexiFlow")
-                .accessibilityLabel("LexiFlow，返回今日概览")
+                .accessibilityLabel("LexiFlow，返回翻译首页")
                 Spacer(minLength: 0)
             }
             .padding(.horizontal, collapsed ? 18 : LFSpacing.lg)
@@ -394,7 +394,9 @@ struct MainWindowView: View {
             appModel.section = section
         }
         switch section {
-        case .today, .learning, .statistics:
+        case .today, .statistics:
+            Task { await appModel.refreshAnalytics() }
+        case .learning:
             Task { await appModel.refreshStats() }
         case .vocabulary:
             Task { await appModel.refreshVocab() }
@@ -663,7 +665,7 @@ struct MainWindowView: View {
         case .vocabulary:
             VocabularyView()
         case .learning:
-            LearningView()
+            LearningView(session: appModel.reviewSession)
         case .dictionary:
             DictionaryView()
         case .statistics:
@@ -671,7 +673,7 @@ struct MainWindowView: View {
         case .savedSentences:
             SavedSentencesView()
         case .settings:
-            SettingsView()
+            SettingsView(ai: appModel.ai, modelAssets: appModel.modelAssets)
         }
     }
 }

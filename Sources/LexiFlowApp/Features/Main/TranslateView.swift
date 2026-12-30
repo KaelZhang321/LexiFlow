@@ -3,13 +3,16 @@ import AppKit
 import UniformTypeIdentifiers
 import LexiFlowCore
 
+/// 翻译中心（默认首页 · 上下分栏结构）：
+/// 上方为原文输入与语向控制区（支持拖拽调节高度与拖放文档），下方为译文 / 单词详解 / 逐句对照区。
 struct TranslateView: View {
     @EnvironmentObject var appModel: AppModel
     @Environment(\.lfFontScale) private var scale
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    @State private var dragStartRatio: CGFloat?
-    @State private var liveSplitRatio: CGFloat?
+    @State private var dragStartHeight: CGFloat?
+    @State private var liveSourceHeight: CGFloat?
+    @State private var isHandleHovered = false
     @State private var showDocumentImporter = false
     @State private var isDropTargeted = false
     @State private var swapRotation: Double = 0
@@ -28,6 +31,15 @@ struct TranslateView: View {
         return appModel.prefs.autoTranslateDirection ? "自动 · \(dir)" : "自动"
     }
 
+    private var inputModeLabel: String? {
+        let text = appModel.translateInput.trimmed
+        guard !text.isEmpty else { return nil }
+        if PanelViewModel.isWordLike(text) { return "单词" }
+        let sentenceEnds = text.filter { ".!?。！？".contains($0) }.count
+        if text.count > 450 || sentenceEnds >= 3 { return "段落" }
+        return "句子"
+    }
+
     private var isMultiSentence: Bool {
         let src = (appModel.cleanedText?.text ?? appModel.translateInput).trimmed
         guard !src.isEmpty, !PanelViewModel.isWordLike(src) else { return false }
@@ -35,24 +47,37 @@ struct TranslateView: View {
     }
 
     var body: some View {
-        GeometryReader { proxy in
-            let isHorizontal = proxy.size.width >= 820
-            VStack(alignment: .leading, spacing: LFSpacing.md) {
-                if let error = appModel.translateError {
-                    LFInlineError(message: error, actionTitle: "重试") {
-                        appModel.translateCurrent()
-                    }
-                }
-
-                if isHorizontal {
-                    horizontalWorkspace(totalWidth: proxy.size.width - LFSpacing.xxl * 2)
-                } else {
-                    verticalWorkspace(totalHeight: proxy.size.height - LFSpacing.xxl * 2)
+        VStack(alignment: .leading, spacing: LFSpacing.md) {
+            if let error = appModel.translateError {
+                LFInlineError(message: error, actionTitle: "重试") {
+                    appModel.translateCurrent()
                 }
             }
-            .padding(LFSpacing.xxl)
+
+            GeometryReader { proxy in
+                let totalHeight = proxy.size.height
+                let handleHeight: CGFloat = 14
+                let minSource: CGFloat = 132
+                let minTarget: CGFloat = 260
+                let maxSource = max(minSource, totalHeight - minTarget - handleHeight)
+                let persistedRatio = CGFloat(min(max(appModel.prefs.translateSourceRatio, 0.16), 0.52))
+                let baseHeight = min(max(totalHeight * persistedRatio, minSource), maxSource)
+                let topHeight = min(max(liveSourceHeight ?? baseHeight, minSource), maxSource)
+
+                VStack(spacing: 0) {
+                    sourcePane
+                        .frame(height: topHeight)
+                    horizontalSplitHandle(totalHeight: totalHeight, currentHeight: topHeight, minSource: minSource, maxSource: maxSource)
+                    targetPane
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                }
+            }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
+        .padding(.horizontal, LFSpacing.xxl)
+        .padding(.vertical, LFSpacing.xl)
+        .frame(maxWidth: LFSpacing.dashboardMaxWidth, alignment: .leading)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .background(LFColor.bgWindow)
         .task { await appModel.refreshRecentLookups() }
         .fileImporter(isPresented: $showDocumentImporter, allowedContentTypes: documentTypes) { result in
@@ -65,42 +90,13 @@ struct TranslateView: View {
         }
     }
 
-    // MARK: - Responsive Layouts
+    // MARK: - Top Pane: Source Input
 
-    private func horizontalWorkspace(totalWidth: CGFloat) -> some View {
-        let handleWidth: CGFloat = 14
-        let minLeft: CGFloat = 320
-        let maxLeft: CGFloat = min(540, max(minLeft, totalWidth - 420 - handleWidth))
-        let persisted = CGFloat(min(max(appModel.prefs.translateSourceRatio, 0.30), 0.52))
-        let ratio = liveSplitRatio ?? persisted
-        let leftWidth = min(max(totalWidth * ratio, minLeft), maxLeft)
-
-        return HStack(spacing: 0) {
-            sourceColumn
-                .frame(width: leftWidth)
-            verticalSplitHandle(totalWidth: totalWidth, currentRatio: ratio)
-            targetColumn
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-        }
-    }
-
-    private func verticalWorkspace(totalHeight: CGFloat) -> some View {
-        let topHeight = max(140, min(260, totalHeight * 0.30))
-        return VStack(spacing: LFSpacing.md) {
-            sourceColumn
-                .frame(height: topHeight)
-            targetColumn
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-        }
-    }
-
-    // MARK: - Left / Source Column
-
-    private var sourceColumn: some View {
-        VStack(alignment: .leading, spacing: LFSpacing.md) {
-            // Language Segmented Control + Swap
+    private var sourcePane: some View {
+        VStack(alignment: .leading, spacing: LFSpacing.sm) {
+            // Compact Source Header (Language Bar + Mode + Utility Controls)
             HStack(spacing: LFSpacing.sm) {
-                HStack(spacing: 3) {
+                HStack(spacing: 2) {
                     languageSegment(title: autoPairLabel, active: appModel.prefs.autoTranslateDirection) {
                         appModel.updatePrefs { $0.autoTranslateDirection = true }
                         let t = appModel.translateInput.trimmed
@@ -115,11 +111,11 @@ struct TranslateView: View {
                         appModel.translatePair = .zhToEn
                     }
                 }
-                .padding(3)
+                .padding(2)
                 .background(LFColor.fill)
                 .clipShape(RoundedRectangle(cornerRadius: LFRadius.segmentContainer, style: .continuous))
 
-                LFIconButton(systemImage: "arrow.left.arrow.right", tooltip: "交换语言与译文", iconSize: 13) {
+                LFIconButton(systemImage: "arrow.left.arrow.right", tooltip: "交换语言与译文", iconSize: 12) {
                     withAnimation(LFMotion.resolve(LFMotion.base, reduceMotion: reduceMotion)) {
                         swapRotation += 180
                     }
@@ -127,215 +123,172 @@ struct TranslateView: View {
                 }
                 .rotationEffect(.degrees(swapRotation))
 
-                Spacer(minLength: 0)
-
+                if let mode = inputModeLabel {
+                    MetaChip(text: mode)
+                }
                 if let doc = appModel.translateDocumentName {
-                    MetaChip(text: doc, tint: LFColor.accent, softBackground: LFColor.accentSoft)
+                    MetaChip(text: doc, tint: LFColor.accentSoftText, softBackground: LFColor.accentSoft)
+                }
+
+                Spacer(minLength: 4)
+
+                LFIconButton(systemImage: "paperclip", tooltip: "导入文档（PDF / TXT / MD / DOCX）", iconSize: 13) {
+                    showDocumentImporter = true
+                }
+                .disabled(appModel.isImportingDocument)
+
+                historyMenu
+
+                if !appModel.translateInput.isEmpty {
+                    LFIconButton(systemImage: "xmark.circle", tooltip: "清空原文", iconSize: 13) {
+                        clearTranslation()
+                    }
+                } else {
+                    LFIconButton(systemImage: "doc.on.clipboard", tooltip: "粘贴剪贴板", iconSize: 13) {
+                        appModel.pasteIntoSentenceInput()
+                    }
                 }
             }
 
-            // Source Editor Card (with Drag & Drop)
-            VStack(alignment: .leading, spacing: LFSpacing.sm) {
-                ZStack(alignment: .topLeading) {
-                    if appModel.translateInput.isEmpty {
-                        Text("输入单词、短语或句子，按 ↩ 翻译")
-                            .font(LFFont.bodyLarge(scale: scale))
-                            .foregroundStyle(LFColor.textDisabled)
-                            .padding(.top, 9)
-                            .padding(.leading, 8)
-                            .allowsHitTesting(false)
-                    }
-                    SourceTextEditor(text: $appModel.translateInput) {
-                        appModel.translateCurrent()
-                    }
-                    .accessibilityLabel("原文输入框")
-
-                    if isDropTargeted {
-                        VStack(spacing: LFSpacing.sm) {
-                            Image(systemName: "doc.badge.plus")
-                                .font(.system(size: 24, weight: .medium))
-                                .foregroundStyle(LFColor.accent)
-                            Text("松开以导入文档（PDF / TXT / MD / DOCX）")
-                                .font(LFFont.callout(scale: scale, weight: .medium))
-                                .foregroundStyle(LFColor.accentSoftText)
-                        }
-                        .frame(maxWidth: .infinity, maxHeight: .infinity)
-                        .background(LFColor.accentSoft.opacity(0.92))
-                        .clipShape(RoundedRectangle(cornerRadius: LFRadius.md, style: .continuous))
-                        .overlay(
-                            RoundedRectangle(cornerRadius: LFRadius.md, style: .continuous)
-                                .strokeBorder(LFColor.accent, style: StrokeStyle(lineWidth: 2, dash: [6, 4]))
-                        )
-                    }
+            // Editor Area with Drag & Drop
+            ZStack(alignment: .topLeading) {
+                if appModel.translateInput.isEmpty {
+                    Text("输入单词、短语或句子，按 ↩ 立即翻译（Shift+↩ 换行，支持拖入 PDF / TXT / MD / DOCX）")
+                        .font(LFFont.bodyLarge(scale: scale))
+                        .foregroundStyle(LFColor.textDisabled)
+                        .padding(.top, 8)
+                        .padding(.leading, 8)
+                        .allowsHitTesting(false)
                 }
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .onDrop(of: [.fileURL], isTargeted: $isDropTargeted) { providers in
-                    handleFileDrop(providers)
+                SourceTextEditor(text: $appModel.translateInput) {
+                    appModel.translateCurrent()
                 }
+                .accessibilityLabel("原文输入框")
 
-                if let cleaned = appModel.cleanedText, cleaned.wasCleaned {
-                    HStack(spacing: 6) {
-                        Image(systemName: "wand.and.stars")
-                            .font(.system(size: 11))
-                            .foregroundStyle(LFColor.info)
-                        Text("已清洗：\(cleaned.summary)")
-                            .font(LFFont.footnote(scale: scale))
-                            .foregroundStyle(LFColor.info)
-                            .lineLimit(1)
-                        Spacer()
-                        Button("撤销") {
-                            appModel.undoTextCleaning()
-                        }
-                        .buttonStyle(LFButtonStyle(variant: .ghost, size: .small))
+                if isDropTargeted {
+                    VStack(spacing: LFSpacing.xs) {
+                        Image(systemName: "doc.badge.plus")
+                            .font(.system(size: 20, weight: .medium))
+                            .foregroundStyle(LFColor.accent)
+                        Text("松开以导入文档")
+                            .font(LFFont.callout(scale: scale, weight: .medium))
+                            .foregroundStyle(LFColor.accentSoftText)
                     }
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .background(LFColor.accentSoft.opacity(0.92))
+                    .clipShape(RoundedRectangle(cornerRadius: LFRadius.md, style: .continuous))
+                    .overlay(
+                        RoundedRectangle(cornerRadius: LFRadius.md, style: .continuous)
+                            .strokeBorder(LFColor.accent, style: StrokeStyle(lineWidth: 2, dash: [6, 4]))
+                    )
                 }
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .onDrop(of: [.fileURL], isTargeted: $isDropTargeted) { providers in
+                handleFileDrop(providers)
+            }
 
-                Divider().overlay(LFColor.borderSubtle)
-
-                // Source Bottom Bar
-                HStack(spacing: LFSpacing.xs) {
-                    Text("\(appModel.translateInput.count) 字符")
-                        .font(LFFont.caption(scale: scale, weight: .regular).monospacedDigit())
-                        .foregroundStyle(appModel.translateInput.count > 10000 ? LFColor.warning : LFColor.textTertiary)
-
-                    Image(systemName: "lock.shield")
+            // Inline Text Cleaning Banner (if triggered)
+            if let cleaned = appModel.cleanedText, cleaned.wasCleaned {
+                HStack(spacing: 6) {
+                    Image(systemName: "wand.and.stars")
                         .font(.system(size: 11))
-                        .foregroundStyle(LFColor.textTertiary)
-                        .help("文本仅在本机处理；词典、例句、发音与设备端翻译均离线运行，不收集任何内容。")
-
-                    Spacer(minLength: 4)
-
-                    LFIconButton(systemImage: "paperclip", tooltip: "导入文档（PDF / TXT / MD / DOCX）", iconSize: 13) {
-                        showDocumentImporter = true
+                        .foregroundStyle(LFColor.info)
+                    Text("已自动清洗：\(cleaned.summary)")
+                        .font(LFFont.footnote(scale: scale))
+                        .foregroundStyle(LFColor.info)
+                        .lineLimit(1)
+                    Spacer()
+                    Button("撤销清洗") {
+                        appModel.undoTextCleaning()
                     }
-                    .disabled(appModel.isImportingDocument)
-
-                    historyMenu
-
-                    if !appModel.translateInput.isEmpty {
-                        LFIconButton(systemImage: "xmark.circle", tooltip: "清空原文", iconSize: 13) {
-                            clearTranslation()
-                        }
-                    } else {
-                        LFIconButton(systemImage: "doc.on.clipboard", tooltip: "粘贴剪贴板", iconSize: 13) {
-                            appModel.pasteIntoSentenceInput()
-                        }
-                    }
-
-                    Button {
-                        appModel.translateCurrent()
-                    } label: {
-                        HStack(spacing: 6) {
-                            if appModel.isTranslating {
-                                ProgressView().controlSize(.small)
-                            }
-                            Text("翻译")
-                            LFKeycap(text: "⌘↩", onAccent: true)
-                        }
-                    }
-                    .buttonStyle(LFButtonStyle(variant: .primary, size: .regular))
-                    .keyboardShortcut(.return, modifiers: .command)
-                    .disabled(appModel.translateInput.trimmed.isEmpty || appModel.isTranslating)
+                    .buttonStyle(LFButtonStyle(variant: .ghost, size: .small))
                 }
             }
-            .lfCard(padding: LFSpacing.lg, cornerRadius: LFRadius.lg, elevation: .e0)
 
-            // Quick Lookups when input is empty
-            if appModel.translateInput.trimmed.isEmpty && !appModel.recentLookups.isEmpty {
-                recentLookupsStrip
-            }
-        }
-    }
+            // Compact Source Footer
+            HStack(spacing: LFSpacing.sm) {
+                Text("\(appModel.translateInput.count) 字符")
+                    .font(LFFont.caption(scale: scale, weight: .regular).monospacedDigit())
+                    .foregroundStyle(appModel.translateInput.count > 10000 ? LFColor.warning : LFColor.textTertiary)
 
-    private func languageSegment(title: String, active: Bool, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            Text(title)
-                .font(LFFont.footnote(scale: scale, weight: active ? .semibold : .medium))
-                .foregroundStyle(active ? LFColor.accentSoftText : LFColor.textSecondary)
-                .padding(.horizontal, 10)
-                .frame(height: 24)
-                .background(active ? LFColor.surface : .clear)
-                .clipShape(RoundedRectangle(cornerRadius: LFRadius.segmentItem, style: .continuous))
-                .shadow(color: active ? Color.hex(0x141726, opacity: 0.06) : .clear, radius: 2, y: 1)
-        }
-        .buttonStyle(.plain)
-    }
+                if appModel.translateInput.count > 10000 {
+                    Text("内容较长，建议分段")
+                        .font(LFFont.caption(scale: scale, weight: .medium))
+                        .foregroundStyle(LFColor.warning)
+                }
 
-    private var historyMenu: some View {
-        Menu {
-            if appModel.translationHistory.isEmpty {
-                Text("暂无翻译历史")
-            } else {
-                ForEach(appModel.translationHistory.prefix(12)) { item in
-                    Button {
-                        appModel.applyHistoryItem(item)
-                    } label: {
-                        Text(historyLabel(item))
+                Image(systemName: "lock.shield")
+                    .font(.system(size: 11))
+                    .foregroundStyle(LFColor.textTertiary)
+                    .help("文本仅在本机处理；离线词典、发音与设备端翻译不收集任何内容。")
+
+                Spacer(minLength: 4)
+
+                Button {
+                    appModel.translateCurrent()
+                } label: {
+                    HStack(spacing: 6) {
+                        if appModel.isTranslating {
+                            ProgressView().controlSize(.small)
+                        }
+                        Text("翻译")
+                        LFKeycap(text: "⌘↩", onAccent: true)
                     }
                 }
-                Divider()
-                Button("清空翻译历史") {
-                    Task { await appModel.clearTranslationHistory() }
-                }
+                .buttonStyle(LFButtonStyle(variant: .primary, size: .regular))
+                .keyboardShortcut(.return, modifiers: .command)
+                .disabled(appModel.translateInput.trimmed.isEmpty || appModel.isTranslating)
             }
-        } label: {
-            Image(systemName: "clock")
-                .font(.system(size: 13, weight: .medium))
-                .foregroundStyle(LFColor.textSecondary)
-                .frame(width: 28, height: 28)
-                .contentShape(Rectangle())
         }
-        .menuStyle(.borderlessButton)
-        .menuIndicator(.hidden)
-        .fixedSize()
-        .help("翻译历史")
-        .accessibilityLabel("翻译历史")
+        .lfCard(padding: LFSpacing.lg, cornerRadius: LFRadius.lg, elevation: .e0)
     }
 
-    private var recentLookupsStrip: some View {
+    // MARK: - Horizontal Split Handle
+
+    private func horizontalSplitHandle(totalHeight: CGFloat, currentHeight: CGFloat, minSource: CGFloat, maxSource: CGFloat) -> some View {
+        ZStack {
+            Color.clear
+            Capsule()
+                .fill(isHandleHovered || liveSourceHeight != nil ? LFColor.accent : LFColor.borderDefault)
+                .frame(width: isHandleHovered || liveSourceHeight != nil ? 56 : 44, height: 4)
+                .animation(LFMotion.resolve(LFMotion.fast, reduceMotion: reduceMotion), value: isHandleHovered)
+        }
+        .frame(height: 14)
+        .contentShape(Rectangle())
+        .onHover { hovering in
+            isHandleHovered = hovering
+            if hovering { NSCursor.resizeUpDown.push() } else { NSCursor.pop() }
+        }
+        .gesture(
+            DragGesture(minimumDistance: 1)
+                .onChanged { value in
+                    let start = dragStartHeight ?? currentHeight
+                    if dragStartHeight == nil { dragStartHeight = start }
+                    liveSourceHeight = min(max(start + value.translation.height, minSource), maxSource)
+                }
+                .onEnded { _ in
+                    let final = min(max(liveSourceHeight ?? currentHeight, minSource), maxSource)
+                    liveSourceHeight = nil
+                    dragStartHeight = nil
+                    let ratio = totalHeight > 0 ? final / totalHeight : 0.26
+                    appModel.updatePrefs { $0.translateSourceRatio = Double(min(max(ratio, 0.16), 0.52)) }
+                }
+        )
+        .onTapGesture(count: 2) {
+            liveSourceHeight = nil
+            appModel.updatePrefs { $0.translateSourceRatio = 0.26 }
+            appModel.showToast("已重置原文区高度")
+        }
+        .help("上下拖动调节原文区高度，双击恢复默认")
+        .accessibilityLabel("拖动调节原文区高度，双击重置")
+    }
+
+    // MARK: - Bottom Pane: Result & Word Study
+
+    private var targetPane: some View {
         VStack(alignment: .leading, spacing: LFSpacing.sm) {
-            LFOverline(title: "最近查词", count: appModel.recentLookups.count)
-            LazyVGrid(
-                columns: [GridItem(.adaptive(minimum: 120, maximum: .infinity), spacing: LFSpacing.sm, alignment: .leading)],
-                alignment: .leading,
-                spacing: LFSpacing.sm
-            ) {
-                ForEach(appModel.recentLookups, id: \.self) { word in
-                    Button {
-                        appModel.openRecentLookup(word)
-                    } label: {
-                        HStack(spacing: 6) {
-                            Image(systemName: "magnifyingglass")
-                                .font(.system(size: 11))
-                                .foregroundStyle(LFColor.accent)
-                            Text(word)
-                                .font(LFFont.callout(scale: scale, weight: .medium))
-                                .foregroundStyle(LFColor.textPrimary)
-                                .lineLimit(1)
-                                .truncationMode(.tail)
-                            Spacer(minLength: 0)
-                        }
-                        .padding(.horizontal, 10)
-                        .frame(maxWidth: .infinity, minHeight: 34, alignment: .leading)
-                        .background(LFColor.surface)
-                        .clipShape(RoundedRectangle(cornerRadius: LFRadius.md, style: .continuous))
-                        .overlay(
-                            RoundedRectangle(cornerRadius: LFRadius.md, style: .continuous)
-                                .stroke(LFColor.borderSubtle, lineWidth: 1)
-                        )
-                    }
-                    .buttonStyle(.plain)
-                    .help(word)
-                }
-            }
-        }
-    }
-
-    // MARK: - Right / Target Column
-
-    private var targetColumn: some View {
-        VStack(alignment: .leading, spacing: LFSpacing.md) {
-            // Target Action Bar
+            // Target Bar
             HStack(spacing: LFSpacing.sm) {
                 Text(appModel.translateEntry != nil ? "单词详解" : "译文")
                     .font(LFFont.callout(scale: scale, weight: .semibold))
@@ -343,7 +296,7 @@ struct TranslateView: View {
 
                 if isMultiSentence && appModel.translateEntry == nil {
                     HStack(spacing: 2) {
-                        languageSegment(title: "逐句", active: bilingualSentenceMode) { bilingualSentenceMode = true }
+                        languageSegment(title: "逐句对照", active: bilingualSentenceMode) { bilingualSentenceMode = true }
                         languageSegment(title: "整段", active: !bilingualSentenceMode) { bilingualSentenceMode = false }
                     }
                     .padding(2)
@@ -383,7 +336,7 @@ struct TranslateView: View {
                 .buttonStyle(LFButtonStyle(variant: .ghost, size: .small))
             }
 
-            // Scrollable Result Body
+            // Scrollable Result Content
             ScrollView {
                 VStack(alignment: .leading, spacing: LFSpacing.lg) {
                     if appModel.translateInput.trimmed.isEmpty && appModel.translateOutput.isEmpty && appModel.translateLookup == nil && !appModel.isTranslating {
@@ -413,15 +366,55 @@ struct TranslateView: View {
         }
     }
 
-    // MARK: - Idle State & Sentence Result
+    // MARK: - Idle State
 
     private var idleTargetState: some View {
         VStack(alignment: .leading, spacing: LFSpacing.xl) {
+            if !appModel.recentLookups.isEmpty {
+                VStack(alignment: .leading, spacing: LFSpacing.md) {
+                    LFSectionHeader(title: "最近查词", count: appModel.recentLookups.count)
+                    LazyVGrid(
+                        columns: [GridItem(.adaptive(minimum: 150, maximum: .infinity), spacing: LFSpacing.sm, alignment: .leading)],
+                        alignment: .leading,
+                        spacing: LFSpacing.sm
+                    ) {
+                        ForEach(appModel.recentLookups, id: \.self) { word in
+                            Button {
+                                appModel.openRecentLookup(word)
+                            } label: {
+                                HStack(spacing: 6) {
+                                    Image(systemName: "magnifyingglass")
+                                        .font(.system(size: 11))
+                                        .foregroundStyle(LFColor.accent)
+                                    Text(word)
+                                        .font(LFFont.callout(scale: scale, weight: .medium))
+                                        .foregroundStyle(LFColor.textPrimary)
+                                        .lineLimit(1)
+                                        .truncationMode(.tail)
+                                    Spacer(minLength: 0)
+                                }
+                                .padding(.horizontal, LFSpacing.md)
+                                .frame(maxWidth: .infinity, minHeight: 36, alignment: .leading)
+                                .background(LFColor.surface)
+                                .clipShape(RoundedRectangle(cornerRadius: LFRadius.md, style: .continuous))
+                                .overlay(
+                                    RoundedRectangle(cornerRadius: LFRadius.md, style: .continuous)
+                                        .stroke(LFColor.borderSubtle, lineWidth: 1)
+                                )
+                            }
+                            .buttonStyle(.plain)
+                            .help(word)
+                            .accessibilityLabel("查询最近查过的单词 \(word)")
+                        }
+                    }
+                }
+            }
+
             if !appModel.translationHistory.isEmpty {
                 VStack(alignment: .leading, spacing: LFSpacing.md) {
                     LFSectionHeader(title: "最近翻译")
                     VStack(spacing: LFSpacing.sm) {
-                        ForEach(appModel.translationHistory.prefix(5)) { item in
+                        ForEach(appModel.translationHistory.prefix(4)) { item in
                             Button {
                                 appModel.applyHistoryItem(item)
                             } label: {
@@ -454,26 +447,28 @@ struct TranslateView: View {
                         }
                     }
                 }
-            } else {
+            }
+
+            if appModel.recentLookups.isEmpty && appModel.translationHistory.isEmpty {
                 LFEmptyState(
                     systemImage: "character.book.closed",
-                    title: "开始翻译或查词",
-                    message: "输入英文单词查看释义、例句、词根词缀与近反义词；输入句子或拖入文档查看逐句对照与点词速查。"
+                    title: "输入单词或句子开始翻译",
+                    message: "查单词自动展示释义、例句、词根与近反义词；译长句支持逐句对照与点词速查。"
                 )
             }
         }
     }
 
+    // MARK: - Sentence & Bilingual Result
+
     @ViewBuilder
     private var sentenceResultArea: some View {
-        // Loading Skeleton (delayed 250ms)
         if (appModel.isTranslating && appModel.translateOutput.isEmpty) || appModel.translateEnrichmentLoading {
             LFDelayedSkeleton(isLoading: true) {
                 VStack(alignment: .leading, spacing: LFSpacing.md) {
-                    LFSkeletonBlock(width: 140, height: 24)
-                    LFSkeletonBlock(height: 16)
-                    LFSkeletonBlock(height: 16)
-                    LFSkeletonBlock(width: 240, height: 16)
+                    LFSkeletonBlock(width: 140, height: 22)
+                    LFSkeletonBlock(height: 15)
+                    LFSkeletonBlock(width: 260, height: 15)
                 }
                 .lfCard(padding: LFSpacing.xl, cornerRadius: LFRadius.lg, elevation: .e0)
             }
@@ -500,7 +495,6 @@ struct TranslateView: View {
             }
         }
 
-        // System Dictionary Fallback
         if let lookup = appModel.translateLookup, let system = lookup.systemDefinition, !system.isEmpty {
             let groups = DictionaryDefinitionFormatter.parseSystemDefinition(system)
             VStack(alignment: .leading, spacing: LFSpacing.md) {
@@ -527,7 +521,6 @@ struct TranslateView: View {
             .lfCard(padding: LFSpacing.md, cornerRadius: LFRadius.md, elevation: .e0)
         }
 
-        // Sentence Analysis Card
         if !PanelViewModel.isWordLike(appModel.translateInput), !appModel.translateOutput.isEmpty, let analysis = appModel.sentenceAnalysis {
             SentenceAnalysisCard(analysis: analysis) { word in
                 appModel.lookupRelatedWord(word)
@@ -540,15 +533,15 @@ struct TranslateView: View {
         let dstList = splitSentences(appModel.translateOutput)
         let pairCount = max(srcList.count, dstList.count)
 
-        return VStack(alignment: .leading, spacing: LFSpacing.lg) {
+        return VStack(alignment: .leading, spacing: LFSpacing.md) {
             HStack {
                 LFOverline(title: "逐句对照", count: pairCount)
                 Spacer()
-                Text("点击英文单词可弹出迷你词卡")
+                Text("点击英文单词弹出迷你词卡")
                     .font(LFFont.caption(scale: scale, weight: .regular))
                     .foregroundStyle(LFColor.textTertiary)
             }
-            VStack(alignment: .leading, spacing: LFSpacing.lg) {
+            VStack(alignment: .leading, spacing: LFSpacing.md) {
                 ForEach(0..<pairCount, id: \.self) { idx in
                     let src = idx < srcList.count ? srcList[idx] : ""
                     let dst = idx < dstList.count ? dstList[idx] : ""
@@ -599,41 +592,51 @@ struct TranslateView: View {
         .lfCard(padding: LFSpacing.xl, cornerRadius: LFRadius.lg, elevation: .e0)
     }
 
-    // MARK: - Split Handle & Utilities
+    // MARK: - Helpers
 
-    private func verticalSplitHandle(totalWidth: CGFloat, currentRatio: CGFloat) -> some View {
-        ZStack {
-            Color.clear
-            Capsule()
-                .fill(LFColor.borderDefault)
-                .frame(width: 4, height: 36)
+    private func languageSegment(title: String, active: Bool, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Text(title)
+                .font(LFFont.footnote(scale: scale, weight: active ? .semibold : .medium))
+                .foregroundStyle(active ? LFColor.accentSoftText : LFColor.textSecondary)
+                .padding(.horizontal, 10)
+                .frame(height: 24)
+                .background(active ? LFColor.surface : .clear)
+                .clipShape(RoundedRectangle(cornerRadius: LFRadius.segmentItem, style: .continuous))
+                .shadow(color: active ? Color.hex(0x141726, opacity: 0.06) : .clear, radius: 2, y: 1)
         }
-        .frame(width: 14)
-        .contentShape(Rectangle())
-        .onHover { hovering in
-            if hovering { NSCursor.resizeLeftRight.push() } else { NSCursor.pop() }
-        }
-        .gesture(
-            DragGesture(minimumDistance: 1)
-                .onChanged { value in
-                    let base = dragStartRatio ?? currentRatio
-                    if dragStartRatio == nil { dragStartRatio = base }
-                    let delta = totalWidth > 0 ? value.translation.width / totalWidth : 0
-                    liveSplitRatio = min(max(base + delta, 0.30), 0.52)
+        .buttonStyle(.plain)
+    }
+
+    private var historyMenu: some View {
+        Menu {
+            if appModel.translationHistory.isEmpty {
+                Text("暂无翻译历史")
+            } else {
+                ForEach(appModel.translationHistory.prefix(12)) { item in
+                    Button {
+                        appModel.applyHistoryItem(item)
+                    } label: {
+                        Text(historyLabel(item))
+                    }
                 }
-                .onEnded { _ in
-                    let final = liveSplitRatio ?? currentRatio
-                    liveSplitRatio = nil
-                    dragStartRatio = nil
-                    appModel.updatePrefs { $0.translateSourceRatio = Double(min(max(final, 0.30), 0.52)) }
+                Divider()
+                Button("清空翻译历史") {
+                    Task { await appModel.clearTranslationHistory() }
                 }
-        )
-        .onTapGesture(count: 2) {
-            liveSplitRatio = nil
-            appModel.updatePrefs { $0.translateSourceRatio = 0.40 }
-            appModel.showToast("已重置分栏比例")
+            }
+        } label: {
+            Image(systemName: "clock")
+                .font(.system(size: 13, weight: .medium))
+                .foregroundStyle(LFColor.textSecondary)
+                .frame(width: 28, height: 28)
+                .contentShape(Rectangle())
         }
-        .help("拖动调整左右分栏，双击重置")
+        .menuStyle(.borderlessButton)
+        .menuIndicator(.hidden)
+        .fixedSize()
+        .help("翻译历史")
+        .accessibilityLabel("翻译历史")
     }
 
     private func handleFileDrop(_ providers: [NSItemProvider]) -> Bool {

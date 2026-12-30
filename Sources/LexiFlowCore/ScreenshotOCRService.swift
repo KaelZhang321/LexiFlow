@@ -62,7 +62,7 @@ public enum ScreenshotOCRRecognizer {
                     request.recognitionLanguages = languages
                     let handler = VNImageRequestHandler(cgImage: image, options: [:])
                     try handler.perform([request])
-                    let observations = (request.results ?? []).compactMap { $0 as? VNRecognizedTextObservation }
+                    let observations = request.results ?? []
                     let sorted = observations.sorted { lhs, rhs in
                         let dy = lhs.boundingBox.maxY - rhs.boundingBox.maxY
                         if abs(dy) > 0.02 { return dy > 0 }

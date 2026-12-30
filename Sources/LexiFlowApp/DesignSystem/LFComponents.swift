@@ -651,3 +651,117 @@ struct LFInlineError: View {
         )
     }
 }
+
+// MARK: - Domain Display Primitives (MetaChip / SourceBadge / DefinitionList / StatCard)
+
+struct MetaChip: View {
+    let text: String
+    var tint: Color = LFColor.textSecondary
+    var softBackground: Color? = nil
+    @Environment(\.lfFontScale) private var scale
+
+    var body: some View {
+        Text(text)
+            .font(LFFont.caption(scale: scale, weight: .medium))
+            .foregroundStyle(tint)
+            .padding(.horizontal, 8)
+            .frame(height: 20)
+            .background(softBackground ?? LFColor.fill)
+            .clipShape(Capsule())
+    }
+}
+
+struct SourceBadge: View {
+    let source: DictionarySourceInfo
+    var body: some View {
+        MetaChip(text: source.name, tint: LFColor.textTertiary)
+            .accessibilityLabel("来源 \(source.name)，许可 \(source.license)")
+    }
+}
+
+struct DefinitionListView: View {
+    let groups: [DefinitionGroup]
+    var compact: Bool = false
+    var maxSensesPerGroup: Int = 8
+    var serif: Bool = false
+    @Environment(\.lfFontScale) private var scale
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: compact ? LFSpacing.sm : LFSpacing.md) {
+            ForEach(groups) { group in
+                VStack(alignment: .leading, spacing: compact ? 4 : 6) {
+                    HStack(alignment: .firstTextBaseline, spacing: LFSpacing.sm) {
+                        LFBadge(style: .pos(group.pos))
+                            .frame(width: compact ? 40 : 44, alignment: .leading)
+                        if let first = group.senses.first {
+                            Text(first)
+                                .font(compact ? LFFont.callout(scale: scale, weight: .medium) : LFFont.body(scale: scale, weight: .medium, serif: serif))
+                                .foregroundStyle(LFColor.textPrimary)
+                                .lfBodyLineSpacing()
+                                .fixedSize(horizontal: false, vertical: true)
+                                .textSelection(.enabled)
+                        }
+                    }
+                    if group.senses.count > 1 {
+                        VStack(alignment: .leading, spacing: compact ? 4 : 6) {
+                            ForEach(Array(group.senses.dropFirst().prefix(maxSensesPerGroup - 1).enumerated()), id: \.offset) { index, sense in
+                                HStack(alignment: .firstTextBaseline, spacing: LFSpacing.sm) {
+                                    Text("\(index + 2).")
+                                        .font(LFFont.caption(scale: scale, weight: .medium).monospacedDigit())
+                                        .foregroundStyle(LFColor.textTertiary)
+                                        .frame(width: compact ? 40 : 44, alignment: .trailing)
+                                    Text(sense)
+                                        .font(compact ? LFFont.callout(scale: scale) : LFFont.body(scale: scale, weight: .regular, serif: serif))
+                                        .foregroundStyle(LFColor.textPrimary)
+                                        .lfBodyLineSpacing()
+                                        .fixedSize(horizontal: false, vertical: true)
+                                        .textSelection(.enabled)
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+struct StatCard: View {
+    let title: String
+    let value: String
+    let systemImage: String
+    var tint: Color = LFColor.accent
+    var caption: String? = nil
+    var captionTint: Color? = nil
+
+    @Environment(\.lfFontScale) private var scale
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: LFSpacing.sm) {
+            HStack(spacing: 6) {
+                Image(systemName: systemImage)
+                    .font(.system(size: 14, weight: .medium))
+                    .foregroundStyle(tint)
+                Text(title)
+                    .font(LFFont.footnote(scale: scale))
+                    .foregroundStyle(LFColor.textSecondary)
+                Spacer(minLength: 0)
+            }
+            Text(value)
+                .font(LFFont.stat(scale: scale))
+                .foregroundStyle(LFColor.textPrimary)
+                .contentTransition(.numericText())
+                .lineLimit(1)
+                .minimumScaleFactor(0.65)
+            if let caption {
+                Text(caption)
+                    .font(LFFont.caption(scale: scale, weight: .regular))
+                    .foregroundStyle(captionTint ?? LFColor.textTertiary)
+                    .lineLimit(1)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .lfCard(padding: LFSpacing.lg, cornerRadius: LFRadius.lg, elevation: .e1)
+        .accessibilityElement(children: .combine)
+    }
+}

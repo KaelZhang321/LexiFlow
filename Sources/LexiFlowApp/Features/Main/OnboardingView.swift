@@ -88,8 +88,9 @@ struct OnboardingView: View {
             appModel.refreshAccessibilityStatus()
             Task { await appModel.refreshTranslationAvailability() }
         }
-        .task {
-            while !Task.isCancelled {
+        .task(id: appModel.settingsAccessibilityTrusted) {
+            guard !appModel.settingsAccessibilityTrusted else { return }
+            while !Task.isCancelled && !appModel.settingsAccessibilityTrusted {
                 try? await Task.sleep(for: .seconds(2))
                 if Task.isCancelled { break }
                 appModel.refreshAccessibilityStatus()

@@ -4,6 +4,8 @@ import LexiFlowCore
 
 struct SettingsView: View {
     @EnvironmentObject var appModel: AppModel
+    @ObservedObject var ai: AIAssistantModel
+    @ObservedObject var modelAssets: ModelAssetManager
     @Environment(\.lfFontScale) private var scale
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -34,16 +36,17 @@ struct SettingsView: View {
         .background(LFColor.bgWindow)
         .onAppear {
             appModel.refreshAccessibilityStatus()
-            appModel.modelAssets.refresh()
+            modelAssets.refresh()
             Task { await appModel.refreshTranslationAvailability() }
             if let term = appModel.settingsHighlightTerm, !term.isEmpty {
                 searchText = term
                 appModel.settingsHighlightTerm = nil
             }
         }
-        .task {
-            // 设置页可见时每 2 秒检查辅助功能状态，授权后立即更新 UI。
-            while !Task.isCancelled {
+        .task(id: appModel.settingsAccessibilityTrusted) {
+            // 仅在未授权时轮询，授权后立即停止，零后台唤醒。
+            guard !appModel.settingsAccessibilityTrusted else { return }
+            while !Task.isCancelled && !appModel.settingsAccessibilityTrusted {
                 try? await Task.sleep(for: .seconds(2))
                 if Task.isCancelled { break }
                 appModel.refreshAccessibilityStatus()
@@ -214,17 +217,17 @@ struct SettingsView: View {
             }
 
             settingsGroup(title: "启动") {
-                settingRow(title: "默认首页", subtitle: "智能默认：有待复习词条时进入「今日」，否则进入「翻译」") {
+                settingRow(title: "默认首页", subtitle: "默认打开翻译中心；也可设为今日概览或按待复习数量自动切换") {
                     Picker("默认首页", selection: Binding(
                         get: { appModel.prefs.defaultHomeSection },
                         set: { value in appModel.updatePrefs { $0.defaultHomeSection = value } }
                     )) {
-                        Text("智能默认").tag("auto")
+                        Text("翻译中心（默认）").tag("translate")
                         Text("今日概览").tag("today")
-                        Text("翻译中心").tag("translate")
+                        Text("智能切换").tag("auto")
                     }
                     .labelsHidden()
-                    .frame(width: 140)
+                    .frame(width: 150)
                 }
             }
         }
@@ -401,9 +404,9 @@ struct SettingsView: View {
     // MARK: - 3. Voice
 
     private var voiceTab: some View {
-        let ready: Bool = { if case .ready = appModel.modelAssets.phase { return true }; return false }()
+        let ready: Bool = { if case .ready = modelAssets.phase { return true }; return false }()
         let busy: Bool = {
-            switch appModel.modelAssets.phase {
+            switch modelAssets.phase {
             case .downloading, .verifying: return true
             default: return false
             }
@@ -418,7 +421,7 @@ struct SettingsView: View {
                     Text(appModel.speech.isNeuralAvailable ? "Kokoro 神经语音已就绪（CoreML 离线）" : "当前使用 macOS 系统语音回退")
                         .font(LFFont.callout(scale: scale, weight: .medium))
                         .foregroundStyle(LFColor.textPrimary)
-                    Text(appModel.modelAssets.statusDetail)
+                    Text(modelAssets.statusDetail)
                         .font(LFFont.footnote(scale: scale))
                         .foregroundStyle(LFColor.textSecondary)
                 }
@@ -452,7 +455,7 @@ struct SettingsView: View {
                     .buttonStyle(LFButtonStyle(variant: .primary, size: .regular))
                 } else {
                     Button {
-                        appModel.modelAssets.startDownload()
+                        modelAssets.startDownload()
                     } label: {
                         Label("下载神经语音包", systemImage: "arrow.down.circle")
                     }
@@ -460,10 +463,10 @@ struct SettingsView: View {
                     .disabled(busy)
                 }
                 if busy {
-                    Button("取消下载") { appModel.modelAssets.cancelDownload() }
+                    Button("取消下载") { modelAssets.cancelDownload() }
                         .buttonStyle(LFButtonStyle(variant: .secondary, size: .regular))
                 }
-                Button("重新检测") { appModel.modelAssets.refresh() }
+                Button("重新检测") { modelAssets.refresh() }
                     .buttonStyle(LFButtonStyle(variant: .ghost, size: .regular))
                 Spacer()
             }
@@ -565,7 +568,8 @@ struct SettingsView: View {
     // MARK: - 5. AI Assistant (BYOK)
 
     private var aiTab: some View {
-        VStack(alignment: .leading, spacing: LFSpacing.lg) {
+        let currentProvider = ai.providerKind(from: appModel.prefs)
+        return VStack(alignment: .leading, spacing: LFSpacing.lg) {
             settingsGroup(title: "AI 助手（自带密钥 BYOK）") {
                 settingRow(title: "启用 AI 助手", subtitle: "默认关闭；发送前需确认，结果以紫色独立展示") {
                     Toggle("", isOn: Binding(
@@ -583,7 +587,7 @@ struct SettingsView: View {
                     LFOverline(title: "选择服务商")
                     HStack(spacing: LFSpacing.sm) {
                         ForEach(AIProviderKind.allCases) { provider in
-                            let active = appModel.aiProviderKind == provider
+                            let active = currentProvider == provider
                             Button {
                                 appModel.setAIProvider(provider)
                             } label: {
@@ -598,7 +602,7 @@ struct SettingsView: View {
                                     Text(provider.title)
                                         .font(LFFont.callout(scale: scale, weight: .semibold))
                                         .foregroundStyle(LFColor.textPrimary)
-                                    Text(provider.requiresAPIKey ? "需 API Key" : "本地免 Key")
+                                    Text(provider.requiresAPIKey ? "需 API Key" : "本地流式 · 免 Key")
                                         .font(LFFont.caption(scale: scale, weight: .regular))
                                         .foregroundStyle(LFColor.textTertiary)
                                 }
@@ -624,7 +628,7 @@ struct SettingsView: View {
                         .font(LFFont.callout(scale: scale, weight: .medium))
                         .foregroundStyle(LFColor.textPrimary)
                         .frame(width: 84, alignment: .leading)
-                    TextField(appModel.aiProviderKind.defaultBaseURL, text: Binding(
+                    TextField(currentProvider.defaultBaseURL, text: Binding(
                         get: { appModel.prefs.aiBaseURL },
                         set: { value in appModel.updatePrefs { $0.aiBaseURL = value } }
                     ))
@@ -637,7 +641,7 @@ struct SettingsView: View {
                 }
 
                 // Model (or Ollama Discovery)
-                if appModel.aiProviderKind == .ollama {
+                if currentProvider == .ollama {
                     VStack(alignment: .leading, spacing: 6) {
                         HStack(spacing: LFSpacing.sm) {
                             Text("本地模型")
@@ -645,8 +649,8 @@ struct SettingsView: View {
                                 .foregroundStyle(LFColor.textPrimary)
                                 .frame(width: 84, alignment: .leading)
 
-                            if appModel.aiLocalModels.isEmpty {
-                                TextField(appModel.aiProviderKind.defaultModel, text: aiModelBinding)
+                            if ai.localModels.isEmpty {
+                                TextField(currentProvider.defaultModel, text: aiModelBinding)
                                     .textFieldStyle(.plain)
                                     .font(LFFont.mono(scale: scale, size: 12.5))
                                     .padding(.horizontal, 10)
@@ -655,10 +659,10 @@ struct SettingsView: View {
                                     .clipShape(RoundedRectangle(cornerRadius: LFRadius.md, style: .continuous))
                             } else {
                                 Picker("本地模型", selection: aiModelBinding) {
-                                    if !appModel.prefs.aiModel.isEmpty && !appModel.aiLocalModels.contains(appModel.prefs.aiModel) {
+                                    if !appModel.prefs.aiModel.isEmpty && !ai.localModels.contains(appModel.prefs.aiModel) {
                                         Text(appModel.prefs.aiModel).tag(appModel.prefs.aiModel)
                                     }
-                                    ForEach(appModel.aiLocalModels, id: \.self) { m in
+                                    ForEach(ai.localModels, id: \.self) { m in
                                         Text(m).tag(m)
                                     }
                                 }
@@ -666,13 +670,25 @@ struct SettingsView: View {
                             }
 
                             Button {
-                                Task { await appModel.discoverLocalModels() }
+                                Task {
+                                    await ai.discoverLocalModels(prefs: appModel.prefs) { model in
+                                        appModel.updatePrefs { $0.aiModel = model }
+                                    }
+                                }
                             } label: {
-                                Label("发现本地模型", systemImage: "arrow.clockwise")
+                                HStack(spacing: 5) {
+                                    if ai.isDiscoveringModels {
+                                        ProgressView().controlSize(.small)
+                                    } else {
+                                        Image(systemName: "arrow.clockwise")
+                                    }
+                                    Text("发现模型")
+                                }
                             }
                             .buttonStyle(LFButtonStyle(variant: .secondary, size: .regular))
+                            .disabled(ai.isDiscoveringModels)
                         }
-                        if let status = appModel.aiModelDiscoveryStatus, !status.isEmpty {
+                        if let status = ai.modelDiscoveryStatus, !status.isEmpty {
                             Text(status)
                                 .font(LFFont.caption(scale: scale, weight: .regular))
                                 .foregroundStyle(status.hasPrefix("发现失败") ? LFColor.warning : LFColor.textSecondary)
@@ -684,7 +700,7 @@ struct SettingsView: View {
                             .font(LFFont.callout(scale: scale, weight: .medium))
                             .foregroundStyle(LFColor.textPrimary)
                             .frame(width: 84, alignment: .leading)
-                        TextField(appModel.aiProviderKind.defaultModel, text: aiModelBinding)
+                        TextField(currentProvider.defaultModel, text: aiModelBinding)
                             .textFieldStyle(.plain)
                             .font(LFFont.mono(scale: scale, size: 12.5))
                             .padding(.horizontal, 10)
@@ -705,9 +721,9 @@ struct SettingsView: View {
                         HStack(spacing: 4) {
                             Group {
                                 if revealAPIKey {
-                                    TextField("输入 API Key（仅存本机钥匙串）", text: $appModel.aiKeyInput)
+                                    TextField("输入 API Key（仅存本机钥匙串）", text: $ai.keyInput)
                                 } else {
-                                    SecureField("输入 API Key（仅存本机钥匙串）", text: $appModel.aiKeyInput)
+                                    SecureField("输入 API Key（仅存本机钥匙串）", text: $ai.keyInput)
                                 }
                             }
                             .textFieldStyle(.plain)
@@ -727,36 +743,53 @@ struct SettingsView: View {
                         .background(LFColor.fill)
                         .clipShape(RoundedRectangle(cornerRadius: LFRadius.md, style: .continuous))
 
-                        Button("保存") { appModel.saveAIKey() }
+                        Button("保存") { ai.saveKey { appModel.showToast($0) } }
                             .buttonStyle(LFButtonStyle(variant: .primary, size: .regular))
-                        if appModel.aiKeyStored {
-                            Button("清除") { appModel.clearAIKey() }
+                        if ai.keyStored {
+                            Button("清除") { ai.clearKey { appModel.showToast($0) } }
                                 .buttonStyle(LFButtonStyle(variant: .ghost, size: .regular))
                         }
                     }
 
                     HStack(spacing: LFSpacing.sm) {
-                        Image(systemName: appModel.aiKeyStored ? "lock.fill" : "key")
+                        Image(systemName: ai.keyStored ? "lock.fill" : "key")
                             .font(.system(size: 11))
-                            .foregroundStyle(appModel.aiKeyStored ? LFColor.success : LFColor.textTertiary)
-                        Text(appModel.aiKeyStored ? "已保存在 macOS 钥匙串（不写入偏好、日志与备份）" : "未保存密钥（Ollama 本地服务可留空）")
+                            .foregroundStyle(ai.keyStored ? LFColor.success : LFColor.textTertiary)
+                        Text(ai.keyStored ? "已保存在 macOS 钥匙串（不写入偏好、日志与备份）" : "未保存密钥（Ollama 本地服务可留空）")
                             .font(LFFont.caption(scale: scale, weight: .regular))
                             .foregroundStyle(LFColor.textSecondary)
                         Spacer()
                         Button {
-                            Task { await appModel.testAIConnection() }
+                            Task { await ai.testConnection(prefs: appModel.prefs) { appModel.showToast($0) } }
                         } label: {
-                            Label("测试连接", systemImage: "antenna.radiowaves.left.and.right")
+                            HStack(spacing: 5) {
+                                if ai.isTestingConnection {
+                                    ProgressView().controlSize(.small)
+                                } else {
+                                    Image(systemName: "antenna.radiowaves.left.and.right")
+                                }
+                                Text("测试连接")
+                            }
                         }
                         .buttonStyle(LFButtonStyle(variant: .secondary, size: .small))
+                        .disabled(ai.isTestingConnection)
                     }
 
-                    if let status = appModel.aiTestStatus, !status.isEmpty {
+                    if let status = ai.testStatus, !status.isEmpty {
                         Text(status)
                             .font(LFFont.footnote(scale: scale))
-                            .foregroundStyle(status.hasPrefix("连接成功") ? LFColor.success : LFColor.danger)
+                            .foregroundStyle(ai.testSucceeded == true ? LFColor.success : (ai.testSucceeded == false ? LFColor.danger : LFColor.textSecondary))
                             .textSelection(.enabled)
                     }
+                }
+            }
+
+            settingsGroup(title: "本地缓存") {
+                settingRow(title: "AI 响应缓存", subtitle: "相同任务与输入会优先命中本地 SQLite 缓存以节省费用与响应时间") {
+                    Button("清空 AI 缓存") {
+                        Task { await appModel.clearAICache() }
+                    }
+                    .buttonStyle(LFButtonStyle(variant: .secondary, size: .small))
                 }
             }
         }

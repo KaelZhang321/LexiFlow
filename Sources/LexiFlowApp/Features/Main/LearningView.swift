@@ -4,6 +4,7 @@ import LexiFlowCore
 
 struct LearningView: View {
     @EnvironmentObject var appModel: AppModel
+    @ObservedObject var session: ReviewSessionModel
     @Environment(\.lfFontScale) private var scale
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -11,8 +12,6 @@ struct LearningView: View {
     @State private var showMediaLinks = false
     @State private var showCompactModes = false
     @State private var cardTransitionID = UUID()
-
-    private var session: ReviewSessionModel { appModel.reviewSession }
 
     private var remaining: Int {
         appModel.stats.dueReview + appModel.stats.newAvailable
@@ -619,7 +618,7 @@ struct LearningView: View {
                     }
                 }
 
-                let roots = WordRootsView.merged(dictionaryRoots: entry.dictionaryRoots, word: card.word)
+                let roots = LFRootFormula.merged(dictionaryRoots: entry.dictionaryRoots, word: card.word)
                 Divider().overlay(LFColor.borderSubtle)
                 VStack(alignment: .leading, spacing: LFSpacing.sm) {
                     LFOverline(title: "词根词缀")

@@ -745,25 +745,30 @@ public actor UserStore {
             .sorted { $0.count != $1.count ? $0.count > $1.count : $0.tag.localizedCompare($1.tag) == .orderedAscending }
     }
 
+    /// 单次 SQL 聚合查询返回 6 个筛选器计数（避免 6 次独立往返）。
     public func fetchFilterCounts(now: Date = Date(), dayBoundaryHour: Int = 4) throws -> [VocabFilter: Int] {
-        var counts: [VocabFilter: Int] = [:]
         let todayStart = Self.unix(ReviewMath.logicalDayStart(for: now, boundaryHour: dayBoundaryHour))
-        counts[.active] = try connection.query("SELECT COUNT(*) AS v FROM vocab_items WHERE deleted_at IS NULL AND is_archived = 0").first?.int("v") ?? 0
-        counts[.today] = try connection.query("SELECT COUNT(*) AS v FROM vocab_items WHERE deleted_at IS NULL AND is_archived = 0 AND created_at >= ?",
-                                                   bind: [.integer(todayStart)]).first?.int("v") ?? 0
-        counts[.due] = try connection.query("""
-            SELECT COUNT(*) AS v FROM vocab_items v
-            JOIN fsrs_cards c ON c.vocab_id = v.id
-            WHERE v.deleted_at IS NULL AND v.is_archived = 0 AND c.due_at <= ?
-            """, bind: [.integer(Self.unix(now))]).first?.int("v") ?? 0
-        counts[.mastered] = try connection.query("""
-            SELECT COUNT(*) AS v FROM vocab_items v
-            JOIN fsrs_cards c ON c.vocab_id = v.id
-            WHERE v.deleted_at IS NULL AND v.is_archived = 0 AND c.state = 2 AND c.stability >= 21
-            """).first?.int("v") ?? 0
-        counts[.archived] = try connection.query("SELECT COUNT(*) AS v FROM vocab_items WHERE deleted_at IS NULL AND is_archived = 1").first?.int("v") ?? 0
-        counts[.all] = try connection.query("SELECT COUNT(*) AS v FROM vocab_items WHERE deleted_at IS NULL").first?.int("v") ?? 0
-        return counts
+        let nowUnix = Self.unix(now)
+        let row = try connection.query("""
+            SELECT
+                COUNT(*) AS all_c,
+                SUM(CASE WHEN v.is_archived = 0 THEN 1 ELSE 0 END) AS active_c,
+                SUM(CASE WHEN v.is_archived = 1 THEN 1 ELSE 0 END) AS archived_c,
+                SUM(CASE WHEN v.is_archived = 0 AND v.created_at >= ? THEN 1 ELSE 0 END) AS today_c,
+                SUM(CASE WHEN v.is_archived = 0 AND c.state != 0 AND c.due_at IS NOT NULL AND c.due_at <= ? THEN 1 ELSE 0 END) AS due_c,
+                SUM(CASE WHEN v.is_archived = 0 AND c.state = 2 AND c.scheduled_days >= 21 AND c.stability >= 10 THEN 1 ELSE 0 END) AS mastered_c
+            FROM vocab_items v
+            LEFT JOIN fsrs_cards c ON c.vocab_id = v.id
+            WHERE v.deleted_at IS NULL
+            """, bind: [.integer(todayStart), .integer(nowUnix)]).first
+        return [
+            .all: row?.int("all_c") ?? 0,
+            .active: row?.int("active_c") ?? 0,
+            .archived: row?.int("archived_c") ?? 0,
+            .today: row?.int("today_c") ?? 0,
+            .due: row?.int("due_c") ?? 0,
+            .mastered: row?.int("mastered_c") ?? 0
+        ]
     }
 
     public func fetchSingleDueCard(vocabID: String, now: Date = Date()) throws -> DueCard? {

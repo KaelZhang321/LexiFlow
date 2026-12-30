@@ -32,7 +32,7 @@ final class MenuBarController: NSObject {
             .environment(\.lfFontScale, appModel.fontScale)
             .environment(\.lfAccentStyle, appModel.prefs.accentStyle)
         popover.contentViewController = NSHostingController(rootView: root)
-        popover.contentSize = NSSize(width: Theme.popoverWidth, height: 380)
+        popover.contentSize = NSSize(width: LFSpacing.popoverWidth, height: 380)
         popover.behavior = .transient
         popover.animates = true
 

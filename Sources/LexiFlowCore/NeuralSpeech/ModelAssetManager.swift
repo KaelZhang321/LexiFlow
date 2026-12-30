@@ -81,7 +81,7 @@ public final class ModelAssetManager: ObservableObject {
             guard let self else { return }
             do {
                 try self.fileManager.createDirectory(at: self.directory, withIntermediateDirectories: true)
-                try await KokoroAneResourceDownloader.ensureModels(directory: self.directory) { progress in
+                try await KokoroAneResourceDownloader.ensureModels(directory: self.directory) { [weak self] progress in
                     Task { @MainActor [weak self] in
                         guard let self else { return }
                         let percent = min(100, max(0, Int(progress.fractionCompleted * 100)))

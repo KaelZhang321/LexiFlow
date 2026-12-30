@@ -32,7 +32,7 @@ final class FloatingPanelController: NSObject, NSWindowDelegate {
             .environment(\.lfAccentStyle, appModel.prefs.accentStyle)
         self.hosting = NSHostingController(rootView: AnyView(root))
 
-        let rect = NSRect(x: 0, y: 0, width: Theme.panelWidth, height: 200)
+        let rect = NSRect(x: 0, y: 0, width: LFSpacing.panelWidth, height: 200)
         self.panel = FloatingPanel(
             contentRect: rect,
             styleMask: [.borderless, .nonactivatingPanel, .fullSizeContentView],
@@ -122,11 +122,11 @@ final class FloatingPanelController: NSObject, NSWindowDelegate {
 
     private func refreshLayout(forcePosition: Bool = false) {
         guard panel.isVisible || forcePosition else { return }
-        let fitting = hosting.sizeThatFits(in: NSSize(width: Theme.panelWidth, height: 2000))
-        let height = min(max(fitting.height, 90), min(Theme.panelMaxHeight, 420))
+        let fitting = hosting.sizeThatFits(in: NSSize(width: LFSpacing.panelWidth, height: 2000))
+        let height = min(max(fitting.height, 90), LFSpacing.panelMaxHeight)
         var frame = panel.frame
         let top = frame.maxY
-        frame.size = NSSize(width: Theme.panelWidth, height: height)
+        frame.size = NSSize(width: LFSpacing.panelWidth, height: height)
         if forcePosition || frame.origin.equalTo(.zero) {
             frame.origin = targetOrigin(for: frame.size)
         } else {

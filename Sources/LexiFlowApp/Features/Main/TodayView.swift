@@ -56,7 +56,7 @@ struct TodayView: View {
         }
         .background(LFColor.bgWindow)
         .onAppear {
-            Task { await appModel.refreshStats() }
+            Task { await appModel.refreshAnalytics() }
         }
     }
 

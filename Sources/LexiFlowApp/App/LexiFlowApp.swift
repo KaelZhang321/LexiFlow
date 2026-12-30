@@ -42,8 +42,8 @@ struct LexiFlowApp: App {
                 .keyboardShortcut(",", modifiers: .command)
             }
             CommandMenu("导航") {
-                Button("今日") { appModel.section = .today }.keyboardShortcut("0", modifiers: .command)
                 Button("翻译") { appModel.section = .translate }.keyboardShortcut("1", modifiers: .command)
+                Button("今日") { appModel.section = .today }.keyboardShortcut("0", modifiers: .command)
                 Button("词典") { appModel.section = .dictionary }.keyboardShortcut("2", modifiers: .command)
                 Button("生词本") { appModel.section = .vocabulary }.keyboardShortcut("3", modifiers: .command)
                 Button("学习") { appModel.section = .learning }.keyboardShortcut("4", modifiers: .command)

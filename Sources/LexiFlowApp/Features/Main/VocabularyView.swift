@@ -23,6 +23,7 @@ struct VocabularyView: View {
     @State private var activeTab: DetailTab = .details
     @State private var newContextText = ""
     @State private var noteText = ""
+    @State private var noteSaveTask: Task<Void, Never>?
     @State private var tagInput = ""
     @State private var savedIndicator = false
     @State private var showAddSheet = false
@@ -627,7 +628,7 @@ struct VocabularyView: View {
 
             let roots: [RootAffix] = {
                 if let entry = appModel.selectedEntry {
-                    return WordRootsView.merged(dictionaryRoots: entry.dictionaryRoots, word: entry.word)
+                    return LFRootFormula.merged(dictionaryRoots: entry.dictionaryRoots, word: entry.word)
                 }
                 return WordRootAnalyzer.analyze(word: item.lemma.isEmpty ? item.word : item.lemma)
             }()
@@ -787,8 +788,10 @@ struct VocabularyView: View {
                     .clipShape(RoundedRectangle(cornerRadius: LFRadius.md, style: .continuous))
                     .onChange(of: noteText) { _, newVal in
                         guard newVal != item.customNote else { return }
-                        Task {
+                        noteSaveTask?.cancel()
+                        noteSaveTask = Task {
                             try? await Task.sleep(for: .milliseconds(600))
+                            guard !Task.isCancelled else { return }
                             if noteText == newVal && appModel.selectedVocabID == item.id {
                                 await appModel.updateNoteForSelected(newVal)
                                 flashSaved()

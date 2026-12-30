@@ -64,6 +64,19 @@ public enum AITaskType: String, CaseIterable, Codable, Sendable, Identifiable {
         }
     }
 
+    public var shortTitle: String {
+        switch self {
+        case .wordExplanation: return "单词讲解"
+        case .explainContext: return "语境解释"
+        case .polish: return "表达润色"
+        case .grammar: return "语法解析"
+        case .sentenceMaking: return "语境造句"
+        case .synonymDiscrimination: return "近义辨析"
+        case .weakWordAnalysis: return "错词诊断"
+        case .readingGeneration: return "主题阅读"
+        }
+    }
+
     public var systemImage: String {
         switch self {
         case .wordExplanation: return "character.book.closed"
@@ -79,34 +92,50 @@ public enum AITaskType: String, CaseIterable, Codable, Sendable, Identifiable {
 
     public var inputPlaceholder: String {
         switch self {
-        case .wordExplanation, .sentenceMaking, .synonymDiscrimination: return "输入英语单词或短语，例如 abandon"
-        case .explainContext: return "输入要解释的句子或段落（可在下方补充上下文）"
-        case .polish: return "输入需要润色的英文或中文表达"
-        case .grammar: return "输入需要语法解析的英文句子"
-        case .weakWordAnalysis: return "输入近期错词 / 复习记录（每行一个词或一条记录）"
-        case .readingGeneration: return "输入阅读主题或关键词，例如 AI and education"
+        case .wordExplanation, .sentenceMaking, .synonymDiscrimination:
+            return "输入英语单词或短语，例如 efficient"
+        case .explainContext:
+            return "输入要解释的句子或段落（可在下方补充语境）"
+        case .polish:
+            return "输入需要润色的英文或中文表达"
+        case .grammar:
+            return "输入需要语法解析的英文句子"
+        case .weakWordAnalysis:
+            return "输入近期错词或易混词（每行一个）"
+        case .readingGeneration:
+            return "输入阅读主题或关键词，例如 AI and education"
         }
     }
 
     public var systemPrompt: String {
-        let base = "你是 LexiFlow 的英语学习助手。请使用简体中文解释，必要时保留英文原词；输出结构清晰的 Markdown，避免冗长寒暄。不要编造词典来源或引用；不确定时明确说明。"
+        let base = """
+        你是 LexiFlow 的英语学习助手。请用简体中文作答（英文词句保留原文），输出精炼、结构清晰的 Markdown，直接切入主题，不要客套寒暄。不编造词典出处；不确定时直接说明。
+        """
         switch self {
         case .wordExplanation:
-            return base + "\n任务：讲解给定单词。必须包含：1) 核心释义与常见词性；2) 词根词缀与构词记忆；3) 近义词与反义词（各列 3-5 个并区分用法）；4) 常见搭配；5) 两个地道双语例句；6) 易错点或记忆技巧。"
+            return base + """
+            \n请按以下结构讲解单词：
+            **核心释义**：常见词性与精准中文含义
+            **构词记忆**：词根词缀拆分与记忆锚点
+            **近义词与反义词**：各列 2–4 个并点明核心差异
+            **高频搭配**：3–5 个地道搭配
+            **双语例句**：2 句真实语境例句（附中文）
+            **易错提醒**：1 条常见误区或搭配陷阱
+            """
         case .explainContext:
-            return base + "\n任务：结合给定上下文解释输入内容的含义，分析语法结构、关键搭配与地道用法，并给出一个可迁移例句。"
+            return base + "\n结合上下文解释输入内容的准确含义、隐含语气、关键搭配与句式亮点，并给出 1 个可迁移例句。"
         case .polish:
-            return base + "\n任务：润色输入表达。先给出“润色版”，再列出关键修改及理由，最后给出更地道/正式的替代表达。保持原意，不添加原文没有的信息。"
+            return base + "\n先给出**润色版本**，再以要点说明 2–4 处关键改动原因，最后提供 1 个更正式或更地道的替代表达。严格保留原意。"
         case .grammar:
-            return base + "\n任务：解析句子的语法：主干、句子成分、时态语态、从句/非谓语、关键搭配；最后用一句话说明如何仿写。"
+            return base + "\n拆解句子主干、从句/非谓语结构、时态语态与关键词组，最后给出 1 句可直接套用的仿写模板。"
         case .sentenceMaking:
-            return base + "\n任务：围绕输入单词或结构，写出 3 个由易到难、语境不同的英文例句，每句附中文翻译，并标注一个可替换表达。"
+            return base + "\n围绕输入词/结构写出 3 个由浅入深、场景不同的地道英文例句（日常/职场/学术），每句附中文翻译与 1 个可替换表达。"
         case .synonymDiscrimination:
-            return base + "\n任务：对输入单词及其常见近义词做辨析：列出每个词的核心含义、语气强弱、典型搭配、一个例句，并给出选择建议。"
+            return base + "\n对比输入词与 3–4 个核心近义词：分别说明语义侧重、语气强弱、典型搭配与 1 条例句，最后给出一句话选词口诀。"
         case .weakWordAnalysis:
-            return base + "\n任务：根据提供的复习/错词记录，归纳 3-5 个最可能的学习薄弱点，分析错误模式，并给出接下来 7 天的可执行复习计划。"
+            return base + "\n归纳这些易错词的 3 个共性薄弱点（词形混淆/熟词僻义/搭配错误等），并给出 7 天可执行复习建议。"
         case .readingGeneration:
-            return base + "\n任务：围绕主题生成一篇约 180-240 词的英文短文（CEFR B1-B2），随后列出 6 个带中文释义的重点词汇、2 个理解题（附答案），并说明可以重点学习的 2 个句型。"
+            return base + "\n围绕主题写一篇 180–230 词的英文短文（B1–B2），随后列出 6 个带中文释义的重点词、2 道理解题（附简答）与 2 个可模仿句型。"
         }
     }
 
@@ -131,6 +160,16 @@ public struct OllamaModelInfo: Sendable, Equatable, Identifiable {
         self.name = name
         self.modifiedAt = modifiedAt
         self.sizeBytes = sizeBytes
+    }
+}
+
+public struct AIPingResult: Sendable, Equatable {
+    public var reply: String
+    public var latencyMs: Int
+
+    public init(reply: String, latencyMs: Int) {
+        self.reply = reply
+        self.latencyMs = latencyMs
     }
 }
 
@@ -160,29 +199,77 @@ public enum AIError: LocalizedError, Equatable {
     case invalidResponse
     case httpStatus(Int, String)
     case emptyResponse
+    case serverError(String)
 
     public var errorDescription: String? {
         switch self {
-        case .missingAPIKey: return "尚未配置 API Key，请先在设置 → AI 助手中保存密钥。"
-        case .invalidBaseURL: return "AI 服务地址无效，请在设置中检查 Base URL。"
-        case .invalidResponse: return "AI 服务返回了无法识别的响应。"
+        case .missingAPIKey:
+            return "尚未配置 API Key，请先在设置 → AI 助手中保存密钥。"
+        case .invalidBaseURL:
+            return "AI 服务地址无效，请检查 Base URL（需包含 http:// 或 https://）。"
+        case .invalidResponse:
+            return "AI 服务返回了无法识别的响应格式。"
         case .httpStatus(let code, let body):
-            let detail = body.isEmpty ? "" : "：\(body)"
-            return "AI 服务请求失败（HTTP \(code)）\(detail)"
-        case .emptyResponse: return "AI 服务返回了空内容。"
+            let hint: String
+            switch code {
+            case 401: hint = "API Key 无效或已过期"
+            case 403: hint = "无权访问该模型或接口"
+            case 404: hint = "接口地址或模型名称不存在"
+            case 429: hint = "请求过于频繁或额度不足"
+            case 500...599: hint = "服务端暂时不可用，请稍后重试"
+            default: hint = "请求失败"
+            }
+            let detail = body.isEmpty ? "" : "（\(body)）"
+            return "\(hint) [HTTP \(code)]\(detail)"
+        case .emptyResponse:
+            return "AI 服务返回了空内容。"
+        case .serverError(let message):
+            return "AI 服务返回错误：\(message)"
         }
+    }
+
+    public static func friendlyMessage(for error: Error, provider: AIProviderKind) -> String {
+        if let aiErr = error as? AIError {
+            return aiErr.localizedDescription
+        }
+        if let urlError = error as? URLError {
+            switch urlError.code {
+            case .cannotConnectToHost, .cannotFindHost, .networkConnectionLost:
+                if provider == .ollama {
+                    return "无法连接本地 Ollama 服务，请先启动 Ollama（终端运行 ollama serve）。"
+                }
+                return "无法连接到 AI 服务地址，请检查网络或 Base URL。"
+            case .timedOut:
+                return "AI 请求超时，请稍后重试或切换响应更快的模型。"
+            default:
+                break
+            }
+        }
+        return error.localizedDescription
     }
 }
 
-/// 支持 OpenAI 兼容、Anthropic 与 Ollama 的 BYOK 流式客户端。
+/// 支持 OpenAI 兼容、Anthropic 与 Ollama 的轻量 BYOK 流式客户端。
+/// 使用独立 ephemeral URLSession：零磁盘缓存、零 Cookie、最小内存占用。
 public struct AIClient: Sendable {
     public let config: AIConfig
+
+    private static let session: URLSession = {
+        let cfg = URLSessionConfiguration.ephemeral
+        cfg.urlCache = nil
+        cfg.httpCookieStorage = nil
+        cfg.httpShouldSetCookies = false
+        cfg.requestCachePolicy = .reloadIgnoringLocalCacheData
+        cfg.timeoutIntervalForRequest = 60
+        cfg.timeoutIntervalForResource = 180
+        return URLSession(configuration: cfg)
+    }()
 
     public init(config: AIConfig) {
         self.config = config
     }
 
-    // MARK: Cache keys
+    // MARK: - Cache Keys
 
     public static func sourceHash(task: AITaskType, input: String, context: String) -> String {
         sha256Hex("\(task.rawValue)\n\(input.trimmed)\n\(context.trimmed)")
@@ -193,59 +280,95 @@ public struct AIClient: Sendable {
         sha256Hex("\(provider.rawValue)|\(baseURL.trimmed)|\(model.trimmed)|\(sourceHash(task: task, input: input, context: context))")
     }
 
-    public var cacheKeyForCurrentTask: (AITaskType, String, String) -> String {
-        { task, input, context in
-            Self.cacheKey(task: task, provider: config.provider, baseURL: config.baseURL,
-                          model: config.model, input: input, context: context)
-        }
-    }
-
     private static func sha256Hex(_ text: String) -> String {
         let digest = SHA256.hash(data: Data(text.utf8))
         return digest.map { String(format: "%02x", $0) }.joined()
     }
 
-    // MARK: Requests
+    // MARK: - Endpoint Normalization (Pure & Testable)
 
-    private func makeRequest(system: String, user: String, maxTokens: Int = 1400) throws -> URLRequest {
+    public static func resolveChatEndpoint(provider: AIProviderKind, rawBaseURL: String) throws -> URL {
+        let cleaned = stripTrailingSlashes(rawBaseURL.trimmed)
+        guard !cleaned.isEmpty, let url = URL(string: cleaned),
+              let scheme = url.scheme?.lowercased(), scheme == "http" || scheme == "https",
+              url.host != nil else {
+            throw AIError.invalidBaseURL
+        }
+        let lowerPath = url.path.lowercased()
+        switch provider {
+        case .openAICompatible:
+            if lowerPath.hasSuffix("/chat/completions") { return url }
+            if lowerPath.isEmpty || lowerPath == "/" {
+                return url.appendingPathComponent("v1/chat/completions")
+            }
+            return url.appendingPathComponent("chat/completions")
+        case .anthropic:
+            if lowerPath.hasSuffix("/messages") { return url }
+            if lowerPath.hasSuffix("/v1") { return url.appendingPathComponent("messages") }
+            return url.appendingPathComponent("v1/messages")
+        case .ollama:
+            let root = normalizeOllamaRoot(url)
+            return root.appendingPathComponent("api/chat")
+        }
+    }
+
+    public static func resolveOllamaTagsEndpoint(rawBaseURL: String) throws -> URL {
+        let cleaned = stripTrailingSlashes(rawBaseURL.trimmed)
+        guard !cleaned.isEmpty, let url = URL(string: cleaned),
+              let scheme = url.scheme?.lowercased(), scheme == "http" || scheme == "https",
+              url.host != nil else {
+            throw AIError.invalidBaseURL
+        }
+        let root = normalizeOllamaRoot(url)
+        return root.appendingPathComponent("api/tags")
+    }
+
+    private static func normalizeOllamaRoot(_ url: URL) -> URL {
+        var text = stripTrailingSlashes(url.absoluteString)
+        for suffix in ["/api/chat", "/api/tags", "/api", "/v1"] {
+            if text.lowercased().hasSuffix(suffix) {
+                text = String(text.dropLast(suffix.count))
+                break
+            }
+        }
+        return URL(string: stripTrailingSlashes(text)) ?? url
+    }
+
+    private static func stripTrailingSlashes(_ value: String) -> String {
+        var s = value
+        while s.hasSuffix("/") { s.removeLast() }
+        return s
+    }
+
+    // MARK: - Requests
+
+    private func makeRequest(system: String, user: String, stream: Bool, maxTokens: Int = 1400) throws -> URLRequest {
         let key = config.apiKey.trimmed
         if config.provider.requiresAPIKey && key.isEmpty {
             throw AIError.missingAPIKey
         }
-        let trimmedBase = config.baseURL.trimmed
-        let rawBase = trimmedBase.hasSuffix("/") ? String(trimmedBase.dropLast()) : trimmedBase
-        guard !rawBase.isEmpty, let base = URL(string: rawBase) else {
-            throw AIError.invalidBaseURL
-        }
-
-        let endpoint: URL
-        switch config.provider {
-        case .openAICompatible:
-            endpoint = base.appendingPathComponent("chat/completions")
-        case .anthropic:
-            if rawBase.hasSuffix("/v1") {
-                endpoint = base.appendingPathComponent("messages")
-            } else {
-                endpoint = base.appendingPathComponent("v1/messages")
-            }
-        case .ollama:
-            endpoint = base.appendingPathComponent("api/chat")
-        }
+        let endpoint = try Self.resolveChatEndpoint(provider: config.provider, rawBaseURL: config.baseURL)
+        let model = config.model.trimmed.isEmpty ? config.provider.defaultModel : config.model.trimmed
 
         var request = URLRequest(url: endpoint)
         request.httpMethod = "POST"
-        request.timeoutInterval = 120
+        request.timeoutInterval = stream ? 120 : 30
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        if stream {
+            request.setValue(config.provider == .ollama ? "application/x-ndjson, application/json" : "text/event-stream, application/json",
+                             forHTTPHeaderField: "Accept")
+        }
 
-        var body: [String: Any] = [:]
+        let body: [String: Any]
         switch config.provider {
         case .openAICompatible:
             if !key.isEmpty {
                 request.setValue("Bearer \(key)", forHTTPHeaderField: "Authorization")
             }
             body = [
-                "model": config.model.trimmed,
-                "stream": true,
+                "model": model,
+                "stream": stream,
+                "max_tokens": maxTokens,
                 "messages": [
                     ["role": "system", "content": system],
                     ["role": "user", "content": user]
@@ -256,9 +379,9 @@ public struct AIClient: Sendable {
             request.setValue(config.anthropicVersion.trimmed.isEmpty ? "2023-06-01" : config.anthropicVersion.trimmed,
                              forHTTPHeaderField: "anthropic-version")
             body = [
-                "model": config.model.trimmed,
+                "model": model,
                 "max_tokens": maxTokens,
-                "stream": true,
+                "stream": stream,
                 "system": system,
                 "messages": [
                     ["role": "user", "content": user]
@@ -269,8 +392,8 @@ public struct AIClient: Sendable {
                 request.setValue("Bearer \(key)", forHTTPHeaderField: "Authorization")
             }
             body = [
-                "model": config.model.trimmed,
-                "stream": true,
+                "model": model,
+                "stream": stream,
                 "messages": [
                     ["role": "system", "content": system],
                     ["role": "user", "content": user]
@@ -281,7 +404,7 @@ public struct AIClient: Sendable {
         return request
     }
 
-    // MARK: Public API
+    // MARK: - Streaming & Completion
 
     public func stream(task: AITaskType, input: String, context: String = "") -> AsyncThrowingStream<String, Error> {
         let system = task.systemPrompt
@@ -290,31 +413,39 @@ public struct AIClient: Sendable {
         return AsyncThrowingStream { continuation in
             let handle = Task {
                 do {
-                    let request = try makeRequest(system: system, user: user)
-                    let (bytes, response) = try await URLSession.shared.bytes(for: request)
+                    let request = try makeRequest(system: system, user: user, stream: true)
+                    let (bytes, response) = try await Self.session.bytes(for: request)
                     guard let http = response as? HTTPURLResponse else { throw AIError.invalidResponse }
                     guard (200..<300).contains(http.statusCode) else {
-                        var body = ""
+                        var errBody = ""
                         for try await line in bytes.lines {
-                            body += line
-                            if body.count > 600 { break }
+                            errBody += line
+                            if errBody.count > 600 { break }
                         }
-                        throw AIError.httpStatus(http.statusCode, Self.errorDetail(from: body))
+                        throw AIError.httpStatus(http.statusCode, Self.errorDetail(from: errBody))
                     }
+
                     let contentType = (http.value(forHTTPHeaderField: "Content-Type") ?? "").lowercased()
-                    if contentType.contains("text/event-stream") {
+                    let isLineStream = contentType.contains("text/event-stream")
+                        || contentType.contains("ndjson")
+                        || provider == .ollama
+
+                    if isLineStream {
                         for try await line in bytes.lines {
                             if Task.isCancelled { break }
-                            guard let chunk = Self.parseSSELine(line, provider: provider), !chunk.isEmpty else { continue }
-                            continuation.yield(chunk)
+                            let parsed = try Self.parseStreamLine(line, provider: provider)
+                            if let chunk = parsed, !chunk.isEmpty {
+                                continuation.yield(chunk)
+                            }
                         }
                     } else {
-                        var data = Data()
-                        for try await byte in bytes {
+                        var lines: [String] = []
+                        for try await line in bytes.lines {
                             if Task.isCancelled { break }
-                            data.append(byte)
+                            lines.append(line)
                         }
-                        let text = Self.parseFullResponse(data, provider: provider)
+                        let payload = Data(lines.joined(separator: "\n").utf8)
+                        let text = try Self.parseFullResponse(payload, provider: provider)
                         if !text.isEmpty { continuation.yield(text) }
                     }
                     continuation.finish()
@@ -338,22 +469,17 @@ public struct AIClient: Sendable {
         return trimmed
     }
 
-    /// 发现 Ollama 本地模型（GET {baseURL}/api/tags）。
+    /// 发现 Ollama 本地模型（自动兼容 http://localhost:11434 与 /v1 后缀）。
     public func listLocalModels() async throws -> [OllamaModelInfo] {
-        let trimmedBase = config.baseURL.trimmed
-        let rawBase = trimmedBase.hasSuffix("/") ? String(trimmedBase.dropLast()) : trimmedBase
-        guard !rawBase.isEmpty, let base = URL(string: rawBase) else {
-            throw AIError.invalidBaseURL
-        }
-        let endpoint = base.appendingPathComponent("api/tags")
+        let endpoint = try Self.resolveOllamaTagsEndpoint(rawBaseURL: config.baseURL)
         var request = URLRequest(url: endpoint)
         request.httpMethod = "GET"
-        request.timeoutInterval = 15
+        request.timeoutInterval = 12
         let key = config.apiKey.trimmed
         if !key.isEmpty {
             request.setValue("Bearer \(key)", forHTTPHeaderField: "Authorization")
         }
-        let (data, response) = try await URLSession.shared.data(for: request)
+        let (data, response) = try await Self.session.data(for: request)
         guard let http = response as? HTTPURLResponse else { throw AIError.invalidResponse }
         guard (200..<300).contains(http.statusCode) else {
             let text = String(data: data, encoding: .utf8) ?? ""
@@ -362,7 +488,6 @@ public struct AIClient: Sendable {
         return Self.parseOllamaModels(data: data)
     }
 
-    /// 解析 Ollama /api/tags 响应；独立出来便于单元测试。
     public static func parseOllamaModels(data: Data) -> [OllamaModelInfo] {
         guard let object = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
               let models = object["models"] as? [[String: Any]] else { return [] }
@@ -380,55 +505,69 @@ public struct AIClient: Sendable {
         return result.sorted { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending }
     }
 
-    /// 设置页“测试连接”：发送极小的请求验证地址、密钥与模型。
-    public func ping() async throws -> String {
-        let request = try makeRequest(system: "You are a connection test. Reply with OK only.", user: "ping", maxTokens: 16)
-        // ping 不需要流式：构建非流式请求体以兼容只返回 JSON 的服务。
-        var plain = request
-        if let body = request.httpBody,
-           var object = try? JSONSerialization.jsonObject(with: body) as? [String: Any] {
-            object["stream"] = false
-            plain.httpBody = try? JSONSerialization.data(withJSONObject: object, options: [])
-        }
-        let (data, response) = try await URLSession.shared.data(for: plain)
+    /// 设置页“测试连接”：非流式最小请求，返回回复与往返耗时。
+    public func ping() async throws -> AIPingResult {
+        let started = Date()
+        let request = try makeRequest(system: "Reply with OK only.", user: "ping", stream: false, maxTokens: 16)
+        let (data, response) = try await Self.session.data(for: request)
+        let latencyMs = max(1, Int(Date().timeIntervalSince(started) * 1000))
         guard let http = response as? HTTPURLResponse else { throw AIError.invalidResponse }
         guard (200..<300).contains(http.statusCode) else {
             let text = String(data: data, encoding: .utf8) ?? ""
             throw AIError.httpStatus(http.statusCode, Self.errorDetail(from: text))
         }
-        let text = Self.parseFullResponse(data, provider: config.provider).trimmed
+        let text = try Self.parseFullResponse(data, provider: config.provider).trimmed
         if text.isEmpty { throw AIError.emptyResponse }
-        return text
+        return AIPingResult(reply: text, latencyMs: latencyMs)
     }
 
-    // MARK: Response parsing
+    // MARK: - Response Parsing (Public static for unit tests)
 
-    private static func errorDetail(from raw: String) -> String {
+    public static func errorDetail(from raw: String) -> String {
         let text = raw.trimmed
         if let data = text.data(using: .utf8),
-           let object = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
-           let error = object["error"] as? [String: Any],
-           let message = error["message"] as? String {
-            return message
+           let object = try? JSONSerialization.jsonObject(with: data) as? [String: Any] {
+            if let error = object["error"] as? [String: Any],
+               let message = error["message"] as? String, !message.trimmed.isEmpty {
+                return message.trimmed
+            }
+            if let errorStr = object["error"] as? String, !errorStr.trimmed.isEmpty {
+                return errorStr.trimmed
+            }
+            if let message = object["message"] as? String, !message.trimmed.isEmpty {
+                return message.trimmed
+            }
         }
         return String(text.prefix(240))
     }
 
-    private static func parseSSELine(_ line: String, provider: AIProviderKind) -> String? {
+    public static func parseStreamLine(_ line: String, provider: AIProviderKind) throws -> String? {
         let trimmed = line.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else { return nil }
+
         if provider == .ollama {
             guard let data = trimmed.data(using: .utf8),
                   let object = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else { return nil }
-            let done = object["done"] as? Bool ?? false
-            if done { return nil }
-            return (object["message"] as? [String: Any])?["content"] as? String
+            if let errMsg = extractErrorMessage(from: object) {
+                throw AIError.serverError(errMsg)
+            }
+            if (object["done"] as? Bool) == true { return nil }
+            if let content = (object["message"] as? [String: Any])?["content"] as? String {
+                return content
+            }
+            return object["response"] as? String
         }
+
         guard trimmed.hasPrefix("data:") else { return nil }
         let payload = trimmed.dropFirst(5).trimmingCharacters(in: .whitespaces)
-        if payload == "[DONE]" { return nil }
+        if payload == "[DONE]" || payload.isEmpty { return nil }
         guard let data = payload.data(using: .utf8),
               let object = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else { return nil }
+
+        if let errMsg = extractErrorMessage(from: object) {
+            throw AIError.serverError(errMsg)
+        }
+
         switch provider {
         case .openAICompatible:
             let choices = object["choices"] as? [[String: Any]]
@@ -456,11 +595,26 @@ public struct AIClient: Sendable {
         }
     }
 
-    private static func parseFullResponse(_ data: Data, provider: AIProviderKind) -> String {
+    public static func parseFullResponse(_ data: Data, provider: AIProviderKind) throws -> String {
         guard !data.isEmpty else { return "" }
         guard let object = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else {
-            return String(data: data, encoding: .utf8) ?? ""
+            // 若是 NDJSON 多行响应，逐行提取拼接
+            if let raw = String(data: data, encoding: .utf8) {
+                var joined = ""
+                for line in raw.split(separator: "\n", omittingEmptySubsequences: true) {
+                    if let chunk = try parseStreamLine(String(line), provider: provider) {
+                        joined += chunk
+                    }
+                }
+                if !joined.isEmpty { return joined }
+            }
+            throw AIError.invalidResponse
         }
+
+        if let errMsg = extractErrorMessage(from: object) {
+            throw AIError.serverError(errMsg)
+        }
+
         switch provider {
         case .openAICompatible:
             if let choices = object["choices"] as? [[String: Any]] {
@@ -485,10 +639,22 @@ public struct AIClient: Sendable {
                 return response
             }
         }
-        if let error = object["error"] as? [String: Any],
-           let message = error["message"] as? String {
-            return message
-        }
         return ""
+    }
+
+    private static func extractErrorMessage(from object: [String: Any]) -> String? {
+        if let err = object["error"] as? [String: Any],
+           let msg = err["message"] as? String, !msg.trimmed.isEmpty {
+            return msg.trimmed
+        }
+        if let errStr = object["error"] as? String, !errStr.trimmed.isEmpty {
+            return errStr.trimmed
+        }
+        if (object["type"] as? String) == "error",
+           let err = object["error"] as? [String: Any],
+           let msg = err["message"] as? String, !msg.trimmed.isEmpty {
+            return msg.trimmed
+        }
+        return nil
     }
 }

@@ -18,7 +18,12 @@ APP_ROOT = ROOT / "Sources" / "LexiFlowApp"
 
 HALF_PT_FONT = re.compile(r"\.font\(\.system\(size:\s*\d+\.5\b")
 RAW_SWIFTUI_COLOR = re.compile(r"\bColor\.(black|white|red|blue|green|orange|yellow|purple|gray)\b")
-RAW_TEXT_FONT = re.compile(r"Text\([^)]*\)\s*\n\s*\.font\(\.system\(size:")
+LEGACY_THEME = re.compile(r"\bTheme\.")
+LEGACY_WRAPPERS = re.compile(
+    r"\b(PrimaryButtonStyle|SecondaryButtonStyle|GhostButtonStyle|AnyButtonStyle|"
+    r"EmptyStateView|ErrorBanner|SectionTitle|WordHeaderView|WordRootsView|"
+    r"WordRelationsView|POSBadge)\b"
+)
 
 
 def main() -> int:
@@ -35,13 +40,17 @@ def main() -> int:
                 findings.append(f"{rel}:{lineno}: 禁止使用半磅字号，请改用 LFFont Token -> {line.strip()[:100]}")
             if RAW_SWIFTUI_COLOR.search(line):
                 findings.append(f"{rel}:{lineno}: 禁止使用硬编码裸色，请改用 LFColor Token -> {line.strip()[:100]}")
+            if LEGACY_THEME.search(line):
+                findings.append(f"{rel}:{lineno}: 禁止使用已废弃的 Theme.*，请使用 LFColor/LFSpacing/LFRadius -> {line.strip()[:100]}")
+            if LEGACY_WRAPPERS.search(line):
+                findings.append(f"{rel}:{lineno}: 禁止使用已清理的旧兼容包装组件，请改用 LF* 组件 -> {line.strip()[:100]}")
 
     if findings:
         print(f"Design System 审计失败，发现 {len(findings)} 项问题：")
         for item in findings:
             print("  - " + item)
         return 1
-    print(f"Design System 审计通过：扫描 {scanned} 个视图文件，无半磅字号与裸色违规。")
+    print(f"Design System 审计通过：扫描 {scanned} 个视图文件，无半磅字号、裸色或旧兼容层违规。")
     return 0
 
 

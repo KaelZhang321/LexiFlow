@@ -64,7 +64,7 @@ struct WordStudyPanel: View {
     }
 
     private var roots: [RootAffix] {
-        WordRootsView.merged(dictionaryRoots: entry.dictionaryRoots, word: entry.word)
+        LFRootFormula.merged(dictionaryRoots: entry.dictionaryRoots, word: entry.word)
     }
 
     private var grammarNotes: [GrammarNote] {
@@ -1032,16 +1032,5 @@ struct WordStudyPanel: View {
         if let url = components.url {
             NSWorkspace.shared.open(url)
         }
-    }
-}
-
-/// 类型擦除按钮样式兼容保留。
-struct AnyButtonStyle: ButtonStyle {
-    private let makeBodyClosure: (Configuration) -> AnyView
-    init<S: ButtonStyle>(_ style: S) {
-        makeBodyClosure = { AnyView(style.makeBody(configuration: $0)) }
-    }
-    func makeBody(configuration: Configuration) -> some View {
-        makeBodyClosure(configuration)
     }
 }

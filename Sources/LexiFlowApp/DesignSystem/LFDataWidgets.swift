@@ -200,6 +200,18 @@ struct LFRootFormula: View {
     var compact: Bool = false
     @Environment(\.lfFontScale) private var scale
 
+    /// 合并词典内置词根与本地规则分析结果（去重；已有词根数据时忽略兜底提示）。
+    static func merged(dictionaryRoots: [RootAffix], word: String) -> [RootAffix] {
+        var result = dictionaryRoots
+        for item in WordRootAnalyzer.analyze(word: word) {
+            if item.kind == .note, !result.isEmpty { continue }
+            if !result.contains(where: { $0.kind == item.kind && $0.text.lowercased() == item.text.lowercased() }) {
+                result.append(item)
+            }
+        }
+        return result
+    }
+
     private var morphemes: [RootAffix] {
         roots.filter { $0.kind != .note }
     }
@@ -671,46 +683,56 @@ struct LFInteractiveWordWrap: View {
     }
 
     var body: some View {
-        LFFlowLayout(horizontalSpacing: 4, verticalSpacing: 4) {
-            ForEach(Array(tokens.enumerated()), id: \.offset) { idx, rawToken in
-                let cleanWord = rawToken.trimmingCharacters(in: CharacterSet.letters.inverted)
-                let isEnglishWord = cleanWord.count >= 2 && cleanWord.unicodeScalars.allSatisfy { CharacterSet.letters.contains($0) && $0.isASCII }
-                let isTarget = highlightWord.map { !($0.isEmpty) && cleanWord.caseInsensitiveCompare($0) == .orderedSame } ?? false
-                let isHovered = hoveredIdx == idx && isEnglishWord
+        // 长文本（>60 词）直接渲染轻量 Text，避免数百个独立 Button/Popover 视图节点占用内存。
+        if tokens.count > 60 {
+            Text(sentence)
+                .font(.system(size: fontSize * scale, weight: .regular, design: serif ? .serif : .default))
+                .foregroundStyle(LFColor.textPrimary)
+                .lfBodyLineSpacing()
+                .textSelection(.enabled)
+                .frame(maxWidth: .infinity, alignment: .leading)
+        } else {
+            LFFlowLayout(horizontalSpacing: 4, verticalSpacing: 4) {
+                ForEach(Array(tokens.enumerated()), id: \.offset) { idx, rawToken in
+                    let cleanWord = rawToken.trimmingCharacters(in: CharacterSet.letters.inverted)
+                    let isEnglishWord = cleanWord.count >= 2 && cleanWord.unicodeScalars.allSatisfy { CharacterSet.letters.contains($0) && $0.isASCII }
+                    let isTarget = highlightWord.map { !($0.isEmpty) && cleanWord.caseInsensitiveCompare($0) == .orderedSame } ?? false
+                    let isHovered = hoveredIdx == idx && isEnglishWord
 
-                if isEnglishWord {
-                    Button {
-                        if NSEvent.modifierFlags.contains(.command) {
-                            appModel.lookupRelatedWord(cleanWord)
-                        } else {
-                            popoverTokenIndex = idx
+                    if isEnglishWord {
+                        Button {
+                            if NSEvent.modifierFlags.contains(.command) {
+                                appModel.lookupRelatedWord(cleanWord)
+                            } else {
+                                popoverTokenIndex = idx
+                            }
+                        } label: {
+                            Text(rawToken)
+                                .font(.system(size: fontSize * scale, weight: isTarget ? .semibold : .regular, design: serif ? .serif : .default))
+                                .foregroundStyle(isTarget ? LFColor.accentSoftText : LFColor.textPrimary)
+                                .padding(.horizontal, isTarget ? 3 : 0)
+                                .background(isTarget ? LFColor.accentSoft : (isHovered ? LFColor.fillHover : .clear))
+                                .clipShape(RoundedRectangle(cornerRadius: 3, style: .continuous))
+                                .underline(isHovered && !isTarget, pattern: .dot, color: LFColor.textTertiary)
                         }
-                    } label: {
+                        .buttonStyle(.plain)
+                        .onHover { hovering in
+                            if hovering { hoveredIdx = idx }
+                            else if hoveredIdx == idx { hoveredIdx = nil }
+                        }
+                        .popover(isPresented: Binding(
+                            get: { popoverTokenIndex == idx },
+                            set: { if !$0 && popoverTokenIndex == idx { popoverTokenIndex = nil } }
+                        ), arrowEdge: .bottom) {
+                            LFMiniWordPopover(word: cleanWord, contextSentence: sentence)
+                                .environmentObject(appModel)
+                        }
+                        .help("点击查词「\(cleanWord)」，⌘+点击打开完整详解")
+                    } else {
                         Text(rawToken)
-                            .font(.system(size: fontSize * scale, weight: isTarget ? .semibold : .regular, design: serif ? .serif : .default))
-                            .foregroundStyle(isTarget ? LFColor.accentSoftText : LFColor.textPrimary)
-                            .padding(.horizontal, isTarget ? 3 : 0)
-                            .background(isTarget ? LFColor.accentSoft : (isHovered ? LFColor.fillHover : .clear))
-                            .clipShape(RoundedRectangle(cornerRadius: 3, style: .continuous))
-                            .underline(isHovered && !isTarget, pattern: .dot, color: LFColor.textTertiary)
+                            .font(.system(size: fontSize * scale, weight: .regular, design: serif ? .serif : .default))
+                            .foregroundStyle(LFColor.textPrimary)
                     }
-                    .buttonStyle(.plain)
-                    .onHover { hovering in
-                        if hovering { hoveredIdx = idx }
-                        else if hoveredIdx == idx { hoveredIdx = nil }
-                    }
-                    .popover(isPresented: Binding(
-                        get: { popoverTokenIndex == idx },
-                        set: { if !$0 && popoverTokenIndex == idx { popoverTokenIndex = nil } }
-                    ), arrowEdge: .bottom) {
-                        LFMiniWordPopover(word: cleanWord, contextSentence: sentence)
-                            .environmentObject(appModel)
-                    }
-                    .help("点击查词「\(cleanWord)」，⌘+点击打开完整详解")
-                } else {
-                    Text(rawToken)
-                        .font(.system(size: fontSize * scale, weight: .regular, design: serif ? .serif : .default))
-                        .foregroundStyle(LFColor.textPrimary)
                 }
             }
         }
