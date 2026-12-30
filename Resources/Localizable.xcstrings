@@ -7730,6 +7730,76 @@
           }
         }
       }
+    },
+    "暂无近义词 / 反义词数据": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "暂无近义词 / 反义词数据"
+          }
+        }
+      }
+    },
+    "近义词": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "近义词"
+          }
+        }
+      }
+    },
+    "收起更多训练": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "收起更多训练"
+          }
+        }
+      }
+    },
+    "展开更多训练": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "展开更多训练"
+          }
+        }
+      }
+    },
+    "已展开": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已展开"
+          }
+        }
+      }
+    },
+    "已收起": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已收起"
+          }
+        }
+      }
+    },
+    "近义词与反义词": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "近义词与反义词"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

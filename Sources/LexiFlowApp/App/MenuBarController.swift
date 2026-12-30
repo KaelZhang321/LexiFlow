@@ -91,9 +91,16 @@ final class MenuBarController: NSObject {
             return
         }
         if let store = appModel.userStore {
-            miniSession.configure(store: store) { [weak appModel] in
-                appModel?.prefs.schedulerConfig ?? SchedulerConfig()
-            }
+            miniSession.configure(
+                store: store,
+                configProvider: { [weak appModel] in
+                    appModel?.prefs.schedulerConfig ?? SchedulerConfig()
+                },
+                entryProvider: { [weak appModel] word in
+                    guard let dictionary = appModel?.dictionaryStore else { return nil }
+                    return await dictionary.lookup(word).entry
+                }
+            )
         }
         miniSession.mode = appModel.prefs.reviewMode
         NSApp.activate(ignoringOtherApps: true)

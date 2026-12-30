@@ -177,9 +177,11 @@ final class AppModel: ObservableObject {
             userStore = opened.0
             dictionaryStore = opened.1
             sources = await opened.1.sources()
-            reviewSession.configure(store: opened.0) { [weak self] in
-                self?.prefs.schedulerConfig ?? SchedulerConfig()
-            }
+            reviewSession.configure(
+                store: opened.0,
+                configProvider: { [weak self] in self?.prefs.schedulerConfig ?? SchedulerConfig() },
+                entryProvider: { word in await opened.1.lookup(word).entry }
+            )
             isReady = true
             await refreshAll()
             Task { await refreshTranslationAvailability() }
@@ -383,9 +385,14 @@ final class AppModel: ObservableObject {
 
     func beginReview(mode: ReviewMode? = nil) async {
         guard let store = userStore else { return }
-        reviewSession.configure(store: store) { [weak self] in
-            self?.prefs.schedulerConfig ?? SchedulerConfig()
-        }
+        reviewSession.configure(
+            store: store,
+            configProvider: { [weak self] in self?.prefs.schedulerConfig ?? SchedulerConfig() },
+            entryProvider: { [weak self] word in
+                guard let dictionary = self?.dictionaryStore else { return nil }
+                return await dictionary.lookup(word).entry
+            }
+        )
         reviewSession.mode = mode ?? prefs.reviewMode
         await reviewSession.start(newSession: true)
     }

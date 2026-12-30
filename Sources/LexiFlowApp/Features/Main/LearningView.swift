@@ -510,6 +510,27 @@ struct LearningView: View {
                         .fixedSize(horizontal: false, vertical: true)
                 }
             }
+            if let entry = session.currentEntry {
+                let roots = WordRootsView.merged(dictionaryRoots: entry.dictionaryRoots, word: card.word)
+                if !roots.isEmpty {
+                    Divider()
+                    VStack(alignment: .leading, spacing: 6) {
+                        Text("词根词缀")
+                            .font(.system(size: 11.5, weight: .semibold))
+                            .foregroundStyle(Theme.textTertiary)
+                        WordRootsView(roots: roots, compact: true)
+                    }
+                }
+                if entry.relations.contains(where: { $0.type == .synonym || $0.type == .antonym }) {
+                    Divider()
+                    VStack(alignment: .leading, spacing: 6) {
+                        Text("近义词与反义词")
+                            .font(.system(size: 11.5, weight: .semibold))
+                            .foregroundStyle(Theme.textTertiary)
+                        WordRelationsView(relations: entry.relations, compact: true)
+                    }
+                }
+            }
             if let context = card.contexts.first {
                 HStack(alignment: .top, spacing: 8) {
                     RoundedRectangle(cornerRadius: 1.5)

@@ -186,6 +186,133 @@ struct StatCard: View {
     }
 }
 
+struct WordRootsView: View {
+    let roots: [RootAffix]
+    var compact: Bool = false
+
+    /// 合并词典内置词根与本地规则分析结果（去重；已有词根数据时忽略兜底提示）。
+    static func merged(dictionaryRoots: [RootAffix], word: String) -> [RootAffix] {
+        var result = dictionaryRoots
+        for item in WordRootAnalyzer.analyze(word: word) {
+            if item.kind == .note, !result.isEmpty { continue }
+            if !result.contains(where: { $0.kind == item.kind && $0.text.lowercased() == item.text.lowercased() }) {
+                result.append(item)
+            }
+        }
+        return result
+    }
+
+    private func rootColor(_ kind: RootAffix.Kind) -> Color {
+        switch kind {
+        case .prefix: return Theme.accent
+        case .root: return Theme.posColor("v.")
+        case .suffix: return Theme.posColor("adj.")
+        case .note: return Theme.textSecondary
+        }
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: compact ? 6 : 8) {
+            ForEach(roots, id: \.id) { item in
+                HStack(alignment: .firstTextBaseline, spacing: 8) {
+                    Text(item.kind.label)
+                        .font(.system(size: 10.5, weight: .semibold))
+                        .foregroundStyle(rootColor(item.kind))
+                        .padding(.horizontal, 6)
+                        .padding(.vertical, 2)
+                        .background(rootColor(item.kind).opacity(0.13))
+                        .clipShape(RoundedRectangle(cornerRadius: 4, style: .continuous))
+                    Text(item.text)
+                        .font(.system(size: compact ? 12.5 : 13, weight: .semibold, design: .monospaced))
+                        .foregroundStyle(Theme.textPrimary)
+                    Text(item.meaning)
+                        .font(.system(size: compact ? 12 : 12.5))
+                        .foregroundStyle(Theme.textSecondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                    Spacer(minLength: 0)
+                }
+            }
+        }
+    }
+}
+
+struct WordRelationsView: View {
+    let relations: [WordRelation]
+    var compact: Bool = false
+    var onSelect: ((String) -> Void)? = nil
+
+    private var synonyms: [String] {
+        uniqueWords(for: .synonym)
+    }
+
+    private var antonyms: [String] {
+        uniqueWords(for: .antonym)
+    }
+
+    private func uniqueWords(for type: WordRelation.RelationType) -> [String] {
+        var seen: Set<String> = []
+        var result: [String] = []
+        for relation in relations where relation.type == type {
+            let word = relation.word.trimmed
+            let key = word.lowercased()
+            guard !word.isEmpty, !seen.contains(key) else { continue }
+            seen.insert(key)
+            result.append(word)
+        }
+        return result
+    }
+
+    var body: some View {
+        if synonyms.isEmpty && antonyms.isEmpty {
+            Text("暂无近义词 / 反义词数据")
+                .font(.system(size: 12.5))
+                .foregroundStyle(Theme.textTertiary)
+        } else {
+            VStack(alignment: .leading, spacing: compact ? 8 : 10) {
+                if !synonyms.isEmpty {
+                    relationRow(title: "近义词", words: synonyms, tint: Theme.success)
+                }
+                if !antonyms.isEmpty {
+                    relationRow(title: "反义词", words: antonyms, tint: Theme.danger)
+                }
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func relationRow(title: String, words: [String], tint: Color) -> some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text(title)
+                .font(.system(size: 11, weight: .semibold))
+                .foregroundStyle(Theme.textTertiary)
+            LazyVGrid(columns: [GridItem(.adaptive(minimum: 96), spacing: 6, alignment: .leading)], alignment: .leading, spacing: 6) {
+                ForEach(words, id: \.self) { word in
+                    if let onSelect {
+                        Button { onSelect(word) } label: {
+                            chip(word: word, tint: tint)
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel("查询 \(word)")
+                    } else {
+                        chip(word: word, tint: tint)
+                    }
+                }
+            }
+        }
+    }
+
+    private func chip(word: String, tint: Color) -> some View {
+        Text(word)
+            .font(.system(size: 12.5, weight: .medium))
+            .foregroundStyle(tint)
+            .lineLimit(1)
+            .padding(.horizontal, 9)
+            .padding(.vertical, 4)
+            .background(tint.opacity(0.11))
+            .clipShape(Capsule())
+    }
+}
+
 struct SectionTitle: View {
     let title: String
     var subtitle: String?

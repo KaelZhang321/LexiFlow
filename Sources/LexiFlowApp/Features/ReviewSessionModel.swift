@@ -16,9 +16,11 @@ final class ReviewSessionModel: ObservableObject {
     @Published private(set) var errorMessage: String?
     @Published var mode: ReviewMode = .flashcard
     @Published var justFinished = false
+    @Published private(set) var currentEntry: WordEntry?
 
     private var store: UserStore?
     private var configProvider: () -> SchedulerConfig = { SchedulerConfig() }
+    private var entryProvider: (String) async -> WordEntry? = { _ in nil }
     private let scheduler = FSRSScheduler()
 
     var currentCard: DueCard? { queue.first }
@@ -32,9 +34,12 @@ final class ReviewSessionModel: ObservableObject {
         return Date().timeIntervalSince(ratedAt) <= 15
     }
 
-    func configure(store: UserStore, configProvider: @escaping () -> SchedulerConfig) {
+    func configure(store: UserStore,
+                   configProvider: @escaping () -> SchedulerConfig,
+                   entryProvider: @escaping (String) async -> WordEntry? = { _ in nil }) {
         self.store = store
         self.configProvider = configProvider
+        self.entryProvider = entryProvider
     }
 
     /// 读取最新待复习队列并重置会话。
@@ -57,6 +62,7 @@ final class ReviewSessionModel: ObservableObject {
                 lastRatedAt = nil
             }
             refreshIntervals()
+            await loadCurrentEntry()
         } catch {
             errorMessage = "加载复习队列失败：\(error.localizedDescription)"
         }
@@ -98,6 +104,7 @@ final class ReviewSessionModel: ObservableObject {
                 justFinished = true
             }
             refreshIntervals()
+            await loadCurrentEntry()
         } catch {
             errorMessage = "保存复习结果失败：\(error.localizedDescription)"
         }
@@ -117,6 +124,7 @@ final class ReviewSessionModel: ObservableObject {
             lastRatedAt = nil
             showAnswer = false
             refreshIntervals()
+            await loadCurrentEntry()
         } catch {
             errorMessage = "撤销失败：\(error.localizedDescription)"
         }
@@ -124,6 +132,7 @@ final class ReviewSessionModel: ObservableObject {
 
     func reset() {
         queue = []
+        currentEntry = nil
         total = 0
         isActive = false
         justFinished = false
@@ -133,6 +142,25 @@ final class ReviewSessionModel: ObservableObject {
         lastRatedAt = nil
         intervals = [:]
         errorMessage = nil
+    }
+
+    /// 查询当前卡片单词的词典详情，并填充卡片释义预览（供选择/拼写/菜单栏复习使用）。
+    private func loadCurrentEntry() async {
+        guard let card = currentCard else {
+            currentEntry = nil
+            return
+        }
+        let entry = await entryProvider(card.word)
+        guard currentCard?.vocabID == card.vocabID,
+              let index = queue.firstIndex(where: { $0.vocabID == card.vocabID }) else { return }
+        currentEntry = entry
+        guard let entry else { return }
+        let zh = entry.definitionZH?.trimmed ?? ""
+        let en = entry.definitionEN?.trimmed ?? ""
+        let preview = !zh.isEmpty ? zh : (!en.isEmpty ? en : nil)
+        if let preview, !preview.isEmpty {
+            queue[index].definitionPreview = preview
+        }
     }
 
     func refreshIntervals() {

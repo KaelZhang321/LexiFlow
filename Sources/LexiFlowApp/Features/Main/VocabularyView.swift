@@ -9,6 +9,7 @@ struct VocabularyView: View {
     @State private var showDeleteConfirm = false
     @State private var showAddSheet = false
     @State private var newWordText = ""
+    @State private var hoveredVocabID: String?
 
     var body: some View {
         HSplitView {
@@ -141,17 +142,25 @@ struct VocabularyView: View {
                     message: appModel.vocabSearch.isEmpty ? "选中文字按 ⌥D 划词，在浮窗中点击“收藏”。" : "换个关键词或筛选条件试试。"
                 )
             } else {
-                List(selection: Binding(
-                    get: { appModel.selectedVocabID },
-                    set: { appModel.selectVocab($0) }
-                )) {
-                    ForEach(appModel.vocab) { item in
-                        vocabRow(item)
-                            .tag(item.id)
+                ScrollView {
+                    LazyVStack(spacing: 4) {
+                        ForEach(appModel.vocab) { item in
+                            let isSelected = appModel.selectedVocabID == item.id
+                            Button {
+                                appModel.selectVocab(item.id)
+                            } label: {
+                                vocabRow(item, isSelected: isSelected, isHovered: hoveredVocabID == item.id)
+                            }
+                            .buttonStyle(.plain)
+                            .onHover { hovering in
+                                if hovering { hoveredVocabID = item.id }
+                                else if hoveredVocabID == item.id { hoveredVocabID = nil }
+                            }
+                            .accessibilityAddTraits(isSelected ? [.isSelected] : [])
+                        }
                     }
+                    .padding(.vertical, 4)
                 }
-                .listStyle(.inset)
-                .scrollContentBackground(.hidden)
             }
         }
         .padding(14)
@@ -159,13 +168,13 @@ struct VocabularyView: View {
         .background(Theme.content)
     }
 
-    private func vocabRow(_ item: VocabItem) -> some View {
+    private func vocabRow(_ item: VocabItem, isSelected: Bool, isHovered: Bool) -> some View {
         HStack(alignment: .center, spacing: 8) {
             VStack(alignment: .leading, spacing: 2) {
                 HStack(spacing: 6) {
                     Text(item.word)
                         .font(.system(size: 14, weight: .semibold))
-                        .foregroundStyle(Theme.textPrimary)
+                        .foregroundStyle(isSelected ? Theme.accent : Theme.textPrimary)
                     if item.isArchived {
                         Text("已归档")
                             .font(.system(size: 10))
@@ -197,8 +206,27 @@ struct VocabularyView: View {
                     .clipShape(Capsule())
             }
         }
-        .padding(.vertical, 3)
-        .contentShape(Rectangle())
+        .padding(.horizontal, 10)
+        .padding(.vertical, 7)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(
+            RoundedRectangle(cornerRadius: 8, style: .continuous)
+                .fill(isSelected ? Theme.accentSoft : (isHovered ? Theme.fill.opacity(0.75) : Color.clear))
+        )
+        .overlay(
+            RoundedRectangle(cornerRadius: 8, style: .continuous)
+                .stroke(isSelected ? Theme.accent.opacity(0.30) : Color.clear, lineWidth: 1)
+        )
+        .overlay(alignment: .leading) {
+            if isSelected {
+                RoundedRectangle(cornerRadius: 1.5, style: .continuous)
+                    .fill(Theme.accent)
+                    .frame(width: 3)
+                    .padding(.vertical, 7)
+            }
+        }
+        .contentShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+        .animation(.easeOut(duration: 0.14), value: isSelected)
         .accessibilityElement(children: .combine)
     }
 
@@ -209,6 +237,7 @@ struct VocabularyView: View {
                 VStack(alignment: .leading, spacing: 16) {
                     inspectorHeader(item)
                     definitionsSection
+                    knowledgeSections(item)
                     contextsSection(item)
                     notesSection(item)
                     actionsSection(item)
@@ -299,6 +328,33 @@ struct VocabularyView: View {
             }
             .cardBackground()
         }
+    }
+
+    @ViewBuilder
+    private func knowledgeSections(_ item: VocabItem) -> some View {
+        let roots: [RootAffix] = {
+            if let entry = appModel.selectedEntry {
+                return WordRootsView.merged(dictionaryRoots: entry.dictionaryRoots, word: entry.word)
+            }
+            return WordRootAnalyzer.analyze(word: item.lemma.isEmpty ? item.word : item.lemma)
+        }()
+        let relations = appModel.selectedEntry?.relations ?? []
+
+        if !roots.isEmpty {
+            VStack(alignment: .leading, spacing: 10) {
+                SectionTitle(title: "词根词缀")
+                WordRootsView(roots: roots)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .cardBackground()
+        }
+
+        VStack(alignment: .leading, spacing: 10) {
+            SectionTitle(title: "近义词与反义词")
+            WordRelationsView(relations: relations)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .cardBackground()
     }
 
     private func contextsSection(_ item: VocabItem) -> some View {
