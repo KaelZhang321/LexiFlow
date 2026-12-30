@@ -286,7 +286,7 @@ struct WordRelationsView: View {
             Text(title)
                 .font(.system(size: 11, weight: .semibold))
                 .foregroundStyle(Theme.textTertiary)
-            LazyVGrid(columns: [GridItem(.adaptive(minimum: 120), spacing: 6, alignment: .leading)], alignment: .leading, spacing: 6) {
+            LazyVGrid(columns: [GridItem(.adaptive(minimum: 200), spacing: 6, alignment: .leading)], alignment: .leading, spacing: 6) {
                 ForEach(words, id: \.self) { word in
                     if let onSelect {
                         Button { onSelect(word) } label: {
@@ -309,22 +309,25 @@ struct WordRelationsView: View {
 
     private func chip(word: String, tint: Color) -> some View {
         let meaning = gloss(for: word)
-        return HStack(spacing: 5) {
+        return HStack(alignment: .firstTextBaseline, spacing: 5) {
             Text(word)
                 .font(.system(size: 12.5, weight: .medium))
                 .foregroundStyle(tint)
-                .lineLimit(1)
+                .fixedSize(horizontal: false, vertical: true)
+                .layoutPriority(1)
             if !meaning.isEmpty {
                 Text(meaning)
                     .font(.system(size: 11))
                     .foregroundStyle(Theme.textSecondary)
-                    .lineLimit(1)
+                    .fixedSize(horizontal: false, vertical: true)
             }
+            Spacer(minLength: 0)
         }
         .padding(.horizontal, 9)
         .padding(.vertical, 4)
+        .frame(maxWidth: .infinity, alignment: .leading)
         .background(tint.opacity(0.11))
-        .clipShape(Capsule())
+        .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
         .help(meaning.isEmpty ? word : "\(word)：\(meaning)")
     }
 }

@@ -333,28 +333,31 @@ struct WordStudyPanel: View {
             Text(title)
                 .font(.system(size: 11, weight: .semibold))
                 .foregroundStyle(Theme.textTertiary)
-            LazyVGrid(columns: [GridItem(.adaptive(minimum: 110), spacing: 6, alignment: .leading)], alignment: .leading, spacing: 6) {
+            LazyVGrid(columns: [GridItem(.adaptive(minimum: 200), spacing: 6, alignment: .leading)], alignment: .leading, spacing: 6) {
                 ForEach(words, id: \.self) { word in
                     let gloss = appModel.translateRelationGlosses[word] ?? appModel.translateRelationGlosses[word.lowercased()] ?? ""
                     Button {
                         lookupSuggestion(word)
                     } label: {
-                        HStack(spacing: 5) {
+                        HStack(alignment: .firstTextBaseline, spacing: 5) {
                             Text(word)
                                 .font(.system(size: 12.5, weight: .medium))
                                 .foregroundStyle(tint)
-                                .lineLimit(1)
+                                .fixedSize(horizontal: false, vertical: true)
+                                .layoutPriority(1)
                             if !gloss.isEmpty {
                                 Text(gloss)
                                     .font(.system(size: 11))
                                     .foregroundStyle(Theme.textSecondary)
-                                    .lineLimit(1)
+                                    .fixedSize(horizontal: false, vertical: true)
                             }
+                            Spacer(minLength: 0)
                         }
                         .padding(.horizontal, 9)
                         .padding(.vertical, 4)
+                        .frame(maxWidth: .infinity, alignment: .leading)
                         .background(tint.opacity(0.11))
-                        .clipShape(Capsule())
+                        .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
                     }
                     .buttonStyle(.plain)
                     .accessibilityLabel(gloss.isEmpty ? "查询 \(word)" : "查询 \(word)：\(gloss)")
