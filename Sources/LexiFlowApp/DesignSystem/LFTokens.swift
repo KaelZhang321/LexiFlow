@@ -77,10 +77,10 @@ enum LFSpacing {
     static let panelWidth: CGFloat = 380
     static let panelMaxHeight: CGFloat = 420
     static let popoverWidth: CGFloat = 340
-    static let mainMinWidth: CGFloat = 960
-    static let mainMinHeight: CGFloat = 640
-    static let mainIdealWidth: CGFloat = 1280
-    static let mainIdealHeight: CGFloat = 820
+    static let mainMinWidth: CGFloat = 460
+    static let mainMinHeight: CGFloat = 480
+    static let mainIdealWidth: CGFloat = 1080
+    static let mainIdealHeight: CGFloat = 760
 }
 
 // MARK: - Corner Radii (5 Levels)
