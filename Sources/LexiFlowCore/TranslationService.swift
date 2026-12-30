@@ -3,6 +3,20 @@ import SwiftUI
 import Translation
 import AppKit
 
+public enum TranslationEngineMode: String, Sendable, CaseIterable, Codable {
+    case auto = "auto"
+    case google = "google"
+    case apple = "apple"
+
+    public var title: String {
+        switch self {
+        case .auto: return "智能（Google 免费优先，离线回退本地）"
+        case .google: return "Google 免费翻译"
+        case .apple: return "仅本地离线翻译（Apple）"
+        }
+    }
+}
+
 public struct TranslationResult: Sendable, Equatable {
     public let text: String
     public let sourceLang: String
@@ -10,14 +24,114 @@ public struct TranslationResult: Sendable, Equatable {
     public let engineID: String
     public let wasCleaned: Bool
     public let cached: Bool
+    /// Google 免费翻译返回的附加词典备选释义（如按词性分组的同义译文）
+    public let alternatives: [String]
 
-    public init(text: String, sourceLang: String, targetLang: String, engineID: String = "apple", wasCleaned: Bool = false, cached: Bool = false) {
+    public init(text: String,
+                sourceLang: String,
+                targetLang: String,
+                engineID: String = "apple",
+                wasCleaned: Bool = false,
+                cached: Bool = false,
+                alternatives: [String] = []) {
         self.text = text
         self.sourceLang = sourceLang
         self.targetLang = targetLang
         self.engineID = engineID
         self.wasCleaned = wasCleaned
         self.cached = cached
+        self.alternatives = alternatives
+    }
+}
+
+/// 免费 Google 翻译接口客户端（translate.googleapis.com，无需 API Key）。
+public enum GoogleFreeTranslationClient {
+    public static func mapLanguageCode(_ code: String) -> String {
+        let lower = code.lowercased()
+        if lower.hasPrefix("zh") { return "zh-CN" }
+        if lower.hasPrefix("en") { return "en" }
+        return lower.isEmpty ? "auto" : lower
+    }
+
+    public static func translate(text: String,
+                                 source: String,
+                                 target: String,
+                                 wasCleaned: Bool = false,
+                                 session: URLSession = .shared) async throws -> TranslationResult {
+        let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else {
+            throw LexiError.translationFailed(reason: "翻译文本为空")
+        }
+
+        let sl = mapLanguageCode(source)
+        let tl = mapLanguageCode(target)
+        var components = URLComponents(string: "https://translate.googleapis.com/translate_a/single")!
+        components.queryItems = [
+            URLQueryItem(name: "client", value: "gtx"),
+            URLQueryItem(name: "sl", value: sl),
+            URLQueryItem(name: "tl", value: tl),
+            URLQueryItem(name: "dt", value: "t"),
+            URLQueryItem(name: "dt", value: "bd"),
+            URLQueryItem(name: "q", value: trimmed)
+        ]
+        guard let url = components.url else {
+            throw LexiError.translationFailed(reason: "无法构造 Google 翻译请求 URL")
+        }
+
+        var request = URLRequest(url: url)
+        request.timeoutInterval = 10
+        request.setValue("Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)", forHTTPHeaderField: "User-Agent")
+
+        let (data, response) = try await session.data(for: request)
+        guard let http = response as? HTTPURLResponse, (200..<300).contains(http.statusCode) else {
+            throw LexiError.translationFailed(reason: "Google 翻译服务暂不可用")
+        }
+        return try parseResponse(data: data, source: source, target: target, wasCleaned: wasCleaned)
+    }
+
+    public static func parseResponse(data: Data,
+                                     source: String,
+                                     target: String,
+                                     wasCleaned: Bool = false) throws -> TranslationResult {
+        guard let root = try? JSONSerialization.jsonObject(with: data) as? [Any],
+              let segments = root.first as? [Any] else {
+            throw LexiError.translationFailed(reason: "Google 翻译返回格式异常")
+        }
+
+        var translatedParts: [String] = []
+        for seg in segments {
+            if let arr = seg as? [Any], let piece = arr.first as? String, !piece.isEmpty {
+                translatedParts.append(piece)
+            }
+        }
+        let mainText = translatedParts.joined().trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !mainText.isEmpty else {
+            throw LexiError.translationFailed(reason: "Google 翻译结果为空")
+        }
+
+        // 解析可选词典备选数据（root[1]）
+        var alternatives: [String] = []
+        if root.count > 1, let dictGroups = root[1] as? [Any] {
+            for group in dictGroups {
+                guard let arr = group as? [Any],
+                      let pos = arr.first as? String,
+                      arr.count > 1,
+                      let terms = arr[1] as? [String],
+                      !terms.isEmpty else { continue }
+                let preview = terms.prefix(4).joined(separator: "、")
+                alternatives.append("\(pos): \(preview)")
+            }
+        }
+
+        return TranslationResult(
+            text: mainText,
+            sourceLang: source,
+            targetLang: target,
+            engineID: "google-free",
+            wasCleaned: wasCleaned,
+            cached: false,
+            alternatives: alternatives
+        )
     }
 }
 
@@ -118,6 +232,7 @@ public struct TranslationHostView: View {
 public final class AppleTranslationService {
     private let bridge = TranslationBridge()
     private var hostWindow: NSWindow?
+    public var preferredEngine: TranslationEngineMode = .auto
 
     public init() {}
 
@@ -155,6 +270,25 @@ public final class AppleTranslationService {
     }
 
     public func translate(text: String, source: String, target: String, wasCleaned: Bool = false) async throws -> TranslationResult {
+        switch preferredEngine {
+        case .google:
+            return try await GoogleFreeTranslationClient.translate(
+                text: text, source: source, target: target, wasCleaned: wasCleaned
+            )
+        case .auto:
+            if let googleResult = try? await GoogleFreeTranslationClient.translate(
+                text: text, source: source, target: target, wasCleaned: wasCleaned
+            ) {
+                return googleResult
+            }
+            // 断网或请求异常时自动回退 Apple 本地离线翻译
+            return try await translateWithApple(text: text, source: source, target: target, wasCleaned: wasCleaned)
+        case .apple:
+            return try await translateWithApple(text: text, source: source, target: target, wasCleaned: wasCleaned)
+        }
+    }
+
+    private func translateWithApple(text: String, source: String, target: String, wasCleaned: Bool) async throws -> TranslationResult {
         let state = await availability(from: source, to: target)
         let pair = LanguagePair(source: source, target: target)
         switch state {

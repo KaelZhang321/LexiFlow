@@ -334,6 +334,7 @@ final class AppModel: ObservableObject {
         LFColor.useSystemAccent = (next.accentStyle == "system")
         persistPrefs()
         speech.preferredVoice = NeuralSpeechVoice(rawValue: next.neuralVoice) ?? .heart
+        translationService.preferredEngine = TranslationEngineMode(rawValue: next.translationEngine) ?? .auto
         notifyPrefsChanged()
         refreshTrialState()
         showOnboarding = !next.onboardingCompleted

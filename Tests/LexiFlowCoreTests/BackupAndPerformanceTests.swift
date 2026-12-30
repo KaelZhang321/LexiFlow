@@ -224,4 +224,22 @@ final class BackupAndPerformanceTests: XCTestCase {
             XCTAssertEqual(error as? LicenseVerifier.VerifyError, .machineMismatch)
         }
     }
+
+    func testGoogleFreeTranslationResponseParsing() throws {
+        let sampleJSON = """
+        [
+          [["An efficient solution ", "一个高效的解决方案", null, null, 10], ["for everyone.", "面向所有人。", null, null, 10]],
+          [["noun", ["solution", "answer", "resolution"]]],
+          "zh-CN"
+        ]
+        """
+        let result = try GoogleFreeTranslationClient.parseResponse(
+            data: Data(sampleJSON.utf8),
+            source: "zh-Hans",
+            target: "en"
+        )
+        XCTAssertEqual(result.engineID, "google-free")
+        XCTAssertEqual(result.text, "An efficient solution for everyone.")
+        XCTAssertEqual(result.alternatives, ["noun: solution、answer、resolution"])
+    }
 }
