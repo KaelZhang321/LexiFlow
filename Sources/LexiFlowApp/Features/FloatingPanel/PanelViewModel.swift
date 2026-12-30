@@ -267,13 +267,52 @@ final class PanelViewModel: ObservableObject {
 
         let pair = LanguagePair.detect(for: cleanedResult.text)
         translationPair = pair
+        let preferred = TranslationEngineMode.fromStored(appModel.prefs.translationEngine)
         do {
-            let result = try await appModel.translationService.translate(
-                text: cleanedResult.text,
-                source: pair.source,
-                target: pair.target,
-                wasCleaned: cleanedResult.wasCleaned
-            )
+            let result: TranslationResult
+            switch preferred {
+            case .baidu:
+                if !appModel.prefs.baiduAppID.trimmed.isEmpty, !appModel.baiduSecretKey.trimmed.isEmpty {
+                    if let baiduRes = try? await BaiduTranslationClient.translate(
+                        text: cleanedResult.text,
+                        source: pair.source,
+                        target: pair.target,
+                        appID: appModel.prefs.baiduAppID,
+                        secretKey: appModel.baiduSecretKey,
+                        wasCleaned: cleanedResult.wasCleaned
+                    ) {
+                        result = baiduRes
+                    } else {
+                        result = try await appModel.translationService.translate(
+                            text: cleanedResult.text,
+                            source: pair.source,
+                            target: pair.target,
+                            wasCleaned: cleanedResult.wasCleaned
+                        )
+                    }
+                } else {
+                    result = try await appModel.translationService.translate(
+                        text: cleanedResult.text,
+                        source: pair.source,
+                        target: pair.target,
+                        wasCleaned: cleanedResult.wasCleaned
+                    )
+                }
+            case .google:
+                result = try await appModel.translationService.translate(
+                    text: cleanedResult.text,
+                    source: pair.source,
+                    target: pair.target,
+                    wasCleaned: cleanedResult.wasCleaned
+                )
+            case .local:
+                result = try await appModel.translationService.translateLocal(
+                    text: cleanedResult.text,
+                    source: pair.source,
+                    target: pair.target,
+                    wasCleaned: cleanedResult.wasCleaned
+                )
+            }
             guard token == generation else { return }
             translation = result.text
             if cleanedResult.wasCleaned {

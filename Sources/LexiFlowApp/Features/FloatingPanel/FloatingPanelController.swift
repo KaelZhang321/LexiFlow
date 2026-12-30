@@ -24,6 +24,7 @@ final class FloatingPanelController: NSObject, NSWindowDelegate {
     private var userMoved = false
     private var isProgrammaticPositioning = false
     private var cancellables = Set<AnyCancellable>()
+    private var outsideClickMonitor: Any?
 
     private var currentPanelWidth: CGFloat {
         let saved = UserDefaults.standard.double(forKey: widthKey)
@@ -94,7 +95,30 @@ final class FloatingPanelController: NSObject, NSWindowDelegate {
     }
 
     deinit {
+        if let monitor = outsideClickMonitor {
+            NSEvent.removeMonitor(monitor)
+        }
         NotificationCenter.default.removeObserver(self)
+    }
+
+    private func installOutsideClickMonitor() {
+        removeOutsideClickMonitor()
+        outsideClickMonitor = NSEvent.addGlobalMonitorForEvents(matching: [.leftMouseDown, .rightMouseDown]) { [weak self] _ in
+            Task { @MainActor [weak self] in
+                guard let self, self.panel.isVisible, !self.viewModel.isPinned else { return }
+                let mouse = NSEvent.mouseLocation
+                if !self.panel.frame.contains(mouse) {
+                    self.hide()
+                }
+            }
+        }
+    }
+
+    private func removeOutsideClickMonitor() {
+        if let monitor = outsideClickMonitor {
+            NSEvent.removeMonitor(monitor)
+            outsideClickMonitor = nil
+        }
     }
 
     @objc private func handleCloseNotification() {
@@ -120,6 +144,7 @@ final class FloatingPanelController: NSObject, NSWindowDelegate {
         if viewModel.isManual {
             panel.makeKey()
         }
+        installOutsideClickMonitor()
     }
 
     func showManual() {
@@ -128,9 +153,11 @@ final class FloatingPanelController: NSObject, NSWindowDelegate {
         panel.alphaValue = 1
         panel.orderFrontRegardless()
         panel.makeKey()
+        installOutsideClickMonitor()
     }
 
     func hide() {
+        removeOutsideClickMonitor()
         panel.orderOut(nil)
         panel.alphaValue = 1
     }

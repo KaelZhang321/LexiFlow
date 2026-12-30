@@ -76,7 +76,12 @@ extension AppModel {
         localResult = nil
         localError = nil
         isLoadingLocal = false
-        activeResultTab = TranslationEngineMode.fromStored(prefs.translationEngine)
+        aggregatedWord = nil
+        aggregatedError = nil
+        isLoadingAggregated = false
+        let preferredMode = TranslationEngineMode.fromStored(prefs.translationEngine)
+        activeResultTab = preferredMode
+        useLocalWordTab = (preferredMode == .local)
         translateError = nil
         cleanedText = nil
         translateLookup = nil
@@ -88,6 +93,7 @@ extension AppModel {
         sentenceAnalysis = nil
         isTranslating = true
         let pair = resolvedPair
+        let isSingleWord = pair == .enToZh && PanelViewModel.isWordLike(text) && !text.contains(" ")
         if pair == .enToZh && PanelViewModel.isWordLike(text) {
             translateEnrichmentLoading = true
             Task { [weak self] in
@@ -101,13 +107,50 @@ extension AppModel {
             }.value
             if Task.isCancelled { return }
             self.cleanedText = cleaned
-            if !PanelViewModel.isWordLike(text) {
-                self.sentenceAnalysis = SentenceAnalyzer.analyze(sentence: cleaned.text)
-            } else {
+            if isSingleWord {
                 self.sentenceAnalysis = nil
+                if !self.useLocalWordTab {
+                    await self.loadAggregatedWord(for: cleaned.text, token: lookupToken, forceRefresh: false)
+                }
+            } else {
+                if !PanelViewModel.isWordLike(text) {
+                    self.sentenceAnalysis = SentenceAnalyzer.analyze(sentence: cleaned.text)
+                } else {
+                    self.sentenceAnalysis = nil
+                }
+                await self.fetchTranslation(for: self.activeResultTab, text: cleaned.text, pair: pair, wasCleaned: cleaned.wasCleaned, token: lookupToken)
             }
-            await self.fetchTranslation(for: self.activeResultTab, text: cleaned.text, pair: pair, wasCleaned: cleaned.wasCleaned, token: lookupToken)
             self.isTranslating = false
+        }
+    }
+
+    func loadAggregatedWord(for word: String, token: Int, forceRefresh: Bool) async {
+        isLoadingAggregated = true
+        aggregatedError = nil
+        defer { if token == translateLookupToken { isLoadingAggregated = false } }
+        do {
+            let detail = try await OnlineDictionaryAggregator.shared.lookup(word: word, forceRefresh: forceRefresh)
+            guard token == translateLookupToken else { return }
+            aggregatedWord = detail
+            if let zh = detail.primaryTranslationZH, !zh.isEmpty {
+                translateOutput = zh
+            }
+        } catch {
+            guard token == translateLookupToken else { return }
+            aggregatedError = error.localizedDescription
+            // 网络不行时自动回退到本机离线词典
+            if translateEntry != nil {
+                useLocalWordTab = true
+            }
+        }
+    }
+
+    func selectWordDetailTab(local: Bool) {
+        useLocalWordTab = local
+        if !local, aggregatedWord == nil, !isLoadingAggregated {
+            let word = (cleanedText?.text ?? translateInput).trimmed
+            guard !word.isEmpty else { return }
+            Task { await loadAggregatedWord(for: word, token: translateLookupToken, forceRefresh: false) }
         }
     }
 

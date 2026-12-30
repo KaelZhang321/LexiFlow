@@ -229,6 +229,11 @@ final class AppModel: ObservableObject {
     @Published var localResult: TranslationResult?
     @Published var localError: String?
     @Published var isLoadingLocal = false
+    /// 单词模式顶部两选项：综合（5 源在线聚合去重） / 本机（离线词典）
+    @Published var useLocalWordTab = false
+    @Published var aggregatedWord: AggregatedWordDetail?
+    @Published var aggregatedError: String?
+    @Published var isLoadingAggregated = false
 
     private let baiduSecretDefaultsKey = "lexiflow.baiduSecretKey"
 

@@ -264,4 +264,17 @@ final class BackupAndPerformanceTests: XCTestCase {
         """
         XCTAssertThrowsError(try BaiduTranslationClient.parseResponse(data: Data(errJSON.utf8), source: "en", target: "zh-Hans"))
     }
+
+    func testOnlineDictionaryAggregatorLiveAndCache() async throws {
+        let dir = try makeTempDir()
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let aggregator = OnlineDictionaryAggregator(baseDirectory: dir)
+        let detail = try await aggregator.lookup(word: "emerge", forceRefresh: true)
+        print("[Aggregated] sources=\(detail.activeSources), zh=\(detail.zhDefinitions.count), en=\(detail.enDefinitions.count), col=\(detail.collocations.count), ex=\(detail.examples.count), syn=\(detail.synonyms.count), cog=\(detail.cognates.count)")
+        XCTAssertFalse(detail.activeSources.isEmpty)
+        XCTAssertFalse(detail.isEmpty)
+        // 验证本地缓存命中
+        let cached = await aggregator.cached(for: "emerge")
+        XCTAssertEqual(cached?.word, "emerge")
+    }
 }

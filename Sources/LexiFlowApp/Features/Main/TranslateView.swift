@@ -288,27 +288,47 @@ struct TranslateView: View {
 
     // MARK: - Bottom Pane: Result & Word Study
 
+    private var isSingleEnglishWord: Bool {
+        let text = appModel.translateInput.trimmed
+        return !text.isEmpty && appModel.translatePair == .enToZh && PanelViewModel.isWordLike(text) && !text.contains(" ")
+    }
+
     private var targetPane: some View {
         VStack(alignment: .leading, spacing: LFSpacing.sm) {
             // Target Bar
             HStack(spacing: LFSpacing.sm) {
-                Text(appModel.translateEntry != nil ? "单词详解" : "译文")
+                Text(isSingleEnglishWord ? "单词详解" : "译文")
                     .font(LFFont.callout(scale: scale, weight: .semibold))
                     .foregroundStyle(LFColor.textSecondary)
 
-                // Google / Baidu / 本机 三源独立结果切换
-                HStack(spacing: 2) {
-                    ForEach(TranslationEngineMode.allCases) { tab in
-                        languageSegment(title: tab.shortTitle, active: appModel.activeResultTab == tab) {
-                            appModel.selectResultTab(tab)
+                if isSingleEnglishWord {
+                    // 单单词模式：综合（5 源去重） / 本机（离线词典）
+                    HStack(spacing: 2) {
+                        languageSegment(title: "综合", active: !appModel.useLocalWordTab) {
+                            appModel.selectWordDetailTab(local: false)
+                        }
+                        languageSegment(title: "本机", active: appModel.useLocalWordTab) {
+                            appModel.selectWordDetailTab(local: true)
                         }
                     }
+                    .padding(2)
+                    .background(LFColor.fill)
+                    .clipShape(RoundedRectangle(cornerRadius: LFRadius.segmentContainer, style: .continuous))
+                } else {
+                    // 多词 / 句子 / 中译英模式：Google / Baidu / 本机 三源独立结果切换
+                    HStack(spacing: 2) {
+                        ForEach(TranslationEngineMode.allCases) { tab in
+                            languageSegment(title: tab.shortTitle, active: appModel.activeResultTab == tab) {
+                                appModel.selectResultTab(tab)
+                            }
+                        }
+                    }
+                    .padding(2)
+                    .background(LFColor.fill)
+                    .clipShape(RoundedRectangle(cornerRadius: LFRadius.segmentContainer, style: .continuous))
                 }
-                .padding(2)
-                .background(LFColor.fill)
-                .clipShape(RoundedRectangle(cornerRadius: LFRadius.segmentContainer, style: .continuous))
 
-                if isMultiSentence && appModel.translateEntry == nil && appModel.activeResultTab == .local {
+                if isMultiSentence && !isSingleEnglishWord && appModel.activeResultTab == .local {
                     HStack(spacing: 2) {
                         languageSegment(title: "逐句对照", active: bilingualSentenceMode) { bilingualSentenceMode = true }
                         languageSegment(title: "整段", active: !bilingualSentenceMode) { bilingualSentenceMode = false }
@@ -350,11 +370,28 @@ struct TranslateView: View {
                 .buttonStyle(LFButtonStyle(variant: .ghost, size: .small))
             }
 
-            // Result Content（Google / Baidu / 本机 三个选项各自仅显示自己的专属结果页面）
+            // Result Content（单单词：综合 / 本机；多词句子：Google / Baidu / 本机）
             if appModel.translateInput.trimmed.isEmpty && appModel.translateOutput.isEmpty && appModel.translateLookup == nil && !appModel.isTranslating {
                 ScrollView {
                     idleTargetState
                         .padding(.bottom, LFSpacing.lg)
+                }
+            } else if isSingleEnglishWord {
+                if !appModel.useLocalWordTab {
+                    ScrollView {
+                        aggregatedWordPage
+                            .padding(.bottom, LFSpacing.lg)
+                    }
+                } else if let entry = appModel.translateEntry {
+                    WordStudyPanel(entry: entry) {
+                        EmptyView()
+                    }
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                } else {
+                    ScrollView {
+                        sentenceResultArea
+                            .padding(.bottom, LFSpacing.lg)
+                    }
                 }
             } else {
                 switch appModel.activeResultTab {
@@ -369,29 +406,254 @@ struct TranslateView: View {
                             .padding(.bottom, LFSpacing.lg)
                     }
                 case .local:
-                    if let entry = appModel.translateEntry {
-                        WordStudyPanel(entry: entry) {
-                            if let local = appModel.localResult, !local.text.isEmpty {
-                                DisclosureGroup("查看 Apple 本地机器翻译") {
-                                    Text(local.text)
-                                        .font(LFFont.body(scale: scale))
-                                        .foregroundStyle(LFColor.textSecondary)
-                                        .lfBodyLineSpacing()
-                                        .textSelection(.enabled)
-                                        .frame(maxWidth: .infinity, alignment: .leading)
-                                        .padding(.top, LFSpacing.sm)
-                                }
-                                .font(LFFont.footnote(scale: scale, weight: .medium))
+                    ScrollView {
+                        sentenceResultArea
+                            .padding(.bottom, LFSpacing.lg)
+                    }
+                }
+            }
+        }
+    }
+
+    // MARK: - Aggregated 5-Source Word Page (FreeDict + Datamuse + Google + Youdao + Bing)
+
+    private var aggregatedWordPage: some View {
+        VStack(alignment: .leading, spacing: LFSpacing.lg) {
+            if appModel.isLoadingAggregated {
+                VStack(alignment: .leading, spacing: LFSpacing.md) {
+                    LFSkeletonBlock(width: 160, height: 24)
+                    LFSkeletonBlock(height: 16)
+                    LFSkeletonBlock(width: 240, height: 16)
+                }
+                .lfCard(padding: LFSpacing.xl, cornerRadius: LFRadius.lg, elevation: .e0)
+            } else if let detail = appModel.aggregatedWord {
+                // 1. 词头 + 来源徽标 + 音标发音
+                VStack(alignment: .leading, spacing: LFSpacing.sm) {
+                    HStack(alignment: .center, spacing: LFSpacing.sm) {
+                        Text(detail.word)
+                            .font(LFFont.wordHero(scale: scale))
+                            .foregroundStyle(LFColor.textPrimary)
+                            .textSelection(.enabled)
+                        Spacer()
+                        Button {
+                            appModel.speech.speak(text: detail.word, language: "en-US", accent: "us")
+                        } label: {
+                            Label("US", systemImage: "speaker.wave.2.fill")
+                        }
+                        .buttonStyle(LFButtonStyle(variant: .secondary, size: .small))
+
+                        Button {
+                            appModel.speech.speak(text: detail.word, language: "en-GB", accent: "uk")
+                        } label: {
+                            Label("UK", systemImage: "speaker.wave.2.fill")
+                        }
+                        .buttonStyle(LFButtonStyle(variant: .secondary, size: .small))
+                    }
+
+                    HStack(spacing: LFSpacing.sm) {
+                        if let us = detail.phoneticUS, !us.isEmpty {
+                            Text("美 /\(us)/")
+                                .font(LFFont.footnote(scale: scale))
                                 .foregroundStyle(LFColor.textSecondary)
-                                .lfCard(padding: LFSpacing.lg, cornerRadius: LFRadius.lg, elevation: .e0)
+                        }
+                        if let uk = detail.phoneticUK, !uk.isEmpty {
+                            Text("英 /\(uk)/")
+                                .font(LFFont.footnote(scale: scale))
+                                .foregroundStyle(LFColor.textSecondary)
+                        }
+                    }
+
+                    if !detail.activeSources.isEmpty {
+                        HStack(spacing: LFSpacing.xs) {
+                            Text("已聚合去重：")
+                                .font(LFFont.caption(scale: scale))
+                                .foregroundStyle(LFColor.textTertiary)
+                            ForEach(detail.activeSources, id: \.self) { src in
+                                Text(src)
+                                    .font(LFFont.caption(scale: scale, weight: .semibold))
+                                    .foregroundStyle(LFColor.accent)
+                                    .padding(.horizontal, LFSpacing.xs)
+                                    .padding(.vertical, 2)
+                                    .background(LFColor.accentSoft)
+                                    .clipShape(RoundedRectangle(cornerRadius: LFRadius.xs, style: .continuous))
                             }
                         }
-                        .frame(maxWidth: .infinity, maxHeight: .infinity)
-                    } else {
-                        ScrollView {
-                            sentenceResultArea
-                                .padding(.bottom, LFSpacing.lg)
+                    }
+                }
+                .lfCard(padding: LFSpacing.xl, cornerRadius: LFRadius.lg, elevation: .e0)
+
+                // 2. 中文释义（去重）
+                if !detail.zhDefinitions.isEmpty || (detail.primaryTranslationZH?.isEmpty == false) {
+                    VStack(alignment: .leading, spacing: LFSpacing.sm) {
+                        LFSectionHeader(title: "中文释义", count: detail.zhDefinitions.count)
+                        if detail.zhDefinitions.isEmpty, let primary = detail.primaryTranslationZH {
+                            Text(primary)
+                                .font(LFFont.bodyLarge(scale: scale))
+                                .foregroundStyle(LFColor.textPrimary)
+                                .textSelection(.enabled)
+                        } else {
+                            ForEach(Array(detail.zhDefinitions.enumerated()), id: \.offset) { _, item in
+                                HStack(alignment: .firstTextBaseline, spacing: LFSpacing.sm) {
+                                    if !item.pos.isEmpty {
+                                        Text(item.pos)
+                                            .font(LFFont.caption(scale: scale, weight: .semibold))
+                                            .foregroundStyle(LFColor.accent)
+                                    }
+                                    Text(item.text)
+                                        .font(LFFont.body(scale: scale))
+                                        .foregroundStyle(LFColor.textPrimary)
+                                        .textSelection(.enabled)
+                                    Spacer(minLength: 4)
+                                    Text(item.source)
+                                        .font(LFFont.caption(scale: scale))
+                                        .foregroundStyle(LFColor.textTertiary)
+                                }
+                            }
                         }
+                    }
+                    .lfCard(padding: LFSpacing.xl, cornerRadius: LFRadius.lg, elevation: .e0)
+                }
+
+                // 3. 英文权威释义（去重）
+                if !detail.enDefinitions.isEmpty {
+                    VStack(alignment: .leading, spacing: LFSpacing.sm) {
+                        LFSectionHeader(title: "英文权威释义", count: detail.enDefinitions.count)
+                        ForEach(Array(detail.enDefinitions.enumerated()), id: \.offset) { idx, item in
+                            HStack(alignment: .firstTextBaseline, spacing: LFSpacing.sm) {
+                                Text("\(idx + 1).")
+                                    .font(LFFont.footnote(scale: scale))
+                                    .foregroundStyle(LFColor.textTertiary)
+                                Text(item.pos.isEmpty ? item.text : "[\(item.pos)] \(item.text)")
+                                    .font(LFFont.callout(scale: scale))
+                                    .foregroundStyle(LFColor.textPrimary)
+                                    .textSelection(.enabled)
+                                Spacer(minLength: 4)
+                                Text(item.source)
+                                    .font(LFFont.caption(scale: scale))
+                                    .foregroundStyle(LFColor.textTertiary)
+                            }
+                        }
+                    }
+                    .lfCard(padding: LFSpacing.xl, cornerRadius: LFRadius.lg, elevation: .e0)
+                }
+
+                // 4. 词语搭配（Datamuse + 有道 + Bing 去重）
+                if !detail.collocations.isEmpty {
+                    VStack(alignment: .leading, spacing: LFSpacing.sm) {
+                        LFSectionHeader(title: "高频词语搭配", count: detail.collocations.count)
+                        ForEach(Array(detail.collocations.enumerated()), id: \.offset) { _, item in
+                            HStack(spacing: LFSpacing.sm) {
+                                Button {
+                                    appModel.lookupRelatedWord(item.phrase)
+                                } label: {
+                                    VStack(alignment: .leading, spacing: 2) {
+                                        Text(item.phrase)
+                                            .font(LFFont.callout(scale: scale, weight: .medium))
+                                            .foregroundStyle(LFColor.textPrimary)
+                                        if !item.translation.isEmpty {
+                                            Text(item.translation)
+                                                .font(LFFont.footnote(scale: scale))
+                                                .foregroundStyle(LFColor.textSecondary)
+                                        }
+                                    }
+                                    .frame(maxWidth: .infinity, alignment: .leading)
+                                }
+                                .buttonStyle(.plain)
+                                Text(item.source)
+                                    .font(LFFont.caption(scale: scale))
+                                    .foregroundStyle(LFColor.textTertiary)
+                            }
+                            if item.phrase != detail.collocations.last?.phrase {
+                                Divider().overlay(LFColor.borderSubtle)
+                            }
+                        }
+                    }
+                    .lfCard(padding: LFSpacing.xl, cornerRadius: LFRadius.lg, elevation: .e0)
+                }
+
+                // 5. 同义词 / 反义词 / 同根词家族
+                if !detail.synonyms.isEmpty || !detail.antonyms.isEmpty || !detail.cognates.isEmpty {
+                    VStack(alignment: .leading, spacing: LFSpacing.md) {
+                        LFSectionHeader(title: "同义词与同根扩展")
+                        if !detail.synonyms.isEmpty {
+                            LazyVGrid(columns: [GridItem(.adaptive(minimum: 110), spacing: LFSpacing.xs, alignment: .leading)], alignment: .leading, spacing: LFSpacing.xs) {
+                                ForEach(detail.synonyms, id: \.self) { syn in
+                                    Button {
+                                        appModel.lookupRelatedWord(syn)
+                                    } label: {
+                                        Text(syn)
+                                            .font(LFFont.footnote(scale: scale, weight: .medium))
+                                            .foregroundStyle(LFColor.textPrimary)
+                                            .padding(.horizontal, LFSpacing.sm)
+                                            .padding(.vertical, 4)
+                                            .background(LFColor.accentSoft)
+                                            .clipShape(Capsule())
+                                    }
+                                    .buttonStyle(.plain)
+                                }
+                            }
+                        }
+                        if !detail.cognates.isEmpty {
+                            Divider().overlay(LFColor.borderSubtle)
+                            ForEach(Array(detail.cognates.enumerated()), id: \.offset) { _, cog in
+                                Button {
+                                    appModel.lookupRelatedWord(cog.word)
+                                } label: {
+                                    HStack(spacing: LFSpacing.sm) {
+                                        Text(cog.pos)
+                                            .font(LFFont.caption(scale: scale, weight: .semibold))
+                                            .foregroundStyle(LFColor.accent)
+                                        Text(cog.word)
+                                            .font(LFFont.callout(scale: scale, weight: .medium))
+                                            .foregroundStyle(LFColor.textPrimary)
+                                        Text(cog.translation)
+                                            .font(LFFont.footnote(scale: scale))
+                                            .foregroundStyle(LFColor.textSecondary)
+                                            .lineLimit(1)
+                                        Spacer()
+                                    }
+                                }
+                                .buttonStyle(.plain)
+                            }
+                        }
+                    }
+                    .lfCard(padding: LFSpacing.xl, cornerRadius: LFRadius.lg, elevation: .e0)
+                }
+
+                // 6. 双语与官方例句（有道 + FreeDict + Google 去重）
+                if !detail.examples.isEmpty {
+                    VStack(alignment: .leading, spacing: LFSpacing.sm) {
+                        LFSectionHeader(title: "例句", count: detail.examples.count)
+                        ForEach(Array(detail.examples.enumerated()), id: \.offset) { idx, ex in
+                            VStack(alignment: .leading, spacing: 2) {
+                                HStack(alignment: .firstTextBaseline) {
+                                    Text("\(idx + 1). \(ex.en)")
+                                        .font(LFFont.callout(scale: scale))
+                                        .foregroundStyle(LFColor.textPrimary)
+                                        .textSelection(.enabled)
+                                    Spacer(minLength: 4)
+                                    Text(ex.source)
+                                        .font(LFFont.caption(scale: scale))
+                                        .foregroundStyle(LFColor.textTertiary)
+                                }
+                                if !ex.zh.isEmpty {
+                                    Text(ex.zh)
+                                        .font(LFFont.footnote(scale: scale))
+                                        .foregroundStyle(LFColor.textSecondary)
+                                        .textSelection(.enabled)
+                                }
+                            }
+                            if ex.en != detail.examples.last?.en {
+                                Divider().overlay(LFColor.borderSubtle)
+                            }
+                        }
+                    }
+                    .lfCard(padding: LFSpacing.xl, cornerRadius: LFRadius.lg, elevation: .e0)
+                }
+            } else if let err = appModel.aggregatedError {
+                VStack(alignment: .leading, spacing: LFSpacing.sm) {
+                    LFInlineError(message: err, isWarning: true, actionTitle: "切换本机离线词典") {
+                        appModel.selectWordDetailTab(local: true)
                     }
                 }
             }
