@@ -13,6 +13,7 @@ struct SettingsView: View {
                 appearanceSection
                 selectionSection
                 doubleClickSection
+                autoCollectSection
                 learningSection
                 dataSection
                 licenseSection
@@ -132,6 +133,35 @@ struct SettingsView: View {
                         .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
                     }
                 }
+            }
+        }
+        .cardBackground()
+    }
+
+    private var autoCollectSection: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            SectionTitle(title: "划词自动收藏", subtitle: "划词/双击取词查词成功后自动加入生词本（手动输入不会自动收藏）")
+            HStack(spacing: 10) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("划词后自动加入生词本")
+                        .font(.system(size: 13, weight: .medium))
+                        .foregroundStyle(Theme.textPrimary)
+                    Text("开启后，划词查词结果会自动进入学习队列；密码管理器与安全输入框始终不会读取或收藏。")
+                        .font(.system(size: 11.5))
+                        .foregroundStyle(Theme.textSecondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                Spacer()
+                Toggle("", isOn: Binding(
+                    get: { appModel.prefs.autoCollectAfterLookup },
+                    set: { value in
+                        appModel.updatePrefs { $0.autoCollectAfterLookup = value }
+                        appModel.showToast(value ? "已开启划词自动收藏" : "已关闭划词自动收藏")
+                    }
+                ))
+                .labelsHidden()
+                .toggleStyle(.switch)
+                .accessibilityLabel("划词后自动加入生词本")
             }
         }
         .cardBackground()

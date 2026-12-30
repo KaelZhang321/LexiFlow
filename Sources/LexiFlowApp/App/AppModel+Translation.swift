@@ -44,6 +44,13 @@ extension AppModel {
     func translateCurrent() {
         let text = translateInput.trimmed
         guard !text.isEmpty else { return }
+        let resolvedPair: LanguagePair
+        if prefs.autoTranslateDirection {
+            resolvedPair = LanguagePair.detect(for: text)
+            if translatePair != resolvedPair { translatePair = resolvedPair }
+        } else {
+            resolvedPair = translatePair
+        }
         translateTask?.cancel()
         translateLookupToken += 1
         let lookupToken = translateLookupToken
@@ -57,7 +64,7 @@ extension AppModel {
         translateEnrichmentLoading = false
         sentenceAnalysis = nil
         isTranslating = true
-        let pair = translatePair
+        let pair = resolvedPair
         if pair == .enToZh && PanelViewModel.isWordLike(text) {
             translateEnrichmentLoading = true
             Task { [weak self] in
@@ -268,6 +275,7 @@ extension AppModel {
     }
 
     func swapTranslatePair() {
+        updatePrefs { $0.autoTranslateDirection = false }
         translatePair = LanguagePair(source: translatePair.target, target: translatePair.source)
         if !translateOutput.isEmpty {
             let oldInput = translateInput

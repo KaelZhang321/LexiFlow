@@ -19,7 +19,8 @@ struct TranslateView: View {
     }
 
     private var pairTitle: String {
-        appModel.translatePair == .enToZh ? "英语 → 简体中文" : "简体中文 → 英语"
+        let base = appModel.translatePair == .enToZh ? "英语 → 简体中文" : "简体中文 → 英语"
+        return appModel.prefs.autoTranslateDirection ? "自动 · \(base)" : base
     }
 
     private var documentTypes: [UTType] {
@@ -89,6 +90,7 @@ struct TranslateView: View {
             Spacer()
             historyMenu
             HStack(spacing: 4) {
+                autoPairButton()
                 pairButton(title: "英 → 中", pair: .enToZh)
                 pairButton(title: "中 → 英", pair: .zhToEn)
             }
@@ -107,8 +109,29 @@ struct TranslateView: View {
         }
     }
 
+    private func autoPairButton() -> some View {
+        Button {
+            appModel.updatePrefs { $0.autoTranslateDirection = true }
+            let trimmed = appModel.translateInput.trimmed
+            if !trimmed.isEmpty {
+                appModel.translatePair = LanguagePair.detect(for: trimmed)
+            }
+        } label: {
+            Text("自动")
+                .font(.system(size: 12.5, weight: .medium))
+                .foregroundStyle(appModel.prefs.autoTranslateDirection ? Theme.accent : Theme.textSecondary)
+                .padding(.horizontal, 10)
+                .padding(.vertical, 5)
+                .background(appModel.prefs.autoTranslateDirection ? Theme.accentSoft : Color.clear)
+                .clipShape(RoundedRectangle(cornerRadius: 6, style: .continuous))
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("自动检测输入语言并切换翻译方向")
+    }
+
     private func pairButton(title: String, pair: LanguagePair) -> some View {
         Button {
+            appModel.updatePrefs { $0.autoTranslateDirection = false }
             appModel.translatePair = pair
         } label: {
             Text(title)
@@ -224,10 +247,9 @@ struct TranslateView: View {
                         .padding(.leading, 6)
                         .allowsHitTesting(false)
                 }
-                TextEditor(text: $appModel.translateInput)
-                    .font(.system(size: 14))
-                    .scrollContentBackground(.hidden)
-                    .padding(4)
+                SourceTextEditor(text: $appModel.translateInput) {
+                        appModel.translateCurrent()
+                    }
                     .accessibilityLabel("原文输入框")
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)

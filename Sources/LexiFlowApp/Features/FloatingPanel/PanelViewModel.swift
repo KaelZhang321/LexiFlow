@@ -199,6 +199,14 @@ final class PanelViewModel: ObservableObject {
             return
         }
         isLoading = false
+        if appModel.prefs.autoCollectAfterLookup,
+           outcome.entry != nil,
+           !isCollected,
+           appModel.canAddContent,
+           let source = currentSource,
+           source.source != .manual {
+            collectCurrent()
+        }
         Task { [weak appModel] in
             await appModel?.refreshVocab()
             await appModel?.refreshStats()

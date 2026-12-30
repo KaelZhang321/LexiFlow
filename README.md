@@ -238,3 +238,10 @@ KAELTALK_CODESIGN_IDENTITY="kaelShot Local Signing" ./Scripts/build-preview-dmg.
 - 排除应用：偏好设置 → 双击取词 中可将当前前台应用或手动选择 `.app` 加入排除列表，密码管理器与安全输入框始终自动阻止。
 - 浮窗「收藏到生词本」按钮（已收藏后显示「再存一个语境」）可将当前单词与语境写入 `user_data.sqlite` 并刷新生词本/统计/最近查词。
 - 浮窗「查看详情」按钮打开主窗口翻译页并自动带入单词、加载词典详解；浮窗自动关闭。
+
+## v1.5.0 自动语向、回车翻译与划词自动收藏
+
+- **自动识别翻译方向**：输入中文自动切换为「中 → 英」，输入英文自动切换为「英 → 中」；翻译页语言栏新增「自动」按钮（默认启用），手动选择方向后自动关闭，点击「自动」可恢复；译文区同步显示当前自动方向。
+- **回车即翻译**：原文输入框按 Enter 立即触发翻译；`Shift + Enter` 插入换行；中文输入法组词确认（marked text）时不会误触发；正在翻译时再次回车会取消并重新开始。
+- **划词后自动加入生词本**：设置 → 划词自动收藏 新增开关（默认关闭）。开启后划词/双击取词查词成功后自动收藏到生词本并进入学习队列；手动输入不会自动收藏，密码管理器与安全输入框始终不会读取或收藏。
+- 相关文件：`Sources/LexiFlowApp/Shared/SourceTextEditor.swift`、`AppModel+Translation.swift`、`PanelViewModel.swift`、`TranslateView.swift`、`SettingsView.swift`、`Preferences.swift`。

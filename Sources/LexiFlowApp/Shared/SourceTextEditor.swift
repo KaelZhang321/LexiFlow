@@ -1,0 +1,79 @@
+import SwiftUI
+import AppKit
+
+final class SubmitTextView: NSTextView {
+    var onSubmit: (() -> Void)?
+
+    override func insertNewline(_ sender: Any?) {
+        if hasMarkedText() || NSEvent.modifierFlags.contains(.shift) {
+            super.insertNewline(sender)
+            return
+        }
+        onSubmit?()
+    }
+
+    override func insertNewlineIgnoringFieldEditor(_ sender: Any?) {
+        onSubmit?()
+    }
+}
+
+struct SourceTextEditor: NSViewRepresentable {
+    @Binding var text: String
+    var onSubmit: () -> Void
+
+    func makeCoordinator() -> Coordinator { Coordinator(self) }
+
+    func makeNSView(context: Context) -> NSScrollView {
+        let scrollView = NSScrollView()
+        scrollView.hasVerticalScroller = true
+        scrollView.drawsBackground = false
+        scrollView.borderType = .noBorder
+
+        let textView = SubmitTextView()
+        textView.delegate = context.coordinator
+        textView.isRichText = false
+        textView.font = NSFont.systemFont(ofSize: 14)
+        textView.textColor = NSColor.labelColor
+        textView.backgroundColor = .clear
+        textView.drawsBackground = false
+        textView.textContainerInset = NSSize(width: 4, height: 8)
+        textView.isAutomaticQuoteSubstitutionEnabled = false
+        textView.isAutomaticDashSubstitutionEnabled = false
+        textView.isAutomaticTextReplacementEnabled = false
+        textView.isVerticallyResizable = true
+        textView.isHorizontallyResizable = false
+        textView.autoresizingMask = [.width]
+        textView.textContainer?.widthTracksTextView = true
+        textView.textContainer?.containerSize = NSSize(width: 0, height: CGFloat.greatestFiniteMagnitude)
+        textView.onSubmit = onSubmit
+        textView.string = text
+        textView.setAccessibilityLabel("原文输入框")
+        scrollView.documentView = textView
+        return scrollView
+    }
+
+    func updateNSView(_ scrollView: NSScrollView, context: Context) {
+        guard let textView = scrollView.documentView as? SubmitTextView else { return }
+        context.coordinator.parent = self
+        textView.onSubmit = onSubmit
+        if textView.string != text {
+            let selected = textView.selectedRange()
+            textView.string = text
+            let length = (text as NSString).length
+            let location = min(selected.location, length)
+            let lengthSafe = min(selected.length, length - location)
+            textView.setSelectedRange(NSRange(location: location, length: lengthSafe))
+        }
+    }
+
+    final class Coordinator: NSObject, NSTextViewDelegate {
+        var parent: SourceTextEditor
+        init(_ parent: SourceTextEditor) { self.parent = parent }
+        func textDidChange(_ notification: Notification) {
+            guard let textView = notification.object as? NSTextView else { return }
+            if parent.text != textView.string {
+                parent.text = textView.string
+            }
+        }
+    }
+}

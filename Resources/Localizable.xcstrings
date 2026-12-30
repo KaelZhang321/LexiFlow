@@ -6960,6 +6960,86 @@
           }
         }
       }
+    },
+    "划词自动收藏": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "划词自动收藏"
+          }
+        }
+      }
+    },
+    "划词/双击取词查词成功后自动加入生词本（手动输入不会自动收藏）": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "划词/双击取词查词成功后自动加入生词本（手动输入不会自动收藏）"
+          }
+        }
+      }
+    },
+    "划词后自动加入生词本": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "划词后自动加入生词本"
+          }
+        }
+      }
+    },
+    "开启后，划词查词结果会自动进入学习队列；密码管理器与安全输入框始终不会读取或收藏。": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "开启后，划词查词结果会自动进入学习队列；密码管理器与安全输入框始终不会读取或收藏。"
+          }
+        }
+      }
+    },
+    "已开启划词自动收藏": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已开启划词自动收藏"
+          }
+        }
+      }
+    },
+    "已关闭划词自动收藏": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已关闭划词自动收藏"
+          }
+        }
+      }
+    },
+    "自动": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "自动"
+          }
+        }
+      }
+    },
+    "自动检测输入语言并切换翻译方向": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "自动检测输入语言并切换翻译方向"
+          }
+        }
+      }
     }
   },
   "version": "1.0"
