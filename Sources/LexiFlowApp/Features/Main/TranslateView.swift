@@ -406,20 +406,41 @@ struct TranslateView: View {
             }
             if !appModel.recentLookups.isEmpty {
                 VStack(alignment: .leading, spacing: 8) {
-                    Text("最近查词")
-                        .font(.system(size: 11.5, weight: .semibold))
-                        .foregroundStyle(Theme.textSecondary)
-                    LazyVGrid(columns: [GridItem(.adaptive(minimum: 96), spacing: 8)], alignment: .leading, spacing: 8) {
+                    HStack(spacing: 6) {
+                        Text("最近查词")
+                            .font(.system(size: 11.5, weight: .semibold))
+                            .foregroundStyle(Theme.textSecondary)
+                        Text("\(appModel.recentLookups.count)")
+                            .font(.system(size: 10.5, design: .monospaced))
+                            .foregroundStyle(Theme.textTertiary)
+                        Spacer(minLength: 0)
+                    }
+                    LazyVGrid(columns: [GridItem(.adaptive(minimum: 150, maximum: .infinity), spacing: 8, alignment: .leading)], alignment: .leading, spacing: 8) {
                         ForEach(appModel.recentLookups, id: \.self) { word in
-                            Button(word) { appModel.openRecentLookup(word) }
-                                .buttonStyle(.plain)
-                                .font(.system(size: 12.5, weight: .medium))
-                                .foregroundStyle(Theme.accent)
+                            Button {
+                                appModel.openRecentLookup(word)
+                            } label: {
+                                HStack(spacing: 6) {
+                                    Image(systemName: "magnifyingglass")
+                                        .font(.system(size: 10.5, weight: .medium))
+                                        .foregroundStyle(Theme.accent.opacity(0.85))
+                                    Text(word)
+                                        .font(.system(size: 12.5, weight: .medium))
+                                        .foregroundStyle(Theme.accent)
+                                        .lineLimit(1)
+                                        .truncationMode(.tail)
+                                    Spacer(minLength: 0)
+                                }
                                 .padding(.horizontal, 10)
-                                .padding(.vertical, 5)
+                                .padding(.vertical, 6)
+                                .frame(maxWidth: .infinity, minHeight: 32, alignment: .leading)
                                 .background(Theme.accentSoft)
-                                .clipShape(Capsule())
-                                .accessibilityLabel("查询最近查过的单词 \(word)")
+                                .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+                                .overlay(RoundedRectangle(cornerRadius: 8, style: .continuous).stroke(Theme.accent.opacity(0.12), lineWidth: 0.8))
+                            }
+                            .buttonStyle(.plain)
+                            .help(word)
+                            .accessibilityLabel("查询最近查过的单词 \(word)")
                         }
                     }
                 }
