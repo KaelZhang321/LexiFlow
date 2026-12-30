@@ -1,8 +1,8 @@
 # LexiFlow Third-Party Data Notices
 
-Generated at: 2026-12-29T23:33:05Z  
-Builder: 2.0.0  
-License audit: bundled=['ecdict-mini', 'tatoeba-cmn', 'wordnet', 'cmudict', 'kaikki-wiktionary'] planned=['cc-cedict', 'oewn', 'freedict', 'common-voice', 'macos-speech'] issues=0
+Generated at: 2026-12-30T07:00:18Z  
+Builder: 2.1.0  
+License audit: bundled=['ecdict-mini', 'tatoeba-cmn', 'wordnet', 'cmudict', 'ipa-dict', 'cc-cedict', 'kaikki-wiktionary', 'oewn'] planned=['freedict', 'common-voice', 'macos-speech'] issues=0
 
 本文档汇总 LexiFlow 离线词典数据库所使用的开放数据来源与许可信息。
 CC BY-SA / GFDL 来源的数据与 LexiFlow 自有用户数据分层存储；详情见
@@ -48,15 +48,25 @@ CC BY-SA / GFDL 来源的数据与 LexiFlow 自有用户数据分层存储；详
 - 署名：CMU Pronouncing Dictionary — Copyright (C) 1993-2015 Carnegie Mellon University. All rights reserved. Licensed under a BSD-2-Clause style license.
 - 备注：美式英语 ARPAbet 音素及重音，转换为 IPA 作为美式音标辅助；非英式发音。
 
+## ipa-dict (en_US / en_UK) (`ipa-dict`)
+
+- 来源：https://github.com/open-dict-data/ipa-dict
+- 许可：MIT
+- 版本：2026-12
+- 随应用打包：是
+- 商业使用：允许；再分发：允许；相同方式共享：否
+- 署名：ipa-dict — Copyright (c) 2016 dohliam, MIT License, https://github.com/open-dict-data/ipa-dict
+- 备注：补充英式（UK）IPA 音标与缺失的美式音标；保留 MIT 许可与版权声明。
+
 ## CC-CEDICT (`cc-cedict`)
 
 - 来源：https://www.mdbg.net/chinese/dictionary?page=cc-cedict
 - 许可：CC BY-SA 4.0
-- 版本：planned
-- 随应用打包：否（规划 / 外部）
+- 版本：2026-12
+- 随应用打包：是
 - 商业使用：允许；再分发：允许；相同方式共享：是
 - 署名：CC-CEDICT — © MDBG, licensed under CC BY-SA 4.0
-- 备注：计划用于中→英反向查询；相同方式共享义务，独立包或可分离数据集分发。
+- 备注：中→英反向查询词库；以 language=zh 独立词条与许可字段隔离存储，已做格式转换，修改版数据按 CC BY-SA 4.0 相同方式共享；保留 MDBG/CEDICT 署名。
 
 ## Kaikki / Wiktionary (English) (`kaikki-wiktionary`)
 
@@ -68,15 +78,15 @@ CC BY-SA / GFDL 来源的数据与 LexiFlow 自有用户数据分层存储；详
 - 署名：Wiktionary contributors — CC BY-SA 4.0 / GFDL; extracted by Kaikki.org (Wiktextract)
 - 备注：English Wiktionary examples + etymology subset imported via Kaikki.org Wiktextract JSONL (CC BY-SA 4.0 / GFDL; attribution preserved).
 
-## Open English WordNet (`oewn`)
+## Open English WordNet 2026 (`oewn`)
 
 - 来源：https://github.com/globalwordnet/english-wordnet
 - 许可：CC BY 4.0
-- 版本：planned
-- 随应用打包：否（规划 / 外部）
+- 版本：2026
+- 随应用打包：是
 - 商业使用：允许；再分发：允许；相同方式共享：否
-- 署名：Open English WordNet contributors — CC BY 4.0
-- 备注：计划替代/补充 WordNet 3.1 语义关系；当前使用 Princeton WordNet 3.1。
+- 署名：Open English WordNet 2026 contributors — CC BY 4.0, https://github.com/globalwordnet/english-wordnet
+- 备注：补充现代同义/反义语义关系与缺失的英文释义（仅对已知英文词条）；保留 CC BY 4.0 署名。
 
 ## FreeDict (`freedict`)
 
@@ -110,12 +120,14 @@ CC BY-SA / GFDL 来源的数据与 LexiFlow 自有用户数据分层存储；详
 
 ## 数据分层声明
 
-- ECDICT：44051 词条（英汉释义、音标、词频、词形、考试标签）
-- Tatoeba：27774 条中英例句，28957 条搭配
-- Princeton WordNet 3.1：66834 条同义/反义关系
-- CMUdict / ECDICT 音标：65735 条发音记录（均非真人录音，朗读由系统 TTS 提供）
+- ECDICT（精简扩充至 rank≤60000）：54780 条词条（含 CC-CEDICT 中文词条；英汉释义、音标、词频、词形、考试标签）
+- CC-CEDICT：中→英反向查询词条（language=zh，独立 source_id 隔离，CC BY-SA 4.0 同协议共享改动数据）
+- Tatoeba：28658 条中英例句，29837 条搭配
+- Princeton WordNet 3.1 + Open English WordNet 2026：154377 条同义/反义关系
+- CMUdict + ipa-dict + ECDICT 音标：75861 条发音记录（含英式/美式 IPA，均非真人录音，朗读由系统 TTS 提供）
+- Wiktionary/Kaikki：33141 条词源、108745 条例句补充
 - 词根词缀：174 条（LexiFlow 人工整理 + Wiktionary 交叉校对，仅作现代构词提示）
-- 词源（etymologies）与媒体资源（media_resources）：当前表结构已就绪，Kaikki/Wiktionary 词源与视频资源将在后续阶段导入；外部视频仅提供官方链接与元信息。
+- 媒体资源（media_resources）：外部视频仅提供官方链接与元信息，不下载不重分发。
 
 ## 许可合规提示
 
@@ -123,4 +135,4 @@ CC BY-SA / GFDL 来源的数据与 LexiFlow 自有用户数据分层存储；详
 - Tatoeba 文本为 CC BY 2.0 FR，必须保留署名；音频许可需单独审核（当前未导入 Tatoeba 音频）。
 - WordNet 使用 WordNet License，分发需保留版权声明与免责声明。
 - CMUdict 使用 BSD-2-Clause 式许可，分发需保留版权与免责声明。
-- 规划中的 Wiktionary/Kaikki（CC BY-SA / GFDL）须保留署名并处理相同方式共享义务；FreeDict 各词典单独审核（可能为 GPL）。
+- ipa-dict 使用 MIT 许可，已保留版权与许可文本；CC-CEDICT 与 Kaikki/Wiktionary（CC BY-SA 4.0）须保留署名并处理相同方式共享义务；Open English WordNet 为 CC BY 4.0；FreeDict 各词典单独审核（可能为 GPL）。

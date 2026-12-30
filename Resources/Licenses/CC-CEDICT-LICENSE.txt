@@ -1,0 +1,7 @@
+CC-CEDICT
+Community maintained free Chinese-English dictionary, published by MDBG.
+Copyright (C) 1997, 1998 Paul Andrew Denisowski; MDBG and CC-CEDICT contributors.
+Licensed under Creative Commons Attribution-ShareAlike 4.0 International (CC BY-SA 4.0).
+License: https://creativecommons.org/licenses/by-sa/4.0/
+Source: https://www.mdbg.net/chinese/dictionary?page=cc-cedict
+Modifications: converted to SQLite rows (language=zh) with normalized headwords and tone-marked pinyin; the modified CC-CEDICT dataset is shared under the same CC BY-SA 4.0 license.

@@ -30,9 +30,10 @@ Builder: `DictionaryBuilder/` (Python 3.11+, build-time only, never shipped in a
 | `tatoeba-cmn` | Tatoeba 中英例句 | 双语例句、搭配语料 | CC BY 2.0 FR（文本；音频另审） | bundled | 是 |
 | `wordnet` | Princeton WordNet 3.1 | 同义词、反义词、语义关系 | WordNet License | bundled | 是 |
 | `cmudict` | CMU Pronouncing Dictionary | 美式音素（ARPAbet）、IPA 辅助、音节数 | BSD-2-Clause 式 | bundled（仅文本音素，无音频） | 是 |
-| `cc-cedict` | CC-CEDICT | 中→英反向查询、双语索引 | CC BY-SA 4.0 | planned | 否 |
+| `cc-cedict` | CC-CEDICT | 中→英反向查询（language=zh 独立词条） | CC BY-SA 4.0 | bundled | 是 |
 | `kaikki-wiktionary` | Kaikki / Wiktionary | 英英释义、词源、词形、例句、真人音频（逐条核许可） | CC BY-SA 4.0 / GFDL | optional（JSONL 约 3.4GB，需裁剪或按需导入） | 否 |
-| `oewn` | Open English WordNet | 现代化词义关系、近义词辨析补充 | CC BY 4.0 | planned | 否 |
+| `oewn` | Open English WordNet 2026 | 现代同义/反义关系与缺失英文释义补充 | CC BY 4.0 | bundled | 是 |
+| `ipa-dict` | ipa-dict (en_US / en_UK) | 英式 IPA 与缺失美式音标 | MIT | bundled | 是 |
 | `freedict` | FreeDict | 多语种双语补充 | 每词典独立（常见 GPL，需读 TEI Header 逐本核验） | planned | 否 |
 | `common-voice` | Mozilla Common Voice | 开源语音语料（需筛选对齐，非现成词典发音） | CC0（遵守数据集使用条件） | planned | 否 |
 | `macos-speech` | macOS AVSpeechSynthesizer | 英美单词/句子朗读兜底 | Apple 系统框架（不随包分发音频） | system | 系统内置 |
@@ -73,20 +74,21 @@ Builder: `DictionaryBuilder/` (Python 3.11+, build-time only, never shipped in a
 
 不将用户数据写入 `dictionary.sqlite`，避免词库更新覆盖学习资产。
 
-### 3.3 当前构建统计（2026-12-29）
+### 3.3 当前构建统计（2026-12-30，builder 2.1.0）
 
-- `dictionary_entries` / `words`：44,051
-- `definitions`：128,043
-- `word_forms`：51,710
-- `word_relations`（WordNet）：67,252
-- `example_sentences` / `examples`（Tatoeba）：12,123
-- `collocations`（Tatoeba 二元组）：13,703
-- `pronunciations`（CMUdict US + ECDICT generic）：65,735
+- `dictionary_entries` / `words`：54,780（英文；ECDICT rank≤40000 扩充 + 音标/关系增强）
+- `definitions`：153,700
+- `word_forms`：41,962
+- `word_relations`（WordNet 3.1 + OEWN 2026）：154,377
+- `example_sentences`：28,658；`examples`（Tatoeba + Kaikki）：108,745
+- `collocations`（Tatoeba 二元组）：29,837
+- `pronunciations`（CMUdict US + ipa-dict en_UK/en_US + ECDICT fallback）：75,861
+- `etymologies`（Kaikki）：33,141
 - `morphemes`：174（36 前缀 + 38 后缀 + 100 词根，人工整理）
-- `source_licenses`：10（4 bundled + 5 planned/optional + 1 system）
-- `etymologies`：0（表结构就绪，Kaikki 词源待第二阶段导入）
-- `media_resources`：0（表结构就绪，外部资源仅存官方链接元信息）
-- `dictionary_fts`：44,051
+- `source_licenses`：11（8 bundled + 2 planned + 1 system）
+- `media_resources`：0（外部资源仅存官方链接元信息）
+- `dictionary_fts`：54,780
+- CC-CEDICT 独立扩展包：`Resources/packs/cc-cedict.jsonl.gz`（121,902 条中→英词条；CC BY-SA 4.0）
 - 校验：`validate_database` → `ok=True, issues=0`
 
 ---

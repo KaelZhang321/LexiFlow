@@ -448,11 +448,14 @@ struct VocabularyView: View {
                                 .font(LFFont.phonetic(scale: scale))
                                 .foregroundStyle(LFColor.textSecondary)
                         }
-                        LFIconButton(systemImage: "speaker.wave.2.fill", tooltip: "朗读 \(item.word)（美音）", tint: LFColor.accent, size: 28, iconSize: 13) {
-                            appModel.speech.speak(text: item.word, language: "en", accent: "us")
+                        LFIconButton(systemImage: "speaker.wave.2.fill", tooltip: "朗读 \(item.word)", tint: LFColor.accent, size: 28, iconSize: 13) {
+                            let lang = appModel.selectedEntry?.language == "zh" ? "zh-CN" : "en"
+                            appModel.speech.speak(text: item.word, language: lang, accent: "us")
                         }
-                        LFIconButton(systemImage: "speaker.wave.2", tooltip: "朗读 \(item.word)（英音）", tint: LFColor.textSecondary, size: 28, iconSize: 12) {
-                            appModel.speech.speak(text: item.word, language: "en", accent: "uk")
+                        if appModel.selectedEntry?.language != "zh" {
+                            LFIconButton(systemImage: "speaker.wave.2", tooltip: "朗读 \(item.word)（英音）", tint: LFColor.textSecondary, size: 28, iconSize: 12) {
+                                appModel.speech.speak(text: item.word, language: "en", accent: "uk")
+                            }
                         }
                     }
 

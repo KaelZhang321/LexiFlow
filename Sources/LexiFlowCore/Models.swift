@@ -93,6 +93,7 @@ public struct WordEntry: Sendable, Equatable, Identifiable {
     public var id: String
     public var word: String
     public var normalizedWord: String
+    public var language: String
     public var phoneticUS: String?
     public var phoneticUK: String?
     public var definitionZH: String?
@@ -112,7 +113,7 @@ public struct WordEntry: Sendable, Equatable, Identifiable {
     public var phoneticSource: String?
     public var dictionaryRoots: [RootAffix]
 
-    public init(id: String, word: String, normalizedWord: String,
+    public init(id: String, word: String, normalizedWord: String, language: String = "en",
                 phoneticUS: String? = nil, phoneticUK: String? = nil,
                 definitionZH: String? = nil, definitionEN: String? = nil,
                 examTags: [String] = [], collinsLevel: Int? = nil,
@@ -125,6 +126,7 @@ public struct WordEntry: Sendable, Equatable, Identifiable {
         self.id = id
         self.word = word
         self.normalizedWord = normalizedWord
+        self.language = language
         self.phoneticUS = phoneticUS
         self.phoneticUK = phoneticUK
         self.definitionZH = definitionZH

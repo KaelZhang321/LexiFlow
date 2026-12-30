@@ -212,6 +212,7 @@ public actor DictionaryStore {
             id: "\(source.packID):\(normalized)",
             word: word,
             normalizedWord: normalized,
+            language: row.string("language") ?? "en",
             phoneticUS: phonetic.us,
             phoneticUK: phonetic.uk,
             definitionZH: row.string("definition_zh"),
@@ -268,8 +269,18 @@ public actor DictionaryStore {
         let resolvedUS = (usIPA?.isEmpty == false ? usIPA : nil) ?? legacyUS ?? genericIPA
         let resolvedUK = (ukIPA?.isEmpty == false ? ukIPA : nil) ?? legacyUK
         var labels: [String] = []
-        if usRow != nil { labels.append("CMUdict 美式音标") }
-        if genericRow != nil { labels.append("ECDICT 通用音标") }
+        if let usRow {
+            let name = usRow.string("source_name") ?? ""
+            labels.append(name.contains("CMU") ? "CMUdict 美式音标" : "ipa-dict 美式音标")
+        }
+        if let ukRow {
+            let name = ukRow.string("source_name") ?? ""
+            labels.append(name.contains("ipa") ? "ipa-dict 英式音标" : "英式音标")
+        }
+        if let genericRow {
+            _ = genericRow
+            labels.append("ECDICT 通用音标")
+        }
         let source = labels.isEmpty ? nil : "音标来源：" + labels.joined(separator: " + ")
         return PhoneticInfo(us: resolvedUS, uk: resolvedUK, source: source)
     }

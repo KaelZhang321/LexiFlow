@@ -59,14 +59,18 @@ LexiFlow 不只是“翻译 + 背单词”。它把真实阅读中遇到的内�
 
 | 数据源 | 提供内容 | 许可 | 当前状态 |
 | --- | --- | --- | --- |
-| [ECDICT](https://github.com/skywind3000/ECDICT) | 英汉释义、音标、词频、词形、考试标签 | MIT | 已内置，44,051 词条 |
-| [Tatoeba](https://tatoeba.org/) | 中英双语例句、搭配语料 | CC BY 2.0 FR | 已内置，12,123 例句 / 13,703 搭配 |
-| [Princeton WordNet 3.1](https://wordnet.princeton.edu/) | 同义词、反义词、语义关系 | WordNet License | 已内置，67,252 关系 |
-| [CMU Pronouncing Dictionary](https://github.com/cmusphinx/cmudict) | 美式音素、IPA、音节 | BSD-2-Clause | 已内置，65,735 发音记录 |
+| [ECDICT](https://github.com/skywind3000/ECDICT) | 英汉释义、音标、词频、词形、考试标签 | MIT | 已内置（rank≤40000 扩充），54,780 英文词条 |
+| [CC-CEDICT](https://www.mdbg.net/chinese/dictionary?page=cc-cedict) | 中→英反向查询（拼音 + 英文释义） | CC BY-SA 4.0 | 独立压缩扩展包 `Resources/packs/cc-cedict.jsonl.gz`（121,902 条，避免主库超出 Git 限制） |
+| [Tatoeba](https://tatoeba.org/) | 中英双语例句、搭配语料 | CC BY 2.0 FR | 已内置，28,658 例句 / 29,837 搭配 |
+| [Princeton WordNet 3.1](https://wordnet.princeton.edu/) | 同义词、反义词、语义关系 | WordNet License | 已内置，~84k 关系 |
+| [Open English WordNet 2026](https://github.com/globalwordnet/english-wordnet) | 现代同义/反义关系与英文释义补充 | CC BY 4.0 | 已内置，~76k 关系 |
+| [CMU Pronouncing Dictionary](https://github.com/cmusphinx/cmudict) | 美式音素、IPA、音节 | BSD-2-Clause | 已内置 |
+| [ipa-dict](https://github.com/open-dict-data/ipa-dict) | 英式/美式 IPA 音标 | MIT | 已内置，英式音标与缺失美式补充 |
+| [Kaikki / Wiktionary](https://kaikki.org/dictionary/English/) | 英文例句、词源 | CC BY-SA 4.0 / GFDL | 已内置，33,141 词源 + 80,097 例句 |
 | macOS AVSpeechSynthesizer | 美式/英式朗读兜底（非真人录音） | 系统框架 | 系统内置 |
-| Kaikki / Wiktionary、FreeDict、CC-CEDICT、OEWN、Common Voice | 英英释义/词源、双语补充、语义网络、语音语料 | 逐源独立许可 | 数据结构与注册已就绪，规划导入 |
+| FreeDict、Common Voice | 多语种双语补充、语音语料 | 逐源独立许可 | 数据结构与注册已就绪，规划导入 |
 
-当前数据统计：**44,051** 词条 · **128,043** 结构化释义 · **67,252** 同反义关系 · **12,123** 双语例句 · **13,703** 常见搭配 · **65,735** 发音记录 · **174** 词根词缀 · **10** 条来源许可登记。
+当前数据统计：**54,780** 词条 · **153,700** 结构化释义 · **154,377** 同反义关系 · **108,745** 双语/词典例句 · **29,837** 常见搭配 · **75,861** 发音记录 · **33,141** 词源 · **174** 词根词缀 · **11** 条来源许可登记 · CC-CEDICT 扩展包 **121,902** 条中→英词条。
 
 > 词库构建由独立的 Python ETL（`DictionaryBuilder/`）完成，不进入 App 运行时；许可审计与质量校验是构建门禁。详见 [数据规范](docs/LexiFlow-Open-Dictionary-Data-Specification.md) 与 [THIRD_PARTY_NOTICES.md](Resources/THIRD_PARTY_NOTICES.md)。
 

@@ -1,26 +1,26 @@
 {
   "schema_version": 2,
-  "builder_version": "2.0.0",
-  "generated_at": "2026-12-29T23:33:05Z",
+  "builder_version": "2.1.0",
+  "generated_at": "2026-12-30T07:00:18Z",
   "database_file": "dictionary.sqlite",
-  "database_sha256": "8e45e622a78df64735822f54db9309ac3e73f385dc320fb678c5078e925b585f",
-  "size_bytes": 102068224,
+  "database_sha256": "086cd4547a512417effd549cb07a7e66998dd8edf5fd1f1d8c01f6a0fdb06072",
+  "size_bytes": 100474880,
   "counts": {
-    "dictionary_sources": 5,
-    "dictionary_entries": 44051,
-    "word_forms": 36562,
-    "word_relations": 66834,
-    "example_sentences": 27774,
-    "collocations": 28957,
-    "source_licenses": 10,
-    "words": 44051,
-    "definitions": 128043,
-    "pronunciations": 65735,
+    "dictionary_sources": 8,
+    "dictionary_entries": 54780,
+    "word_forms": 41962,
+    "word_relations": 154377,
+    "example_sentences": 28658,
+    "collocations": 29837,
+    "source_licenses": 11,
+    "words": 54780,
+    "definitions": 153700,
+    "pronunciations": 75861,
     "etymologies": 33141,
     "morphemes": 174,
-    "examples": 107861,
+    "examples": 108745,
     "media_resources": 0,
-    "dictionary_fts": 44051
+    "dictionary_fts": 54780
   },
   "sources": [
     {
@@ -76,6 +76,19 @@
       "notes": "美式英语 ARPAbet 音素及重音，转换为 IPA 作为美式音标辅助；非英式发音。"
     },
     {
+      "id": "ipa-dict",
+      "name": "ipa-dict (en_US / en_UK)",
+      "url": "https://github.com/open-dict-data/ipa-dict",
+      "license": "MIT",
+      "attribution": "ipa-dict — Copyright (c) 2016 dohliam, MIT License, https://github.com/open-dict-data/ipa-dict",
+      "share_alike": false,
+      "commercial_use": true,
+      "redistribution_allowed": true,
+      "version": "2026-12",
+      "bundled": true,
+      "notes": "补充英式（UK）IPA 音标与缺失的美式音标；保留 MIT 许可与版权声明。"
+    },
+    {
       "id": "cc-cedict",
       "name": "CC-CEDICT",
       "url": "https://www.mdbg.net/chinese/dictionary?page=cc-cedict",
@@ -84,9 +97,9 @@
       "share_alike": true,
       "commercial_use": true,
       "redistribution_allowed": true,
-      "version": "planned",
-      "bundled": false,
-      "notes": "计划用于中→英反向查询；相同方式共享义务，独立包或可分离数据集分发。"
+      "version": "2026-12",
+      "bundled": true,
+      "notes": "中→英反向查询词库；以 language=zh 独立词条与许可字段隔离存储，已做格式转换，修改版数据按 CC BY-SA 4.0 相同方式共享；保留 MDBG/CEDICT 署名。"
     },
     {
       "id": "kaikki-wiktionary",
@@ -103,16 +116,16 @@
     },
     {
       "id": "oewn",
-      "name": "Open English WordNet",
+      "name": "Open English WordNet 2026",
       "url": "https://github.com/globalwordnet/english-wordnet",
       "license": "CC BY 4.0",
-      "attribution": "Open English WordNet contributors — CC BY 4.0",
+      "attribution": "Open English WordNet 2026 contributors — CC BY 4.0, https://github.com/globalwordnet/english-wordnet",
       "share_alike": false,
       "commercial_use": true,
       "redistribution_allowed": true,
-      "version": "planned",
-      "bundled": false,
-      "notes": "计划替代/补充 WordNet 3.1 语义关系；当前使用 Princeton WordNet 3.1。"
+      "version": "2026",
+      "bundled": true,
+      "notes": "补充现代同义/反义语义关系与缺失的英文释义（仅对已知英文词条）；保留 CC BY 4.0 署名。"
     },
     {
       "id": "freedict",
@@ -156,17 +169,18 @@
   ],
   "license_audit": {
     "summary": {
-      "total_sources": 10,
+      "total_sources": 11,
       "bundled_sources": [
         "ecdict-mini",
         "tatoeba-cmn",
         "wordnet",
         "cmudict",
-        "kaikki-wiktionary"
+        "ipa-dict",
+        "cc-cedict",
+        "kaikki-wiktionary",
+        "oewn"
       ],
       "planned_sources": [
-        "cc-cedict",
-        "oewn",
         "freedict",
         "common-voice",
         "macos-speech"

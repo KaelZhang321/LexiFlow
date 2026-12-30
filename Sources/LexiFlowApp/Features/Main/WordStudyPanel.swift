@@ -78,6 +78,8 @@ struct WordStudyPanel<Footer: View>: View {
         DictionaryDefinitionFormatter.parseEnglish(entry.definitionEN ?? "")
     }
 
+    private var isEnglishEntry: Bool { entry.language == "en" }
+
     private var allExamples: [WordExample] {
         let extra = userExamples ?? appModel.translateUserExamples
         return entry.examples + extra
@@ -156,7 +158,7 @@ struct WordStudyPanel<Footer: View>: View {
         case .relations: return !synonyms.isEmpty || !antonyms.isEmpty
         case .collocations: return !entry.collocations.isEmpty
         case .forms: return !formItems.isEmpty
-        case .etymology: return true
+        case .etymology: return isEnglishEntry || !(entry.etymology ?? "").isEmpty
         case .grammar: return !grammarNotes.isEmpty
         }
     }
@@ -234,8 +236,10 @@ struct WordStudyPanel<Footer: View>: View {
                         }
 
                         // 7. 历史词源与记忆
-                        etymologyMemoryCard
-                            .id(StudySection.etymology)
+                        if hasData(for: .etymology) {
+                            etymologyMemoryCard
+                                .id(StudySection.etymology)
+                        }
 
                         // 8. 语法用法（默认折叠）
                         if hasData(for: .grammar) {
@@ -299,42 +303,56 @@ struct WordStudyPanel<Footer: View>: View {
                                 .foregroundStyle(LFColor.textSecondary)
                                 .textSelection(.enabled)
                         }
-                        pronunciationChip(label: "US", accent: "us")
-                        pronunciationChip(label: "UK", accent: "uk")
+                        if isEnglishEntry {
+                            pronunciationChip(label: "US", accent: "us")
+                            pronunciationChip(label: "UK", accent: "uk")
+                        } else {
+                            Button {
+                                appModel.speech.speak(text: entry.word, language: "zh-CN", accent: "us")
+                            } label: {
+                                Label("朗读", systemImage: "speaker.wave.2.fill")
+                            }
+                            .buttonStyle(LFButtonStyle(variant: .secondary, size: .small))
+                            .help("朗读中文词条")
+                        }
 
                         Spacer(minLength: 4)
 
-                        Button {
-                            appModel.openLessonPlayer()
-                        } label: {
-                            Label("微课", systemImage: "play.fill")
+                        if isEnglishEntry {
+                            Button {
+                                appModel.openLessonPlayer()
+                            } label: {
+                                Label("微课", systemImage: "play.fill")
+                            }
+                            .buttonStyle(LFButtonStyle(variant: .secondary, size: .small))
+                            .help("播放五幕离线单词微课")
                         }
-                        .buttonStyle(LFButtonStyle(variant: .secondary, size: .small))
-                        .help("播放五幕离线单词微课")
 
                         Button {
-                            appModel.presentAIAssistant(task: .wordExplanation, input: entry.word, context: aiContext)
+                            appModel.presentAIAssistant(
+                                task: isEnglishEntry ? .wordExplanation : .explainContext,
+                                input: entry.word,
+                                context: aiContext
+                            )
                         } label: {
                             Label("AI 讲解", systemImage: "sparkles")
                         }
                         .buttonStyle(LFButtonStyle(variant: .ghost, size: .small))
-                        .help("在右侧打开 AI 单词讲解")
+                        .help("在右侧打开 AI 讲解")
                     }
                 }
             }
 
-            // 考纲 & 词频标签
-            if !examTagItems.isEmpty || !freqTagItems.isEmpty {
-                ScrollView(.horizontal, showsIndicators: false) {
-                    HStack(spacing: 6) {
-                        ForEach(examTagItems, id: \.self) { tag in
-                            MetaChip(text: tag, tint: LFColor.info, softBackground: LFColor.infoSoft)
-                        }
-                        ForEach(freqTagItems, id: \.self) { tag in
-                            MetaChip(text: tag, tint: LFColor.textSecondary)
-                        }
-                        SourceBadge(source: entry.source)
+            // 考纲 & 词频标签 / 来源
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 6) {
+                    ForEach(examTagItems, id: \.self) { tag in
+                        MetaChip(text: tag, tint: LFColor.info, softBackground: LFColor.infoSoft)
                     }
+                    ForEach(freqTagItems, id: \.self) { tag in
+                        MetaChip(text: tag, tint: LFColor.textSecondary)
+                    }
+                    SourceBadge(source: entry.source)
                 }
             }
 
@@ -448,7 +466,11 @@ struct WordStudyPanel<Footer: View>: View {
                 Label("复制释义", systemImage: "text.quote")
             }
             Button {
-                appModel.presentAIAssistant(task: .wordExplanation, input: entry.word, context: aiContext)
+                appModel.presentAIAssistant(
+                    task: isEnglishEntry ? .wordExplanation : .explainContext,
+                    input: entry.word,
+                    context: aiContext
+                )
             } label: {
                 Label("AI 深度讲解", systemImage: "sparkles")
             }
@@ -476,7 +498,7 @@ struct WordStudyPanel<Footer: View>: View {
         let isSpeaking = speakingAccent == accent
         return Button {
             speakingAccent = accent
-            appModel.speech.speak(text: entry.word, language: "en", accent: accent)
+            appModel.speech.speak(text: entry.word, language: isEnglishEntry ? "en" : "zh-CN", accent: accent)
             Task { @MainActor in
                 try? await Task.sleep(for: .milliseconds(900))
                 if speakingAccent == accent { speakingAccent = nil }
@@ -587,7 +609,7 @@ struct WordStudyPanel<Footer: View>: View {
                     .foregroundStyle(LFColor.textTertiary)
             }
 
-            if !englishGroups.isEmpty {
+            if isEnglishEntry, !englishGroups.isEmpty {
                 Divider().overlay(LFColor.borderSubtle)
                 Button {
                     withAnimation(LFMotion.resolve(LFMotion.base, reduceMotion: reduceMotion)) {

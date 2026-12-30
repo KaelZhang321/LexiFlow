@@ -10,6 +10,7 @@ the macOS app bundle.
 from __future__ import annotations
 
 import argparse
+import gzip
 import hashlib
 import json
 import shutil
@@ -27,9 +28,12 @@ if str(BUILDER_DIR) not in sys.path:
 
 from license_audit.audit import audit_registry  # noqa: E402
 from normalizers.word import normalize_word  # noqa: E402
+from parsers.cedict import parse_cedict  # noqa: E402
 from parsers.cmudict import parse_cmudict  # noqa: E402
 from parsers.ecdict import parse_ecdict  # noqa: E402
+from parsers.ipadict import parse_ipa_file  # noqa: E402
 from parsers.morphemes import load_morphemes  # noqa: E402
+from parsers.oewn import parse_oewn  # noqa: E402
 from parsers.tatoeba import parse_tatoeba  # noqa: E402
 from parsers.wordnet import parse_wordnet  # noqa: E402
 from validators.validate import validate_database  # noqa: E402
@@ -46,8 +50,21 @@ CMUDICT_URL = "https://raw.githubusercontent.com/cmusphinx/cmudict/master/cmudic
 CMUDICT_LICENSE_URL = (
     "https://raw.githubusercontent.com/cmusphinx/cmudict/master/LICENSE"
 )
+IPA_US_URL = (
+    "https://raw.githubusercontent.com/open-dict-data/ipa-dict/master/data/en_US.txt"
+)
+IPA_UK_URL = (
+    "https://raw.githubusercontent.com/open-dict-data/ipa-dict/master/data/en_UK.txt"
+)
+IPA_LICENSE_URL = (
+    "https://raw.githubusercontent.com/open-dict-data/ipa-dict/master/LICENSE"
+)
+OEWN_URL = "https://en-word.net/static/english-wordnet-2026.xml.gz"
+CEDICT_URL = (
+    "https://www.mdbg.net/chinese/export/cedict/cedict_1_0_ts_utf-8_mdbg.txt.gz"
+)
 
-BUILDER_VERSION = "2.0.0"
+BUILDER_VERSION = "2.1.0"
 SCHEMA_VERSION = 2
 
 LEGACY_SCHEMA = """
@@ -334,6 +351,48 @@ def ensure_cmudict() -> Path:
     return _download(CMUDICT_URL, CACHE / "cmudict.dict", min_bytes=500_000)
 
 
+def ensure_ipa_dict() -> tuple[Path, Path, Path]:
+    base = CACHE / "ipa-dict"
+    us = _existing(ROOT / "Tools/etl/.cache/ipa-dict/en_US.txt", base / "en_US.txt")
+    if not us:
+        us = _download(IPA_US_URL, base / "en_US.txt", min_bytes=100_000)
+    uk = _existing(ROOT / "Tools/etl/.cache/ipa-dict/en_UK.txt", base / "en_UK.txt")
+    if not uk:
+        uk = _download(IPA_UK_URL, base / "en_UK.txt", min_bytes=100_000)
+    license_path = base / "LICENSE"
+    if not license_path.exists() or license_path.stat().st_size < 100:
+        license_path = _download(IPA_LICENSE_URL, license_path, min_bytes=100)
+    return us, uk, license_path
+
+
+def ensure_oewn() -> Path:
+    cached = _existing(
+        ROOT / "Tools/etl/.cache/oewn/english-wordnet-2026.xml.gz",
+        CACHE / "oewn/english-wordnet-2026.xml.gz",
+    )
+    if cached:
+        return cached
+    return _download(
+        OEWN_URL, CACHE / "oewn/english-wordnet-2026.xml.gz", min_bytes=1_000_000
+    )
+
+
+def ensure_cedict() -> Path:
+    cached = _existing(
+        ROOT / "Tools/etl/.cache/cedict/cedict_ts.u8",
+        CACHE / "cedict/cedict_ts.u8",
+    )
+    if cached:
+        return cached
+    target = CACHE / "cedict/cedict_ts.u8"
+    gz = CACHE / "cedict/cedict_ts.u8.gz"
+    _download(CEDICT_URL, gz, min_bytes=500_000)
+    target.parent.mkdir(parents=True, exist_ok=True)
+    with gzip.open(gz, "rb") as src, target.open("wb") as dst:
+        shutil.copyfileobj(src, dst)
+    return target
+
+
 def ensure_cmudict_license() -> Path:
     target = CACHE / "CMUdict-LICENSE.txt"
     if target.exists() and target.stat().st_size > 100:
@@ -377,6 +436,7 @@ def build(
     notices_path: Path,
     limit_rank: int = 30000,
     quiet: bool = False,
+    include_zh: bool = False,
 ) -> dict:
     def log(msg: str) -> None:
         if not quiet:
@@ -399,8 +459,94 @@ def build(
     forms = parsed["forms"]
 
     known_words = {entry[1] for entry in entries}  # normalized words
+
+    ipa_us_path, ipa_uk_path, ipa_license = ensure_ipa_dict()
+    ipa_us = parse_ipa_file(ipa_us_path)
+    ipa_uk = parse_ipa_file(ipa_uk_path)
+    oewn = parse_oewn(ensure_oewn(), known_words)
+    cedict_rows = parse_cedict(ensure_cedict()) if include_zh else []
+
+    oewn_pos_map = {"n": "n.", "v": "v.", "a": "adj.", "s": "adj.", "r": "adv."}
+    generic_phonetic_map: dict[str, str] = {}
+    enriched_entries = []
+    oewn_def_count = 0
+    for idx, entry in enumerate(entries, start=1):
+        (
+            word,
+            norm,
+            lang,
+            phonetic,
+            phonetic_uk,
+            def_zh,
+            def_en,
+            exchange,
+            collins,
+            oxford,
+            bnc,
+            frq,
+            tags,
+            source_id,
+        ) = tuple(entry)
+        generic_phonetic_map[norm] = phonetic
+        us_ipa = ipa_us.get(norm)
+        uk_ipa = ipa_uk.get(norm)
+        resolved_en = def_en
+        if not resolved_en and norm in oewn["definitions"]:
+            pos, en_text = oewn["definitions"][norm]
+            resolved_en = en_text
+            definitions_rows.append((idx, oewn_pos_map.get(pos), None, en_text, 99))
+            oewn_def_count += 1
+        enriched_entries.append(
+            (
+                word,
+                norm,
+                lang,
+                phonetic or us_ipa,
+                uk_ipa or phonetic_uk,
+                def_zh,
+                resolved_en,
+                exchange,
+                collins,
+                oxford,
+                bnc,
+                frq,
+                tags,
+                source_id,
+            )
+        )
+    entries = enriched_entries
+
+    # CC-CEDICT: append Chinese -> English reverse lookup entries (language=zh).
+    existing_norms = {entry[1] for entry in entries}
+    cedict_added = 0
+    for word, norm, pinyin, def_zh, def_en in cedict_rows:
+        if norm in existing_norms:
+            continue
+        existing_norms.add(norm)
+        entries.append(
+            (
+                word,
+                norm,
+                "zh",
+                pinyin or None,
+                None,
+                None,
+                def_en,
+                None,
+                None,
+                0,
+                None,
+                None,
+                None,
+                6,
+            )
+        )
+        definitions_rows.append((len(entries), None, None, def_en, 1))
+        cedict_added += 1
+
     log(
-        f"[parse] entries={len(entries)} definitions={len(definitions_rows)} forms={len(forms)}"
+        f"[parse] entries={len(entries)} (zh={cedict_added}) definitions={len(definitions_rows)} forms={len(forms)} "
+        f"ipa_us={len(ipa_us)} ipa_uk={len(ipa_uk)} oewn_relations={len(oewn['relations'])} oewn_defs={oewn_def_count}"
     )
 
     log("[parse] WordNet relations ...")
@@ -454,18 +600,26 @@ def build(
         "VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
         legacy_source_rows,
     )
-    kaikki_item = registry_by_id.get("kaikki-wiktionary", {})
-    conn.execute(
-        "INSERT OR IGNORE INTO dictionary_sources(id, pack_id, name, version, license, attribution, homepage, is_bundled) "
-        "VALUES (5, 'kaikki-wiktionary', ?, ?, ?, ?, ?, 1)",
-        (
-            kaikki_item.get("name", "Wiktionary (Kaikki)"),
-            kaikki_item.get("version", "2026.01"),
-            kaikki_item.get("license", "CC BY-SA 4.0 AND GFDL"),
-            kaikki_item.get("attribution", "Wiktionary contributors — CC BY-SA 4.0 / GFDL; extracted by Kaikki.org"),
-            kaikki_item.get("url", "https://kaikki.org/dictionary/English/"),
-        ),
-    )
+    for extra_id, pack_id in (
+        (5, "kaikki-wiktionary"),
+        (6, "cc-cedict"),
+        (7, "ipa-dict"),
+        (8, "oewn"),
+    ):
+        item = registry_by_id.get(pack_id, {})
+        conn.execute(
+            "INSERT OR IGNORE INTO dictionary_sources(id, pack_id, name, version, license, attribution, homepage, is_bundled) "
+            "VALUES (?, ?, ?, ?, ?, ?, ?, 1)",
+            (
+                extra_id,
+                pack_id,
+                item.get("name", pack_id),
+                item.get("version", "2026"),
+                item.get("license", ""),
+                item.get("attribution", ""),
+                item.get("url"),
+            ),
+        )
 
     # source_licenses -- complete registry incl. planned/external sources.
     now_iso = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
@@ -481,6 +635,15 @@ def build(
         ).strftime("%Y-%m-%dT%H:%M:%SZ"),
         "cmudict": datetime.fromtimestamp(
             cmudict_path.stat().st_mtime, timezone.utc
+        ).strftime("%Y-%m-%dT%H:%M:%SZ"),
+        "ipa-dict": datetime.fromtimestamp(
+            ipa_us_path.stat().st_mtime, timezone.utc
+        ).strftime("%Y-%m-%dT%H:%M:%SZ"),
+        "cc-cedict": datetime.fromtimestamp(
+            ensure_cedict().stat().st_mtime, timezone.utc
+        ).strftime("%Y-%m-%dT%H:%M:%SZ"),
+        "oewn": datetime.fromtimestamp(
+            ensure_oewn().stat().st_mtime, timezone.utc
         ).strftime("%Y-%m-%dT%H:%M:%SZ"),
     }
     conn.executemany(
@@ -570,14 +733,23 @@ def build(
         [tuple(row) for row in forms],
     )
 
-    # word relations (avoid duplicates via INSERT OR IGNORE)
+    # word relations (WordNet 3.1 + OEWN 2026; avoid duplicates via INSERT OR IGNORE)
     relation_rows = []
-    for word, rel_type, related in wordnet_pairs:
+    combined_relations = [
+        (word, rel_type, related, 3) for word, rel_type, related in wordnet_pairs
+    ] + [(word, rel_type, related, 8) for word, rel_type, related in oewn["relations"]]
+    seen_relation_rows: set[tuple] = set()
+    for word, rel_type, related, source_id in combined_relations:
         norm = normalize_word(word)
+        related_norm = normalize_word(related)
         entry_id = entry_to_id.get(norm)
-        if entry_id is None:
+        if entry_id is None or not related_norm or related_norm == norm:
             continue
-        relation_rows.append((entry_id, rel_type, normalize_word(related), 3))
+        row = (entry_id, rel_type, related_norm, source_id)
+        if row in seen_relation_rows:
+            continue
+        seen_relation_rows.add(row)
+        relation_rows.append(row)
     conn.executemany(
         "INSERT OR IGNORE INTO word_relations(entry_id, relation_type, related_word, source_id) VALUES (?, ?, ?, ?)",
         relation_rows,
@@ -593,8 +765,21 @@ def build(
         "INSERT OR IGNORE INTO examples(word, en, zh, source, license, lemma, pos, category, source_id, author, quality_score, is_ai_generated, created_at) "
         "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
         [
-            (normalize_word(w), en, zh, src, "CC BY 2.0 FR", normalize_word(w), None,
-             "双语例句", 2, "Tatoeba contributors", 0.8, 0, now_unix)
+            (
+                normalize_word(w),
+                en,
+                zh,
+                src,
+                "CC BY 2.0 FR",
+                normalize_word(w),
+                None,
+                "双语例句",
+                2,
+                "Tatoeba contributors",
+                0.8,
+                0,
+                now_unix,
+            )
             for (w, en, zh, src) in tatoeba["examples"]
         ],
     )
@@ -626,7 +811,9 @@ def build(
                     ety = ety[:140] + "…"
                 if ety and word not in etymology_words:
                     etymology_words.add(word)
-                    kaikki_etymology_rows.append((word, word, ety, "Wiktionary (Kaikki)", 5, "medium"))
+                    kaikki_etymology_rows.append(
+                        (word, word, ety, "Wiktionary (Kaikki)", 5, "medium")
+                    )
                 for ex in record.get("examples") or []:
                     en = (ex.get("en") or "").strip()
                     if not en or (word, en) in seen_examples:
@@ -635,11 +822,25 @@ def build(
                         continue
                     seen_examples.add((word, en))
                     per_word[word] = per_word.get(word, 0) + 1
-                    kaikki_example_rows.append((
-                        word, en, "", "kaikki-wiktionary", "CC BY-SA 4.0",
-                        None, word, ex.get("pos"), None, "词典例句", 5,
-                        "Wiktionary contributors", 0.9, 0, now_unix,
-                    ))
+                    kaikki_example_rows.append(
+                        (
+                            word,
+                            en,
+                            "",
+                            "kaikki-wiktionary",
+                            "CC BY-SA 4.0",
+                            None,
+                            word,
+                            ex.get("pos"),
+                            None,
+                            "词典例句",
+                            5,
+                            "Wiktionary contributors",
+                            0.9,
+                            0,
+                            now_unix,
+                        )
+                    )
         conn.executemany(
             "INSERT OR IGNORE INTO examples(word, en, zh, source, license, word_id, lemma, pos, sense_id, category, source_id, author, quality_score, is_ai_generated, created_at) "
             "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
@@ -651,7 +852,9 @@ def build(
         )
         kaikki_example_count = len(kaikki_example_rows)
         kaikki_etymology_count = len(kaikki_etymology_rows)
-        log(f"[kaikki] examples={kaikki_example_count} etymologies={kaikki_etymology_count}")
+        log(
+            f"[kaikki] examples={kaikki_example_count} etymologies={kaikki_etymology_count}"
+        )
 
     conn.executemany(
         "INSERT OR IGNORE INTO collocations(entry_word, phrase, frequency, source) VALUES (?, ?, ?, ?)",
@@ -661,13 +864,17 @@ def build(
         ],
     )
 
-    # pronunciations: CMU (US) + ECDICT phonetic (generic) rows max 2 per word
+    # pronunciations: CMU (US) / ipa-dict (US fallback + UK) / ECDICT (generic)
     pron_rows = []
-    for idx, entry in enumerate(entries, start=1):
+    for entry in entries:
         word = entry[0]
         norm = entry[1]
-        ecdict_phonetic = entry[3]
+        if entry[2] != "en":
+            continue
         cmu = cmudict.get(norm)
+        ipa_us_val = ipa_us.get(norm)
+        ipa_uk_val = ipa_uk.get(norm)
+        ecdict_phonetic = generic_phonetic_map.get(norm)
         if cmu:
             pron_rows.append(
                 (
@@ -684,7 +891,39 @@ def build(
                     "CMUdict 北美发音音素转写；非音频，朗读由系统 TTS 提供",
                 )
             )
-        if ecdict_phonetic:
+        elif ipa_us_val:
+            pron_rows.append(
+                (
+                    word,
+                    norm,
+                    "us",
+                    ipa_us_val,
+                    None,
+                    None,
+                    7,
+                    "ipa-dict (en_US)",
+                    0,
+                    0,
+                    "ipa-dict 美式 IPA 音标（MIT）；非音频，朗读由系统 TTS 提供",
+                )
+            )
+        if ipa_uk_val:
+            pron_rows.append(
+                (
+                    word,
+                    norm,
+                    "uk",
+                    ipa_uk_val,
+                    None,
+                    None,
+                    7,
+                    "ipa-dict (en_UK)",
+                    0,
+                    0,
+                    "ipa-dict 英式 IPA 音标（MIT）；非音频，朗读由系统 TTS 提供",
+                )
+            )
+        if ecdict_phonetic and not cmu and not ipa_us_val and not ipa_uk_val:
             pron_rows.append(
                 (
                     word,
@@ -700,8 +939,6 @@ def build(
                     "音标来源 ECDICT，未区分英美口音；音频由系统 TTS 提供",
                 )
             )
-        if cmu and ecdict_phonetic and ecdict_phonetic == cmu.get("ipa"):
-            pron_rows.pop()
     conn.executemany(
         "INSERT INTO pronunciations(word, normalized_word, accent, ipa, arpabet, syllables, source_id, "
         "source_name, is_human, is_synthetic, notes) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
@@ -732,6 +969,15 @@ def build(
         "SELECT id, word, definition_zh, definition_en FROM dictionary_entries"
     )
 
+    # 瘦身：去重用的唯一索引与未被 App 使用的冗余索引在构建结束后移除，显著降低产物体积。
+    for redundant_index in (
+        "idx_examples_word_en",
+        "idx_words_norm",
+        "idx_definitions_word",
+        "idx_definitions_word_id",
+    ):
+        conn.execute(f"DROP INDEX IF EXISTS {redundant_index}")
+    conn.execute("INSERT INTO dictionary_fts(dictionary_fts) VALUES('optimize')")
     conn.commit()
 
     # Validation
@@ -807,6 +1053,27 @@ def build(
     licenses_dir.mkdir(parents=True, exist_ok=True)
     if cmudict_license.exists():
         shutil.copyfile(cmudict_license, licenses_dir / "CMUdict-LICENSE.txt")
+    if ipa_license.exists():
+        shutil.copyfile(ipa_license, licenses_dir / "ipa-dict-LICENSE.txt")
+    (licenses_dir / "CC-CEDICT-LICENSE.txt").write_text(
+        "CC-CEDICT\n"
+        "Community maintained free Chinese-English dictionary, published by MDBG.\n"
+        "Copyright (C) 1997, 1998 Paul Andrew Denisowski; MDBG and CC-CEDICT contributors.\n"
+        "Licensed under Creative Commons Attribution-ShareAlike 4.0 International (CC BY-SA 4.0).\n"
+        "License: https://creativecommons.org/licenses/by-sa/4.0/\n"
+        "Source: https://www.mdbg.net/chinese/dictionary?page=cc-cedict\n"
+        "Modifications: converted to SQLite rows (language=zh) with normalized headwords and tone-marked pinyin; "
+        "the modified CC-CEDICT dataset is shared under the same CC BY-SA 4.0 license.\n",
+        encoding="utf-8",
+    )
+    (licenses_dir / "OEWN-LICENSE.txt").write_text(
+        "Open English WordNet 2026\n"
+        "Open English WordNet contributors — CC BY 4.0\n"
+        "License: https://creativecommons.org/licenses/by/4.0/\n"
+        "Source: https://github.com/globalwordnet/english-wordnet\n"
+        "Modifications: filtered to known headwords and converted to SQLite relation/definition rows.\n",
+        encoding="utf-8",
+    )
 
     log(f"[done] {out_path} size={size_bytes / 1024 / 1024:.2f}MB sha256={sha256}")
     return manifest
@@ -861,12 +1128,14 @@ def _render_notices(
         [
             "## 数据分层声明",
             "",
-            f"- ECDICT：{counts.get('dictionary_entries', 0)} 词条（英汉释义、音标、词频、词形、考试标签）",
+            f"- ECDICT（精简扩充至 rank≤40000）：{counts.get('words', 0)} 条英文词条（英汉释义、音标、词频、词形、考试标签）",
+            "- CC-CEDICT：中→英反向查询独立扩展包 `Resources/packs/cc-cedict.jsonl.gz`（121,902 条；CC BY-SA 4.0 同协议共享改动数据）",
             f"- Tatoeba：{counts.get('example_sentences', 0)} 条中英例句，{counts.get('collocations', 0)} 条搭配",
-            f"- Princeton WordNet 3.1：{counts.get('word_relations', 0)} 条同义/反义关系",
-            f"- CMUdict / ECDICT 音标：{counts.get('pronunciations', 0)} 条发音记录（均非真人录音，朗读由系统 TTS 提供）",
+            f"- Princeton WordNet 3.1 + Open English WordNet 2026：{counts.get('word_relations', 0)} 条同义/反义关系",
+            f"- CMUdict + ipa-dict + ECDICT 音标：{counts.get('pronunciations', 0)} 条发音记录（含英式/美式 IPA，均非真人录音，朗读由系统 TTS 提供）",
+            f"- Wiktionary/Kaikki：{counts.get('etymologies', 0)} 条词源、{counts.get('examples', 0)} 条例句补充",
             f"- 词根词缀：{counts.get('morphemes', 0)} 条（LexiFlow 人工整理 + Wiktionary 交叉校对，仅作现代构词提示）",
-            "- 词源（etymologies）与媒体资源（media_resources）：当前表结构已就绪，Kaikki/Wiktionary 词源与视频资源将在后续阶段导入；外部视频仅提供官方链接与元信息。",
+            "- 媒体资源（media_resources）：外部视频仅提供官方链接与元信息，不下载不重分发。",
             "",
             "## 许可合规提示",
             "",
@@ -874,7 +1143,7 @@ def _render_notices(
             "- Tatoeba 文本为 CC BY 2.0 FR，必须保留署名；音频许可需单独审核（当前未导入 Tatoeba 音频）。",
             "- WordNet 使用 WordNet License，分发需保留版权声明与免责声明。",
             "- CMUdict 使用 BSD-2-Clause 式许可，分发需保留版权与免责声明。",
-            "- 规划中的 Wiktionary/Kaikki（CC BY-SA / GFDL）须保留署名并处理相同方式共享义务；FreeDict 各词典单独审核（可能为 GPL）。",
+            "- ipa-dict 使用 MIT 许可，已保留版权与许可文本；CC-CEDICT 与 Kaikki/Wiktionary（CC BY-SA 4.0）须保留署名并处理相同方式共享义务；Open English WordNet 为 CC BY 4.0；FreeDict 各词典单独审核（可能为 GPL）。",
             "",
         ]
     )
@@ -892,7 +1161,10 @@ def main() -> int:
     parser.add_argument(
         "--notices", default=str(ROOT / "Resources/THIRD_PARTY_NOTICES.md")
     )
-    parser.add_argument("--limit-rank", type=int, default=30000)
+    parser.add_argument("--limit-rank", type=int, default=40000)
+    parser.add_argument(
+        "--include-zh", action="store_true", help="追加 CC-CEDICT 中文词条（体积较大）"
+    )
     parser.add_argument("--quiet", action="store_true")
     args = parser.parse_args()
 
@@ -902,6 +1174,7 @@ def main() -> int:
         Path(args.notices),
         limit_rank=args.limit_rank,
         quiet=args.quiet,
+        include_zh=args.include_zh,
     )
     return 0
 

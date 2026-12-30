@@ -1,0 +1,5 @@
+Open English WordNet 2026
+Open English WordNet contributors — CC BY 4.0
+License: https://creativecommons.org/licenses/by/4.0/
+Source: https://github.com/globalwordnet/english-wordnet
+Modifications: filtered to known headwords and converted to SQLite relation/definition rows.
