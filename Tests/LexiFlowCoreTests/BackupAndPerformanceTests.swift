@@ -173,4 +173,55 @@ final class BackupAndPerformanceTests: XCTestCase {
         let matched = await store.matchCollocations(in: "We must maintain one's reputation and have a reputation for quality.")
         XCTAssertFalse(matched.isEmpty, "Expected sentence collocation matcher to detect reputation collocations")
     }
+
+    func testLicenseAntiTamperExpiryAndMachineBinding() throws {
+        let pair = LicenseVerifier.generateTestKeyPair()
+        let now = Date(timeIntervalSince1970: 1_800_000_000)
+
+        // 1. 正常签发与验签
+        let validPayload = LicensePayload(
+            product: "mac", email: "pro@lexiflow.app", variant: "pro",
+            issuedAt: Int(now.timeIntervalSince1970),
+            expiresAt: Int(now.timeIntervalSince1970) + 86400,
+            machineHash: "abcdef0123456789"
+        )
+        let key = try LicenseVerifier.sign(payload: validPayload, privateKeyRawBase64: pair.privateKeyRawBase64)
+        let verified = try LicenseVerifier.verify(
+            key: key,
+            publicKeyBase64: pair.publicKeyBase64,
+            now: now,
+            machineHashProvider: { "abcdef0123456789" }
+        )
+        XCTAssertEqual(verified.email, "pro@lexiflow.app")
+
+        // 2. 篡改任意字符 -> invalidSignature
+        let parts = key.split(separator: ".")
+        let tampered = String(parts[0].dropLast()) + (parts[0].last == "A" ? "B" : "A") + "." + parts[1]
+        XCTAssertThrowsError(try LicenseVerifier.verify(
+            key: tampered,
+            publicKeyBase64: pair.publicKeyBase64,
+            now: now,
+            machineHashProvider: { "abcdef0123456789" }
+        ))
+
+        // 3. 过期拦截 -> expired
+        XCTAssertThrowsError(try LicenseVerifier.verify(
+            key: key,
+            publicKeyBase64: pair.publicKeyBase64,
+            now: now.addingTimeInterval(86400 * 2),
+            machineHashProvider: { "abcdef0123456789" }
+        )) { error in
+            XCTAssertEqual(error as? LicenseVerifier.VerifyError, .expired)
+        }
+
+        // 4. 异机拦截 -> machineMismatch
+        XCTAssertThrowsError(try LicenseVerifier.verify(
+            key: key,
+            publicKeyBase64: pair.publicKeyBase64,
+            now: now,
+            machineHashProvider: { "0000000000000000" }
+        )) { error in
+            XCTAssertEqual(error as? LicenseVerifier.VerifyError, .machineMismatch)
+        }
+    }
 }

@@ -1,5 +1,8 @@
 import Foundation
 import CryptoKit
+#if os(macOS)
+import IOKit
+#endif
 
 /// 自定义全局快捷键配置（Carbon keyCode + modifiers）。
 public struct CustomHotKey: Codable, Sendable, Equatable {
@@ -138,22 +141,43 @@ public struct LicensePayload: Codable, Sendable, Equatable {
     public var email: String?
     public var variant: String
     public var issuedAt: Int
+    public var expiresAt: Int?
+    public var machineHash: String?
     public var licenseID: String
 
-    public init(product: String = "mac", email: String? = nil, variant: String = "standard",
-                issuedAt: Int = Int(Date().timeIntervalSince1970), licenseID: String = UUID().uuidString) {
+    public init(product: String = "mac",
+                email: String? = nil,
+                variant: String = "standard",
+                issuedAt: Int = Int(Date().timeIntervalSince1970),
+                expiresAt: Int? = nil,
+                machineHash: String? = nil,
+                licenseID: String = UUID().uuidString) {
         self.product = product
         self.email = email
         self.variant = variant
         self.issuedAt = issuedAt
+        self.expiresAt = expiresAt
+        self.machineHash = machineHash
         self.licenseID = licenseID
     }
 }
 
 public enum LicenseVerifier {
     public static let keyPrefix = "LEX1-"
-    /// 发布公钥（Ed25519 raw public key, base64）。私钥不进入 App。
-    public static let embeddedPublicKeyBase64 = "jte2IrRcvxpDxmmvVEhsFRo74bG200nufOzHYS14ZTo="
+    /// XOR 混淆后的 Ed25519 发布公钥（防止二进制中明文搜字符串替换公钥）。
+    /// 私钥仅保存在本机 `~/.lexiflow-keys/ed25519-private.key`，绝不进入 App 或 Git 仓库。
+    private static let xorMask: UInt8 = 0x5A
+    private static let obfuscatedPublicKeyBytes: [UInt8] = [
+        0xF1, 0x1A, 0xE6, 0xD4, 0xEF, 0xF9, 0x30, 0x30,
+        0x0E, 0xF7, 0xA2, 0x50, 0x8F, 0xD5, 0x8D, 0xC2,
+        0xFD, 0xA6, 0x42, 0xD0, 0xA9, 0x13, 0x7A, 0x4A,
+        0xDF, 0x90, 0x05, 0x97, 0xEE, 0x0F, 0xD3, 0xAD
+    ]
+
+    public static var embeddedPublicKeyBase64: String {
+        let raw = Data(obfuscatedPublicKeyBytes.map { $0 ^ xorMask })
+        return raw.base64EncodedString()
+    }
 
     public enum VerifyError: Error, Equatable {
         case malformed
@@ -161,9 +185,31 @@ public enum LicenseVerifier {
         case invalidSignature
         case invalidPayload
         case wrongProduct
+        case expired
+        case machineMismatch
     }
 
-    public static func verify(key: String, publicKeyBase64: String = embeddedPublicKeyBase64) throws -> LicensePayload {
+    /// 获取本机硬件 UUID 的单向哈希前 16 位（仅在许可显式包含 machineHash 时用于本地比对，绝不联网上报）。
+    public static func currentMachineHash() -> String? {
+        #if os(macOS)
+        let service = IOServiceGetMatchingService(kIOMainPortDefault, IOServiceMatching("IOPlatformExpertDevice"))
+        guard service != 0 else { return nil }
+        defer { IOObjectRelease(service) }
+        guard let uuid = IORegistryEntryCreateCFProperty(service, "IOPlatformUUID" as CFString, kCFAllocatorDefault, 0)?
+            .takeRetainedValue() as? String, !uuid.isEmpty else {
+            return nil
+        }
+        let digest = SHA256.hash(data: Data("lexiflow-v1:\(uuid)".utf8))
+        return digest.prefix(8).map { String(format: "%02x", $0) }.joined()
+        #else
+        return nil
+        #endif
+    }
+
+    public static func verify(key: String,
+                              publicKeyBase64: String = embeddedPublicKeyBase64,
+                              now: Date = Date(),
+                              machineHashProvider: () -> String? = currentMachineHash) throws -> LicensePayload {
         let trimmed = key.trimmed
         guard trimmed.hasPrefix(keyPrefix) else { throw VerifyError.malformed }
         let body = String(trimmed.dropFirst(keyPrefix.count))
@@ -188,6 +234,14 @@ public enum LicenseVerifier {
             throw VerifyError.invalidPayload
         }
         guard payload.product == "mac" else { throw VerifyError.wrongProduct }
+        if let exp = payload.expiresAt, Int(now.timeIntervalSince1970) > exp {
+            throw VerifyError.expired
+        }
+        if let boundMachine = payload.machineHash, !boundMachine.isEmpty {
+            guard let local = machineHashProvider(), local.lowercased() == boundMachine.lowercased() else {
+                throw VerifyError.machineMismatch
+            }
+        }
         return payload
     }
 
