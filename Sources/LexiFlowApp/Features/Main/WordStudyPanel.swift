@@ -888,7 +888,7 @@ struct WordStudyPanel<Footer: View>: View {
     }
 
     private var collocationsCard: some View {
-        VStack(alignment: .leading, spacing: LFSpacing.lg) {
+        VStack(alignment: .leading, spacing: LFSpacing.md) {
             LFSectionHeader(
                 title: "词语搭配",
                 count: entry.collocationItems.isEmpty ? entry.collocations.count : entry.collocationItems.count
@@ -897,7 +897,7 @@ struct WordStudyPanel<Footer: View>: View {
                 ForEach(Array(groupedCollocations.enumerated()), id: \.offset) { _, group in
                     VStack(alignment: .leading, spacing: LFSpacing.sm) {
                         LFOverline(title: "\(entry.word) 与以下词性连用 \(group.pos)")
-                        VStack(spacing: LFSpacing.xs) {
+                        VStack(alignment: .leading, spacing: 0) {
                             ForEach(Array(group.items.enumerated()), id: \.offset) { idx, item in
                                 Button {
                                     selectRelated(item.phrase)
@@ -909,7 +909,7 @@ struct WordStudyPanel<Footer: View>: View {
                                             .frame(width: 24, alignment: .leading)
                                         VStack(alignment: .leading, spacing: 2) {
                                             Text(item.phrase)
-                                                .font(LFFont.callout(scale: scale, weight: .semibold))
+                                                .font(LFFont.callout(scale: scale, weight: .medium))
                                                 .foregroundStyle(LFColor.textPrimary)
                                                 .fixedSize(horizontal: false, vertical: true)
                                                 .textSelection(.enabled)
@@ -921,18 +921,19 @@ struct WordStudyPanel<Footer: View>: View {
                                             }
                                         }
                                         Spacer(minLength: 0)
-                                        Image(systemName: "magnifyingglass")
-                                            .font(.system(size: 11))
-                                            .foregroundStyle(LFColor.textTertiary)
+                                        Image(systemName: "arrow.up.right")
+                                            .font(.system(size: 10, weight: .semibold))
+                                            .foregroundStyle(LFColor.textDisabled)
                                     }
-                                    .padding(.horizontal, LFSpacing.md)
                                     .padding(.vertical, LFSpacing.sm)
                                     .frame(maxWidth: .infinity, alignment: .leading)
-                                    .background(LFColor.fill)
-                                    .clipShape(RoundedRectangle(cornerRadius: LFRadius.sm, style: .continuous))
+                                    .contentShape(Rectangle())
                                 }
                                 .buttonStyle(.plain)
                                 .help("查询搭配「\(item.phrase)」")
+                                if item.phrase != group.items.last?.phrase {
+                                    Divider().overlay(LFColor.borderSubtle)
+                                }
                             }
                         }
                     }
