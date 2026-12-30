@@ -37,6 +37,8 @@ final class PanelViewModel: ObservableObject {
     @Published var isPinned = false
     @Published var lastCollectedIsNew = false
     @Published var manualFocusToken = 0
+    @Published var isAddingContext = false
+    @Published var contextDraft = ""
 
     private unowned let appModel: AppModel
     private var currentSource: CaptureResult?
@@ -147,6 +149,8 @@ final class PanelViewModel: ObservableObject {
         isTranslating = false
         isSentenceMode = false
         isCollecting = false
+        isAddingContext = false
+        contextDraft = ""
         currentSource = nil
     }
 
@@ -322,6 +326,64 @@ final class PanelViewModel: ObservableObject {
                 await appModel.refreshRecentLookups()
             } catch {
                 statusMessage = "收藏失败：\(error.localizedDescription)"
+            }
+        }
+    }
+
+    /// 「再存语境」：双击取词可能拿不到完整原句，打开内联语境编辑框让用户补录或修改后保存。
+    func beginAddContext() {
+        contextDraft = (contextSentence ?? "").trimmed
+        isAddingContext = true
+    }
+
+    func saveContextDraft() {
+        let text = contextDraft.trimmed
+        guard !text.isEmpty else {
+            statusMessage = "请输入要保存的语境句子"
+            return
+        }
+        guard let userStore = appModel.userStore else { return }
+        let queryText = query.trimmed
+        guard !queryText.isEmpty else { return }
+        guard appModel.canAddContent else {
+            statusMessage = "试用已到期，暂时无法新增语境"
+            return
+        }
+        let lemma = resolution?.lemma ?? wordEntry?.word ?? queryText
+        let normalized = (wordEntry?.normalizedWord ?? lemma).normalizedWordKey
+        let request = CollectRequest(
+            word: lemma,
+            lemma: lemma,
+            normalizedLemma: normalized,
+            phonetic: wordEntry?.phoneticUS,
+            context: text,
+            contextTranslation: translation,
+            sourceApp: currentSource?.appName,
+            sourceBundleID: currentSource?.bundleID,
+            sourceRef: "浮窗再存语境",
+            tags: wordEntry?.examTags ?? [],
+            now: Date()
+        )
+        isCollecting = true
+        Task {
+            defer { isCollecting = false }
+            do {
+                let outcome = try await userStore.collect(request)
+                isCollected = true
+                lookupCount = outcome.lookupCount
+                if outcome.contextAdded {
+                    contextSentence = text
+                    isAddingContext = false
+                    contextDraft = ""
+                    statusMessage = "已保存新语境"
+                    await appModel.refreshVocab()
+                    await appModel.refreshStats()
+                } else {
+                    statusMessage = "该语境已保存过，可修改后再存"
+                }
+                await appModel.refreshRecentLookups()
+            } catch {
+                statusMessage = "保存语境失败：\(error.localizedDescription)"
             }
         }
     }

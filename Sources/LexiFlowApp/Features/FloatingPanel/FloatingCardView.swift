@@ -133,6 +133,9 @@ struct FloatingCardView: View {
                 if vm.canShowWordSection {
                     wordSection
                 }
+                if vm.isAddingContext {
+                    contextEditorCard
+                }
                 if vm.isSentenceMode {
                     if vm.canShowWordSection { Divider().overlay(LFColor.borderSubtle) }
                     sentenceSection
@@ -288,6 +291,39 @@ struct FloatingCardView: View {
         }
     }
 
+    private var contextEditorCard: some View {
+        VStack(alignment: .leading, spacing: LFSpacing.sm) {
+            LFOverline(title: "再存一句语境")
+            TextField("输入或粘贴包含该词的句子…", text: $vm.contextDraft, axis: .vertical)
+                .textFieldStyle(.plain)
+                .font(LFFont.callout(scale: scale))
+                .lineLimit(2...4)
+                .padding(8)
+                .background(LFColor.surfaceSunken)
+                .clipShape(RoundedRectangle(cornerRadius: LFRadius.md, style: .continuous))
+                .overlay(
+                    RoundedRectangle(cornerRadius: LFRadius.md, style: .continuous)
+                        .stroke(LFColor.borderDefault, lineWidth: 1)
+                )
+            HStack(spacing: LFSpacing.sm) {
+                Button("取消") {
+                    vm.isAddingContext = false
+                    vm.contextDraft = ""
+                }
+                .buttonStyle(LFButtonStyle(variant: .secondary, size: .small))
+                Spacer()
+                Button("保存语境") {
+                    vm.saveContextDraft()
+                }
+                .buttonStyle(LFButtonStyle(variant: .primary, size: .small))
+                .disabled(vm.contextDraft.trimmed.isEmpty || vm.isCollecting)
+            }
+        }
+        .padding(LFSpacing.sm)
+        .background(LFColor.fill)
+        .clipShape(RoundedRectangle(cornerRadius: LFRadius.md, style: .continuous))
+    }
+
     private func pronunciationMiniChip(_ label: String, accent: String) -> some View {
         Button {
             vm.speakWord(accent: accent)
@@ -361,9 +397,10 @@ struct FloatingCardView: View {
             Image(systemName: "checkmark.circle.fill")
                 .font(.system(size: 12))
                 .foregroundStyle(LFColor.success)
-            Text("已加入生词本")
+            Text(vm.statusMessage?.isEmpty == false ? vm.statusMessage! : "已加入生词本")
                 .font(LFFont.caption(scale: scale, weight: .medium))
                 .foregroundStyle(LFColor.accentSoftText)
+                .lineLimit(1)
             Spacer()
             Button("去复习") { vm.openReview() }
                 .buttonStyle(LFButtonStyle(variant: .ghost, size: .small))
@@ -383,7 +420,15 @@ struct FloatingCardView: View {
         HStack(spacing: LFSpacing.sm) {
             if vm.canShowWordSection {
                 Button {
-                    vm.collectCurrent()
+                    if vm.isCollected {
+                        if vm.isAddingContext {
+                            vm.isAddingContext = false
+                        } else {
+                            vm.beginAddContext()
+                        }
+                    } else {
+                        vm.collectCurrent()
+                    }
                 } label: {
                     HStack(spacing: 4) {
                         Image(systemName: vm.isCollected ? "star.fill" : "star")
@@ -393,7 +438,7 @@ struct FloatingCardView: View {
                 .buttonStyle(LFButtonStyle(variant: vm.isCollected ? .secondary : .primary, size: .small))
                 .disabled(vm.isCollecting)
                 .keyboardShortcut("s", modifiers: .command)
-                .help("收藏到生词本 ⌘S")
+                .help(vm.isCollected ? "添加/编辑语境句子 ⌘S" : "收藏到生词本 ⌘S")
 
                 Button {
                     vm.openInMainWindow()
