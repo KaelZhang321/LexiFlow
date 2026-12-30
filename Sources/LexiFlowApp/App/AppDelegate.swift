@@ -14,9 +14,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         NSApp.setActivationPolicy(.regular)
-        if let logo = AppLogoImage.shared {
-            NSApp.applicationIconImage = logo
-        }
+        // Dock 图标直接使用 Bundle 内带 macOS 标准边距的 AppIcon.icns，不再用无边距 AppLogo.png 覆盖
         let model = AppModel.shared
         floatingPanel = FloatingPanelController(appModel: model)
         menuBar = MenuBarController(appModel: model)
