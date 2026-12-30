@@ -17,9 +17,16 @@ final class MenuBarController: NSObject {
         super.init()
 
         if let button = statusItem.button {
-            let image = NSImage(systemSymbolName: "character.book.closed", accessibilityDescription: "LexiFlow")
-            image?.isTemplate = true
-            button.image = image
+            if let logo = AppLogoImage.shared?.copy() as? NSImage {
+                logo.size = NSSize(width: 18, height: 18)
+                logo.isTemplate = false
+                button.image = logo
+            } else {
+                let image = NSImage(systemSymbolName: "character.book.closed", accessibilityDescription: "LexiFlow")
+                image?.isTemplate = true
+                button.image = image
+            }
+            button.imagePosition = .imageOnly
             button.toolTip = "LexiFlow 迷你复习"
             button.target = self
             button.action = #selector(statusItemClicked(_:))

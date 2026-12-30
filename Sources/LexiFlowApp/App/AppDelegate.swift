@@ -14,6 +14,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         NSApp.setActivationPolicy(.regular)
+        if let logo = AppLogoImage.shared {
+            NSApp.applicationIconImage = logo
+        }
         let model = AppModel.shared
         floatingPanel = FloatingPanelController(appModel: model)
         menuBar = MenuBarController(appModel: model)

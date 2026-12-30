@@ -59,6 +59,7 @@ targets:
       path: Config/Info.plist
       properties:
         CFBundleDisplayName: LexiFlow
+        CFBundleIconFile: AppIcon
         CFBundleName: LexiFlow
         CFBundleIdentifier: com.lexiflow.app
         CFBundleShortVersionString: "$(MARKETING_VERSION)"

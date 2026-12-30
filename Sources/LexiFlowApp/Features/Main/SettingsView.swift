@@ -1070,14 +1070,7 @@ struct SettingsView: View {
         VStack(alignment: .leading, spacing: LFSpacing.lg) {
             // Brand Hero Card
             HStack(spacing: LFSpacing.lg) {
-                ZStack {
-                    RoundedRectangle(cornerRadius: LFRadius.xl, style: .continuous)
-                        .fill(LFColor.brandGradient)
-                        .frame(width: 56, height: 56)
-                    Image(systemName: "character.book.closed.fill")
-                        .font(.system(size: 24, weight: .semibold))
-                        .foregroundStyle(LFColor.textOnAccent)
-                }
+                AppLogoView(size: 56)
                 VStack(alignment: .leading, spacing: 4) {
                     Text("LexiFlow")
                         .font(LFFont.title2(scale: scale))

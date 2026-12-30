@@ -103,14 +103,7 @@ struct OnboardingView: View {
     private var welcomeStep: some View {
         VStack(alignment: .leading, spacing: LFSpacing.xl) {
             HStack(spacing: LFSpacing.lg) {
-                ZStack {
-                    RoundedRectangle(cornerRadius: LFRadius.xl, style: .continuous)
-                        .fill(LFColor.brandGradient)
-                        .frame(width: 60, height: 60)
-                    Image(systemName: "character.book.closed.fill")
-                        .font(.system(size: 26, weight: .semibold))
-                        .foregroundStyle(LFColor.textOnAccent)
-                }
+                AppLogoView(size: 60)
                 VStack(alignment: .leading, spacing: 4) {
                     Text("欢迎使用 LexiFlow")
                         .font(LFFont.title1(scale: scale))

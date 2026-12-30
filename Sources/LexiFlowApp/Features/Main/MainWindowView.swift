@@ -138,14 +138,7 @@ struct MainWindowView: View {
                     appModel.section = .translate
                 } label: {
                     HStack(spacing: LFSpacing.sm) {
-                        ZStack {
-                            RoundedRectangle(cornerRadius: LFRadius.md, style: .continuous)
-                                .fill(LFColor.brandGradient)
-                                .frame(width: 28, height: 28)
-                            Image(systemName: "character.book.closed.fill")
-                                .font(.system(size: 13, weight: .semibold))
-                                .foregroundStyle(LFColor.textOnAccent)
-                        }
+                        AppLogoView(size: 28)
                         if !collapsed {
                             Text("LexiFlow")
                                 .font(LFFont.title3(scale: scale))
