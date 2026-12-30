@@ -26,7 +26,10 @@ final class FloatingPanelController: NSObject, NSWindowDelegate {
     init(appModel: AppModel) {
         let model = PanelViewModel(appModel: appModel)
         self.viewModel = model
-        let root = FloatingCardView().environmentObject(model)
+        let root = FloatingCardView()
+            .environmentObject(model)
+            .environment(\.lfFontScale, appModel.fontScale)
+            .environment(\.lfAccentStyle, appModel.prefs.accentStyle)
         self.hosting = NSHostingController(rootView: AnyView(root))
 
         let rect = NSRect(x: 0, y: 0, width: Theme.panelWidth, height: 200)

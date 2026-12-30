@@ -146,6 +146,7 @@ KAELTALK_CODESIGN_IDENTITY="kaelShot Local Signing" ./Scripts/build-preview-dmg.
 ## 文档
 
 - [产品需求文档（PRD · 完整版，基线 v1.8.3）](docs/LexiFlow-产品需求文档-PRD.md)
+- [UI 与交互优化设计方案（v2.0 Design System）](docs/LexiFlow-UI交互优化设计方案.md)
 - [详细产品设计](LexiFlow-详细产品设计.md)
 - [词库数据规范](docs/LexiFlow-Open-Dictionary-Data-Specification.md)
 - [第三方数据声明](Resources/THIRD_PARTY_NOTICES.md)

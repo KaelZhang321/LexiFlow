@@ -1,612 +1,765 @@
 import SwiftUI
+import AppKit
 import LexiFlowCore
 
 struct SettingsView: View {
     @EnvironmentObject var appModel: AppModel
+    @Environment(\.lfFontScale) private var scale
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    @State private var searchText = ""
+    @State private var revealAPIKey = false
     @State private var accessibilityMessage: String?
 
-    var body: some View {
-        VStack(spacing: 0) {
-            ScrollView {
-                VStack(alignment: .leading, spacing: 16) {
-                    SectionTitle(title: "偏好设置", subtitle: "全部设置与数据保存在本机；无账号、无遥测、无云端同步")
-
-                    appearanceSection
-                    selectionSection
-                    doubleClickSection
-                    autoCollectSection
-                    learningSection
-                    voiceSection
-                    floatingPanelSection
-                    aiSection
-                    dataSection
-                    licenseSection
-                    aboutSection
-                }
-                .padding(24)
-                .frame(maxWidth: 760, alignment: .leading)
-                .frame(maxWidth: .infinity, alignment: .leading)
-            }
-            Divider().overlay(Theme.separator)
-            settingsFooter
-        }
-        .onAppear {
-            appModel.refreshAccessibilityStatus()
-            Task { await appModel.refreshTranslationAvailability() }
+    private var filteredCategories: [SettingsCategory] {
+        let q = searchText.trimmed.lowercased()
+        guard !q.isEmpty else { return SettingsCategory.allCases }
+        return SettingsCategory.allCases.filter {
+            $0.title.lowercased().contains(q) || $0.searchKeywords.lowercased().contains(q)
         }
     }
 
+    var body: some View {
+        VStack(spacing: 0) {
+            HStack(spacing: 0) {
+                sidebarPane
+                    .frame(width: 210)
+                Rectangle().fill(LFColor.borderSubtle).frame(width: 1)
+                detailPane
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+            }
+            Divider().overlay(LFColor.borderSubtle)
+            settingsFooter
+        }
+        .background(LFColor.bgWindow)
+        .onAppear {
+            appModel.refreshAccessibilityStatus()
+            appModel.modelAssets.refresh()
+            Task { await appModel.refreshTranslationAvailability() }
+            if let term = appModel.settingsHighlightTerm, !term.isEmpty {
+                searchText = term
+                appModel.settingsHighlightTerm = nil
+            }
+        }
+        .task {
+            // 设置页可见时每 2 秒检查辅助功能状态，授权后立即更新 UI。
+            while !Task.isCancelled {
+                try? await Task.sleep(for: .seconds(2))
+                if Task.isCancelled { break }
+                appModel.refreshAccessibilityStatus()
+            }
+        }
+        .onChange(of: searchText) { _, _ in
+            if let first = filteredCategories.first, !filteredCategories.contains(appModel.settingsCategory) {
+                appModel.settingsCategory = first
+            }
+        }
+    }
+
+    // MARK: - Sidebar
+
+    private var sidebarPane: some View {
+        VStack(alignment: .leading, spacing: LFSpacing.md) {
+            LFSearchField(text: $searchText, placeholder: "搜索设置…", height: 30)
+                .padding(.horizontal, LFSpacing.md)
+                .padding(.top, LFSpacing.lg)
+
+            ScrollView(showsIndicators: false) {
+                VStack(spacing: 3) {
+                    ForEach(filteredCategories) { cat in
+                        let active = appModel.settingsCategory == cat
+                        Button {
+                            withAnimation(LFMotion.resolve(LFMotion.fast, reduceMotion: reduceMotion)) {
+                                appModel.settingsCategory = cat
+                            }
+                        } label: {
+                            HStack(spacing: 10) {
+                                ZStack {
+                                    RoundedRectangle(cornerRadius: 6, style: .continuous)
+                                        .fill(cat.badgeTint)
+                                        .frame(width: 22, height: 22)
+                                    Image(systemName: cat.systemImage)
+                                        .font(.system(size: 11, weight: .semibold))
+                                        .foregroundStyle(LFColor.textOnAccent)
+                                }
+                                Text(cat.title)
+                                    .font(LFFont.callout(scale: scale, weight: active ? .semibold : .medium))
+                                    .foregroundStyle(active ? LFColor.accentSoftText : LFColor.textPrimary)
+                                Spacer()
+                            }
+                            .padding(.horizontal, 10)
+                            .frame(height: 34)
+                            .background(active ? LFColor.accentSoft : .clear)
+                            .clipShape(RoundedRectangle(cornerRadius: LFRadius.md, style: .continuous))
+                            .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                    }
+                }
+                .padding(.horizontal, LFSpacing.sm)
+                .padding(.bottom, LFSpacing.lg)
+            }
+        }
+        .background(LFColor.bgSidebar)
+    }
+
+    // MARK: - Detail Pane
+
+    private var detailPane: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: LFSpacing.xl) {
+                Text(appModel.settingsCategory.title)
+                    .font(LFFont.title1(scale: scale))
+                    .foregroundStyle(LFColor.textPrimary)
+
+                switch appModel.settingsCategory {
+                case .general: generalTab
+                case .capture: captureTab
+                case .voice: voiceTab
+                case .learning: learningTab
+                case .ai: aiTab
+                case .shortcuts: shortcutsTab
+                case .data: dataTab
+                case .license: licenseTab
+                case .about: aboutTab
+                }
+            }
+            .padding(LFSpacing.xxl)
+            .frame(maxWidth: 620, alignment: .leading)
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+    }
+
+    // MARK: - Footer
+
     private var settingsFooter: some View {
-        HStack(spacing: 10) {
-            Image(systemName: "checkmark.circle")
-                .font(.system(size: 12))
-                .foregroundStyle(Theme.success)
-            Text("设置修改已即时保存到本机")
-                .font(.system(size: 11.5))
-                .foregroundStyle(Theme.textSecondary)
+        HStack(spacing: LFSpacing.md) {
+            HStack(spacing: 6) {
+                Image(systemName: "checkmark.circle.fill")
+                    .font(.system(size: 13))
+                    .foregroundStyle(LFColor.success)
+                Text("已自动保存到本机")
+                    .font(LFFont.footnote(scale: scale))
+                    .foregroundStyle(LFColor.textSecondary)
+            }
             Spacer()
             Button("关闭") {
                 appModel.showSettings = false
             }
-            .buttonStyle(SecondaryButtonStyle())
+            .buttonStyle(LFButtonStyle(variant: .secondary, size: .regular))
+            .keyboardShortcut(.escape, modifiers: [])
 
             Button("保存并关闭") {
-                saveAndClose()
+                appModel.updatePrefs { _ in }
+                appModel.showToast("设置已保存")
+                appModel.showSettings = false
             }
-            .buttonStyle(PrimaryButtonStyle())
+            .buttonStyle(LFButtonStyle(variant: .primary, size: .regular))
             .keyboardShortcut(.defaultAction)
         }
-        .padding(.horizontal, 24)
-        .padding(.vertical, 12)
-        .background(.bar)
+        .padding(.horizontal, LFSpacing.xxl)
+        .frame(height: 52)
+        .background(LFColor.surface)
     }
 
-    private func saveAndClose() {
-        appModel.updatePrefs { _ in }
-        appModel.showToast("设置已保存")
-        appModel.showSettings = false
-    }
+    // MARK: - 1. General
 
-    // MARK: Selection & permissions
-
-    private var appearanceSection: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            SectionTitle(title: "外观", subtitle: "浅色 / 深色主题立即生效，跟随系统为默认")
-            HStack(spacing: 10) {
-                Text("主题模式")
-                    .font(.system(size: 13))
-                    .foregroundStyle(Theme.textPrimary)
-                Spacer()
-                Picker("主题", selection: Binding(
-                    get: { appModel.prefs.appearance },
-                    set: { value in appModel.updatePrefs { $0.appearance = value } }
-                )) {
-                    Text("跟随系统").tag("system")
-                    Text("浅色").tag("light")
-                    Text("深色").tag("dark")
+    private var generalTab: some View {
+        VStack(alignment: .leading, spacing: LFSpacing.lg) {
+            settingsGroup(title: "外观") {
+                settingRow(title: "主题模式", subtitle: "浅色 / 深色立即生效") {
+                    Picker("主题", selection: Binding(
+                        get: { appModel.prefs.appearance },
+                        set: { value in appModel.updatePrefs { $0.appearance = value } }
+                    )) {
+                        Text("跟随系统").tag("system")
+                        Text("浅色").tag("light")
+                        Text("深色").tag("dark")
+                    }
+                    .labelsHidden()
+                    .pickerStyle(.segmented)
+                    .frame(width: 240)
                 }
-                .labelsHidden()
-                .pickerStyle(.segmented)
-                .frame(width: 260)
+
+                Divider().overlay(LFColor.borderSubtle)
+
+                settingRow(title: "强调色", subtitle: "默认使用 LexiFlow 沉静靛蓝") {
+                    Picker("强调色", selection: Binding(
+                        get: { appModel.prefs.accentStyle },
+                        set: { value in appModel.updatePrefs { $0.accentStyle = value } }
+                    )) {
+                        Text("品牌靛蓝").tag("indigo")
+                        Text("跟随系统").tag("system")
+                    }
+                    .labelsHidden()
+                    .pickerStyle(.segmented)
+                    .frame(width: 200)
+                }
+
+                Divider().overlay(LFColor.borderSubtle)
+
+                settingRow(title: "界面字号", subtitle: "全局等比缩放正文与控件文字") {
+                    Picker("界面字号", selection: Binding(
+                        get: { appModel.prefs.fontScale },
+                        set: { value in appModel.updatePrefs { $0.fontScale = value } }
+                    )) {
+                        Text("小").tag("small")
+                        Text("标准").tag("standard")
+                        Text("大").tag("large")
+                    }
+                    .labelsHidden()
+                    .pickerStyle(.segmented)
+                    .frame(width: 200)
+                }
+            }
+
+            settingsGroup(title: "启动") {
+                settingRow(title: "默认首页", subtitle: "智能默认：有待复习词条时进入「今日」，否则进入「翻译」") {
+                    Picker("默认首页", selection: Binding(
+                        get: { appModel.prefs.defaultHomeSection },
+                        set: { value in appModel.updatePrefs { $0.defaultHomeSection = value } }
+                    )) {
+                        Text("智能默认").tag("auto")
+                        Text("今日概览").tag("today")
+                        Text("翻译中心").tag("translate")
+                    }
+                    .labelsHidden()
+                    .frame(width: 140)
+                }
             }
         }
-        .cardBackground()
     }
 
-    private var doubleClickSection: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            SectionTitle(title: "双击取词", subtitle: "开启后在任意应用中双击单词即可弹出翻译浮窗；快捷键 ⌥⇧W 随时开启/关闭")
-            HStack {
-                Text("启用双击取词")
-                    .font(.system(size: 13))
-                    .foregroundStyle(Theme.textPrimary)
-                Spacer()
-                Toggle("", isOn: Binding(
-                    get: { appModel.prefs.doubleClickLookupEnabled },
-                    set: { appModel.setDoubleClickLookup(enabled: $0) }
-                ))
-                .labelsHidden()
-                .accessibilityLabel("启用双击取词")
-            }
-            if appModel.prefs.doubleClickLookupEnabled && !appModel.settingsAccessibilityTrusted {
-                HStack(spacing: 8) {
-                    Image(systemName: "exclamationmark.triangle.fill")
-                        .foregroundStyle(Theme.warning)
-                    Text("需要辅助功能权限才能读取双击选中的文字")
-                        .font(.system(size: 12))
-                        .foregroundStyle(Theme.textSecondary)
-                    Spacer()
-                    Button("请求授权") {
-                        appModel.requestAccessibilityPermission()
+    // MARK: - 2. Capture & Floating Panel
+
+    private var captureTab: some View {
+        VStack(alignment: .leading, spacing: LFSpacing.lg) {
+            settingsGroup(title: "划词与浮窗") {
+                settingRow(title: "浮窗弹出位置", subtitle: "在任意应用取词时浮窗的默认定位方式") {
+                    Picker("浮窗位置", selection: Binding(
+                        get: { appModel.prefs.panelPosition },
+                        set: { value in appModel.updatePrefs { $0.panelPosition = value } }
+                    )) {
+                        Text("跟随鼠标").tag("mouse")
+                        Text("屏幕右上角").tag("corner")
+                        Text("上次位置").tag("last")
                     }
-                    .buttonStyle(GhostButtonStyle())
+                    .labelsHidden()
+                    .pickerStyle(.segmented)
+                    .frame(width: 260)
+                }
+
+                Divider().overlay(LFColor.borderSubtle)
+
+                settingRow(title: "划词后自动加入生词本", subtitle: "划词或双击取词成功查到词条后自动收藏；手动输入不自动收藏") {
+                    Toggle("", isOn: Binding(
+                        get: { appModel.prefs.autoCollectAfterLookup },
+                        set: { value in
+                            appModel.updatePrefs { $0.autoCollectAfterLookup = value }
+                            appModel.showToast(value ? "已开启划词自动收藏" : "已关闭划词自动收藏")
+                        }
+                    ))
+                    .labelsHidden()
+                    .toggleStyle(.switch)
+                }
+
+                Divider().overlay(LFColor.borderSubtle)
+
+                settingRow(title: "临时复制回退", subtitle: "辅助功能不可用时，仅在按 ⌥D 瞬间读取并恢复剪贴板，不后台轮询") {
+                    Toggle("", isOn: Binding(
+                        get: { appModel.prefs.clipboardFallbackEnabled },
+                        set: { value in appModel.updatePrefs { $0.clipboardFallbackEnabled = value } }
+                    ))
+                    .labelsHidden()
+                    .toggleStyle(.switch)
                 }
             }
-            Divider().overlay(Theme.separator)
-            HStack(alignment: .top) {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text("排除的应用")
-                        .font(.system(size: 12, weight: .semibold))
-                        .foregroundStyle(Theme.textSecondary)
-                    Text("在这些应用中双击不会触发取词（密码管理器始终自动排除）")
-                        .font(.system(size: 11))
-                        .foregroundStyle(Theme.textTertiary)
+
+            settingsGroup(title: "双击取词") {
+                settingRow(title: "启用双击英文取词", subtitle: "在任意应用双击英文单词即弹出浮窗；可用 ⌥⇧W 随时切换") {
+                    Toggle("", isOn: Binding(
+                        get: { appModel.prefs.doubleClickLookupEnabled },
+                        set: { appModel.setDoubleClickLookup(enabled: $0) }
+                    ))
+                    .labelsHidden()
+                    .toggleStyle(.switch)
                 }
-                Spacer()
-                Button("添加当前前台应用") {
-                    appModel.addFrontmostApplicationToDoubleClickExclusions()
-                }
-                .buttonStyle(GhostButtonStyle())
-                Button("添加应用…") {
-                    appModel.addApplicationToDoubleClickExclusions()
-                }
-                .buttonStyle(GhostButtonStyle())
-            }
-            if appModel.prefs.doubleClickExcludedBundleIDs.isEmpty {
-                Text("暂无排除应用")
-                    .font(.system(size: 12))
-                    .foregroundStyle(Theme.textTertiary)
-            } else {
-                VStack(spacing: 6) {
+
+                Divider().overlay(LFColor.borderSubtle)
+
+                VStack(alignment: .leading, spacing: LFSpacing.sm) {
+                    HStack {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text("排除的应用")
+                                .font(LFFont.callout(scale: scale, weight: .medium))
+                                .foregroundStyle(LFColor.textPrimary)
+                            Text("密码管理器与安全输入框始终强制排除")
+                                .font(LFFont.caption(scale: scale, weight: .regular))
+                                .foregroundStyle(LFColor.textTertiary)
+                        }
+                        Spacer()
+                        Button("添加前台应用") {
+                            appModel.addFrontmostApplicationToDoubleClickExclusions()
+                        }
+                        .buttonStyle(LFButtonStyle(variant: .ghost, size: .small))
+                        Button("选择应用…") {
+                            appModel.addApplicationToDoubleClickExclusions()
+                        }
+                        .buttonStyle(LFButtonStyle(variant: .secondary, size: .small))
+                    }
+
+                    // Built-in locked row
+                    HStack(spacing: LFSpacing.sm) {
+                        Image(systemName: "lock.shield.fill")
+                            .font(.system(size: 13))
+                            .foregroundStyle(LFColor.success)
+                            .frame(width: 20)
+                        Text("密码管理器与安全输入框（系统强制保护）")
+                            .font(LFFont.footnote(scale: scale))
+                            .foregroundStyle(LFColor.textSecondary)
+                        Spacer()
+                        Image(systemName: "lock.fill")
+                            .font(.system(size: 10))
+                            .foregroundStyle(LFColor.textTertiary)
+                    }
+                    .padding(.horizontal, 10)
+                    .frame(height: 34)
+                    .background(LFColor.fill)
+                    .clipShape(RoundedRectangle(cornerRadius: LFRadius.sm, style: .continuous))
+
                     ForEach(appModel.prefs.doubleClickExcludedBundleIDs, id: \.self) { bundleID in
-                        HStack(spacing: 8) {
+                        HStack(spacing: LFSpacing.sm) {
+                            if let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: bundleID) {
+                                Image(nsImage: NSWorkspace.shared.icon(forFile: url.path))
+                                    .resizable()
+                                    .frame(width: 20, height: 20)
+                            } else {
+                                Image(systemName: "app.dashed")
+                                    .frame(width: 20, height: 20)
+                                    .foregroundStyle(LFColor.textTertiary)
+                            }
                             VStack(alignment: .leading, spacing: 1) {
                                 Text(appModel.displayName(for: bundleID))
-                                    .font(.system(size: 12.5, weight: .medium))
-                                    .foregroundStyle(Theme.textPrimary)
+                                    .font(LFFont.callout(scale: scale, weight: .medium))
+                                    .foregroundStyle(LFColor.textPrimary)
                                 Text(bundleID)
-                                    .font(.system(size: 10.5, design: .monospaced))
-                                    .foregroundStyle(Theme.textTertiary)
-                                    .lineLimit(1)
+                                    .font(LFFont.caption(scale: scale, weight: .regular))
+                                    .foregroundStyle(LFColor.textTertiary)
                             }
                             Spacer()
-                            Button("移除") {
+                            LFIconButton(systemImage: "minus.circle", tooltip: "移除排除", tint: LFColor.danger, iconSize: 14) {
                                 appModel.removeDoubleClickExclusion(bundleID)
                             }
-                            .buttonStyle(GhostButtonStyle())
                         }
                         .padding(.horizontal, 10)
                         .padding(.vertical, 6)
-                        .background(Theme.fill)
-                        .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+                        .background(LFColor.fill)
+                        .clipShape(RoundedRectangle(cornerRadius: LFRadius.sm, style: .continuous))
                     }
                 }
             }
+
+            settingsGroup(title: "系统权限") {
+                HStack(spacing: LFSpacing.md) {
+                    Circle()
+                        .fill(appModel.settingsAccessibilityTrusted ? LFColor.success : LFColor.warning)
+                        .frame(width: 8, height: 8)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(appModel.settingsAccessibilityTrusted ? "辅助功能已授权" : "辅助功能未授权")
+                            .font(LFFont.callout(scale: scale, weight: .medium))
+                            .foregroundStyle(LFColor.textPrimary)
+                        Text("用于 ⌥D 与双击取词读取当前选中文字；本页每 2 秒自动检测状态")
+                            .font(LFFont.footnote(scale: scale))
+                            .foregroundStyle(LFColor.textSecondary)
+                    }
+                    Spacer()
+                    if appModel.settingsAccessibilityTrusted {
+                        Button("系统设置") { appModel.openAccessibilitySettings() }
+                            .buttonStyle(LFButtonStyle(variant: .secondary, size: .small))
+                    } else {
+                        Button("请求授权") {
+                            appModel.requestAccessibilityPermission()
+                            accessibilityMessage = "请在系统设置 → 隐私与安全性 → 辅助功能中勾选 LexiFlow。"
+                        }
+                        .buttonStyle(LFButtonStyle(variant: .primary, size: .small))
+                    }
+                }
+                if let accessibilityMessage {
+                    Text(accessibilityMessage)
+                        .font(LFFont.caption(scale: scale, weight: .regular))
+                        .foregroundStyle(LFColor.warning)
+                }
+                Divider().overlay(LFColor.borderSubtle)
+                settingRow(title: "设备端翻译语言包", subtitle: appModel.translationAvailabilityText) {
+                    Button("重新检测") { Task { await appModel.refreshTranslationAvailability() } }
+                        .buttonStyle(LFButtonStyle(variant: .ghost, size: .small))
+                }
+            }
         }
-        .cardBackground()
     }
 
-    private var autoCollectSection: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            SectionTitle(title: "划词自动收藏", subtitle: "划词/双击取词查词成功后自动加入生词本（手动输入不会自动收藏）")
-            HStack(spacing: 10) {
+    // MARK: - 3. Voice
+
+    private var voiceTab: some View {
+        let ready: Bool = { if case .ready = appModel.modelAssets.phase { return true }; return false }()
+        let busy: Bool = {
+            switch appModel.modelAssets.phase {
+            case .downloading, .verifying: return true
+            default: return false
+            }
+        }()
+
+        return settingsGroup(title: "Kokoro 本地神经语音") {
+            HStack(spacing: LFSpacing.md) {
+                Circle()
+                    .fill(appModel.speech.isNeuralAvailable ? LFColor.success : LFColor.warning)
+                    .frame(width: 8, height: 8)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("划词后自动加入生词本")
-                        .font(.system(size: 13, weight: .medium))
-                        .foregroundStyle(Theme.textPrimary)
-                    Text("开启后，划词查词结果会自动进入学习队列；密码管理器与安全输入框始终不会读取或收藏。")
-                        .font(.system(size: 11.5))
-                        .foregroundStyle(Theme.textSecondary)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-                Spacer()
-                Toggle("", isOn: Binding(
-                    get: { appModel.prefs.autoCollectAfterLookup },
-                    set: { value in
-                        appModel.updatePrefs { $0.autoCollectAfterLookup = value }
-                        appModel.showToast(value ? "已开启划词自动收藏" : "已关闭划词自动收藏")
-                    }
-                ))
-                .labelsHidden()
-                .toggleStyle(.switch)
-                .accessibilityLabel("划词后自动加入生词本")
-            }
-        }
-        .cardBackground()
-    }
-
-    private var voiceSection: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            SectionTitle(title: "语音播报", subtitle: "Kokoro 本地神经语音（自然女声 Heart），中文/日韩或模型缺失时自动回退 macOS 系统语音")
-            HStack(alignment: .top, spacing: 10) {
-                Image(systemName: appModel.speech.isNeuralAvailable ? "waveform.badge.mic" : "waveform")
-                    .font(.system(size: 16, weight: .medium))
-                    .foregroundStyle(Theme.accent)
-                    .frame(width: 24)
-                VStack(alignment: .leading, spacing: 3) {
-                    Text(appModel.speech.isNeuralAvailable ? "Kokoro 神经语音已就绪（CoreML · 全程本地离线）" : "当前使用 macOS 系统语音")
-                        .font(.system(size: 13, weight: .semibold))
-                        .foregroundStyle(Theme.textPrimary)
+                    Text(appModel.speech.isNeuralAvailable ? "Kokoro 神经语音已就绪（CoreML 离线）" : "当前使用 macOS 系统语音回退")
+                        .font(LFFont.callout(scale: scale, weight: .medium))
+                        .foregroundStyle(LFColor.textPrimary)
                     Text(appModel.modelAssets.statusDetail)
-                        .font(.system(size: 11.5))
-                        .foregroundStyle(Theme.textSecondary)
-                        .fixedSize(horizontal: false, vertical: true)
+                        .font(LFFont.footnote(scale: scale))
+                        .foregroundStyle(LFColor.textSecondary)
                 }
-                Spacer(minLength: 0)
-            }
-            HStack(spacing: 10) {
-                Text("神经声音")
-                    .font(.system(size: 13))
-                    .foregroundStyle(Theme.textPrimary)
                 Spacer()
-                Picker("神经声音", selection: Binding(
+            }
+
+            Divider().overlay(LFColor.borderSubtle)
+
+            settingRow(title: "英文神经声线", subtitle: "中文/日韩或模型缺失时自动回退高质量系统语音") {
+                Picker("神经声线", selection: Binding(
                     get: { appModel.prefs.neuralVoice },
                     set: { value in appModel.updatePrefs { $0.neuralVoice = value } }
                 )) {
-                    Text("Heart · 自然女声").tag("heart")
-                    Text("Michael · 自然男声").tag("michael")
+                    Text("Heart · 女声").tag("heart")
+                    Text("Michael · 男声").tag("michael")
                 }
                 .labelsHidden()
                 .pickerStyle(.segmented)
-                .frame(width: 280)
+                .frame(width: 220)
             }
-            HStack(spacing: 8) {
-                if voicePackReady {
+
+            Divider().overlay(LFColor.borderSubtle)
+
+            HStack(spacing: LFSpacing.sm) {
+                if ready {
                     Button {
                         appModel.speech.speak(text: "Hello! This is LexiFlow's natural neural voice.", language: "en", accent: "us")
                     } label: {
                         Label("试听神经语音", systemImage: "play.fill")
                     }
-                    .buttonStyle(PrimaryButtonStyle())
+                    .buttonStyle(LFButtonStyle(variant: .primary, size: .regular))
                 } else {
                     Button {
                         appModel.modelAssets.startDownload()
                     } label: {
                         Label("下载神经语音包", systemImage: "arrow.down.circle")
                     }
-                    .buttonStyle(PrimaryButtonStyle())
-                    .disabled(voicePackBusy)
+                    .buttonStyle(LFButtonStyle(variant: .primary, size: .regular))
+                    .disabled(busy)
                 }
-                if voicePackBusy {
-                    Button("取消下载") {
-                        appModel.modelAssets.cancelDownload()
+                if busy {
+                    Button("取消下载") { appModel.modelAssets.cancelDownload() }
+                        .buttonStyle(LFButtonStyle(variant: .secondary, size: .regular))
+                }
+                Button("重新检测") { appModel.modelAssets.refresh() }
+                    .buttonStyle(LFButtonStyle(variant: .ghost, size: .regular))
+                Spacer()
+            }
+        }
+    }
+
+    // MARK: - 4. Learning
+
+    private var learningTab: some View {
+        VStack(alignment: .leading, spacing: LFSpacing.lg) {
+            settingsGroup(title: "FSRS 间隔排程") {
+                VStack(alignment: .leading, spacing: LFSpacing.sm) {
+                    HStack {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text("目标保留率")
+                                .font(LFFont.callout(scale: scale, weight: .medium))
+                                .foregroundStyle(LFColor.textPrimary)
+                            Text("越高则复习间隔越短、记忆越稳固，推荐 90%")
+                                .font(LFFont.footnote(scale: scale))
+                                .foregroundStyle(LFColor.textSecondary)
+                        }
+                        Spacer()
+                        Text(String(format: "%.0f%%", appModel.prefs.desiredRetention * 100))
+                            .font(LFFont.callout(scale: scale, weight: .semibold).monospacedDigit())
+                            .foregroundStyle(LFColor.accent)
                     }
-                    .buttonStyle(SecondaryButtonStyle())
+                    Slider(
+                        value: Binding(
+                            get: { appModel.prefs.desiredRetention },
+                            set: { value in appModel.updatePrefs { $0.desiredRetention = (value * 100).rounded() / 100 } }
+                        ),
+                        in: 0.85...0.95,
+                        step: 0.01
+                    )
                 }
-                Button("重新检测") {
-                    appModel.modelAssets.refresh()
-                }
-                .buttonStyle(GhostButtonStyle())
-                Spacer(minLength: 0)
-            }
-        }
-        .cardBackground()
-        .onAppear {
-            appModel.modelAssets.refresh()
-        }
-    }
 
-    private var voicePackReady: Bool {
-        if case .ready = appModel.modelAssets.phase { return true }
-        return false
-    }
+                Divider().overlay(LFColor.borderSubtle)
 
-    private var voicePackBusy: Bool {
-        switch appModel.modelAssets.phase {
-        case .downloading, .verifying: return true
-        default: return false
-        }
-    }
-
-    private var floatingPanelSection: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            SectionTitle(title: "浮窗与提醒", subtitle: "划词浮窗位置、固定与每日复习提醒")
-            HStack(spacing: 10) {
-                Text("浮窗位置")
-                    .font(.system(size: 13))
-                    .foregroundStyle(Theme.textPrimary)
-                Spacer()
-                Picker("浮窗位置", selection: Binding(
-                    get: { appModel.prefs.panelPosition },
-                    set: { value in appModel.updatePrefs { $0.panelPosition = value } }
-                )) {
-                    Text("跟随鼠标").tag("mouse")
-                    Text("屏幕右上角").tag("corner")
-                    Text("上次位置").tag("last")
-                }
-                .labelsHidden()
-                .pickerStyle(.segmented)
-                .frame(width: 280)
-            }
-            Divider().overlay(Theme.separator)
-            HStack(spacing: 10) {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text("每日复习提醒")
-                        .font(.system(size: 13))
-                        .foregroundStyle(Theme.textPrimary)
-                    Text("每天 20:00 通过系统通知提醒复习；可在系统设置中管理通知权限")
-                        .font(.system(size: 11.5))
-                        .foregroundStyle(Theme.textSecondary)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-                Spacer()
-                Toggle("", isOn: Binding(
-                    get: { appModel.prefs.dailyReminderEnabled },
-                    set: { value in Task { await appModel.setDailyReminder(enabled: value) } }
-                ))
-                .labelsHidden()
-                .toggleStyle(.switch)
-            }
-        }
-        .cardBackground()
-    }
-
-    private var selectionSection: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            SectionTitle(title: "划词与权限")
-            Toggle(isOn: Binding(
-                get: { appModel.prefs.clipboardFallbackEnabled },
-                set: { value in appModel.updatePrefs { $0.clipboardFallbackEnabled = value } }
-            )) {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text("辅助功能不可用时使用临时复制回退")
-                        .font(.system(size: 13))
-                        .foregroundStyle(Theme.textPrimary)
-                    Text("仅在按下 ⌥D 时模拟一次 ⌘C，并在读取后恢复原剪贴板；不做后台轮询。密码管理器与安全输入框始终阻止。")
-                        .font(.system(size: 11.5))
-                        .foregroundStyle(Theme.textSecondary)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-            }
-            .toggleStyle(.switch)
-
-            Divider()
-
-            HStack(alignment: .center, spacing: 10) {
-                Image(systemName: appModel.settingsAccessibilityTrusted ? "checkmark.shield.fill" : "exclamationmark.shield")
-                    .foregroundStyle(appModel.settingsAccessibilityTrusted ? Theme.success : Theme.warning)
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(appModel.settingsAccessibilityTrusted ? "辅助功能已授权" : "辅助功能未授权")
-                        .font(.system(size: 13, weight: .medium))
-                        .foregroundStyle(Theme.textPrimary)
-                    Text("用于按下 ⌥D 时通过 Accessibility 读取当前选中的文字；未授权时仍可用临时复制回退或手动粘贴。")
-                        .font(.system(size: 11.5))
-                        .foregroundStyle(Theme.textSecondary)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-                Spacer()
-                Button("检查状态") {
-                    appModel.refreshAccessibilityStatus()
-                }
-                .buttonStyle(GhostButtonStyle())
-                if appModel.settingsAccessibilityTrusted {
-                    Button("打开系统设置") {
-                        appModel.openAccessibilitySettings()
-                    }
-                    .buttonStyle(SecondaryButtonStyle())
-                } else {
-                    Button("请求授权") {
-                        appModel.requestAccessibilityPermission()
-                        accessibilityMessage = "已发起授权请求；如未弹窗，请在系统设置 → 隐私与安全性 → 辅助功能中手动勾选 LexiFlow。"
-                    }
-                    .buttonStyle(PrimaryButtonStyle())
-                }
-            }
-
-            if let accessibilityMessage {
-                Text(accessibilityMessage)
-                    .font(.system(size: 11.5))
-                    .foregroundStyle(Theme.textSecondary)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-
-            HStack(spacing: 8) {
-                Text("当前环境")
-                    .font(.system(size: 12, weight: .medium))
-                    .foregroundStyle(Theme.textSecondary)
-                Text(appModel.translationAvailabilityText)
-                    .font(.system(size: 12))
-                    .foregroundStyle(Theme.textTertiary)
-                Spacer()
-            }
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .cardBackground()
-    }
-
-    // MARK: Learning
-
-    private var learningSection: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            SectionTitle(title: "学习")
-            HStack {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text("目标保留率")
-                        .font(.system(size: 13))
-                        .foregroundStyle(Theme.textPrimary)
-                    Text("FSRS 以目标保留率计算下次复习间隔，默认 90%")
-                        .font(.system(size: 11.5))
-                        .foregroundStyle(Theme.textSecondary)
-                }
-                Spacer()
-                Text(String(format: "%.0f%%", appModel.prefs.desiredRetention * 100))
-                    .font(.system(size: 12.5, weight: .medium, design: .monospaced))
-                    .foregroundStyle(Theme.accent)
-                    .frame(width: 44, alignment: .trailing)
-            }
-            Slider(
-                value: Binding(
-                    get: { appModel.prefs.desiredRetention },
-                    set: { value in appModel.updatePrefs { $0.desiredRetention = (value * 100).rounded() / 100 } }
-                ),
-                in: 0.85...0.95,
-                step: 0.01
-            )
-            .accessibilityLabel("目标保留率")
-
-            Divider()
-
-            HStack {
-                Text("每日新词上限")
-                    .font(.system(size: 13))
-                    .foregroundStyle(Theme.textPrimary)
-                Spacer()
-                Stepper(
-                    value: Binding(
-                        get: { appModel.prefs.dailyNewLimit },
-                        set: { value in appModel.updatePrefs { $0.dailyNewLimit = value } }
-                    ),
-                    in: 0...50
-                ) {
-                    Text("\(appModel.prefs.dailyNewLimit) 个")
-                        .font(.system(size: 12.5, weight: .medium, design: .monospaced))
-                        .frame(width: 64, alignment: .trailing)
-                }
-                .accessibilityLabel("每日新词上限")
-            }
-
-            HStack {
-                Text("每日复习上限")
-                    .font(.system(size: 13))
-                    .foregroundStyle(Theme.textPrimary)
-                Spacer()
-                Stepper(
-                    value: Binding(
-                        get: { appModel.prefs.dailyReviewLimit },
-                        set: { value in appModel.updatePrefs { $0.dailyReviewLimit = value } }
-                    ),
-                    in: 0...300,
-                    step: 10
-                ) {
-                    Text("\(appModel.prefs.dailyReviewLimit) 张")
-                        .font(.system(size: 12.5, weight: .medium, design: .monospaced))
-                        .frame(width: 64, alignment: .trailing)
-                }
-                .accessibilityLabel("每日复习上限")
-            }
-
-            HStack {
-                Text("默认复习模式")
-                    .font(.system(size: 13))
-                    .foregroundStyle(Theme.textPrimary)
-                Spacer()
-                Picker("默认复习模式", selection: Binding(
-                    get: { appModel.prefs.defaultReviewMode },
-                    set: { value in appModel.updatePrefs { $0.defaultReviewMode = value } }
-                )) {
-                    ForEach(ReviewMode.allCases, id: \.self) { mode in
-                        Text(mode.title).tag(mode.rawValue)
+                settingRow(title: "每日新词上限", subtitle: "范围 0–50 个") {
+                    Stepper(
+                        value: Binding(
+                            get: { appModel.prefs.dailyNewLimit },
+                            set: { value in appModel.updatePrefs { $0.dailyNewLimit = value } }
+                        ),
+                        in: 0...50
+                    ) {
+                        Text("\(appModel.prefs.dailyNewLimit) 个")
+                            .font(LFFont.callout(scale: scale, weight: .medium).monospacedDigit())
+                            .frame(width: 56, alignment: .trailing)
                     }
                 }
-                .pickerStyle(.segmented)
-                .labelsHidden()
-                .frame(width: 180)
-            }
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .cardBackground()
-    }
 
-    // MARK: Data
+                Divider().overlay(LFColor.borderSubtle)
 
-    private var aiSection: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            HStack {
-                SectionTitle(title: "AI 助手（BYOK）", subtitle: "自带密钥调用外部模型；发送前确认、结果标注 AI 生成，失败不影响本地功能")
-                Spacer()
-                MetaChip(text: appModel.prefs.aiEnabled ? "已启用" : "未启用",
-                         tint: appModel.prefs.aiEnabled ? Theme.success : Theme.textSecondary)
-            }
-
-            HStack(spacing: 10) {
-                Text("启用 AI 助手")
-                    .font(.system(size: 13))
-                    .foregroundStyle(Theme.textPrimary)
-                Spacer()
-                Toggle("", isOn: Binding(
-                    get: { appModel.prefs.aiEnabled },
-                    set: { value in appModel.updatePrefs { $0.aiEnabled = value } }
-                ))
-                .labelsHidden()
-                .accessibilityLabel("启用 AI 助手")
-            }
-
-            HStack(spacing: 10) {
-                Text("服务商")
-                    .font(.system(size: 13))
-                    .foregroundStyle(Theme.textPrimary)
-                Spacer()
-                Picker("服务商", selection: Binding(
-                    get: { appModel.aiProviderKind },
-                    set: { provider in appModel.setAIProvider(provider) }
-                )) {
-                    ForEach(AIProviderKind.allCases) { provider in
-                        Text(provider.title).tag(provider)
+                settingRow(title: "每日复习上限", subtitle: "范围 0–300 张，步进 10") {
+                    Stepper(
+                        value: Binding(
+                            get: { appModel.prefs.dailyReviewLimit },
+                            set: { value in appModel.updatePrefs { $0.dailyReviewLimit = value } }
+                        ),
+                        in: 0...300,
+                        step: 10
+                    ) {
+                        Text("\(appModel.prefs.dailyReviewLimit) 张")
+                            .font(LFFont.callout(scale: scale, weight: .medium).monospacedDigit())
+                            .frame(width: 56, alignment: .trailing)
                     }
                 }
-                .labelsHidden()
-                .frame(width: 240)
+
+                Divider().overlay(LFColor.borderSubtle)
+
+                settingRow(title: "默认复习模式", subtitle: "进入学习中心时默认选中的训练模式") {
+                    Picker("默认模式", selection: Binding(
+                        get: { appModel.prefs.defaultReviewMode },
+                        set: { value in appModel.updatePrefs { $0.defaultReviewMode = value } }
+                    )) {
+                        ForEach(ReviewMode.allCases, id: \.self) { mode in
+                            Text(mode.title).tag(mode.rawValue)
+                        }
+                    }
+                    .labelsHidden()
+                    .frame(width: 150)
+                }
             }
 
-            aiTextFieldRow(title: "Base URL",
-                           placeholder: appModel.aiProviderKind.defaultBaseURL,
-                           text: Binding(
-                            get: { appModel.prefs.aiBaseURL },
-                            set: { value in appModel.updatePrefs { $0.aiBaseURL = value } }
-                           ),
-                           accessibility: "AI 服务地址")
-
-            if appModel.aiProviderKind == .ollama {
-                localModelRow
-            } else {
-                aiTextFieldRow(title: "模型",
-                               placeholder: appModel.aiProviderKind.defaultModel,
-                               text: aiModelBinding,
-                               accessibility: "AI 模型")
+            settingsGroup(title: "复习提醒") {
+                settingRow(title: "每日 20:00 复习通知", subtitle: "本地系统通知，不依赖网络与账号") {
+                    Toggle("", isOn: Binding(
+                        get: { appModel.prefs.dailyReminderEnabled },
+                        set: { value in Task { await appModel.setDailyReminder(enabled: value) } }
+                    ))
+                    .labelsHidden()
+                    .toggleStyle(.switch)
+                }
             }
+        }
+    }
 
-            HStack(spacing: 8) {
-                SecureField("输入 API Key（仅保存到本机钥匙串）", text: $appModel.aiKeyInput)
+    // MARK: - 5. AI Assistant (BYOK)
+
+    private var aiTab: some View {
+        VStack(alignment: .leading, spacing: LFSpacing.lg) {
+            settingsGroup(title: "AI 助手（自带密钥 BYOK）") {
+                settingRow(title: "启用 AI 助手", subtitle: "默认关闭；发送前需确认，结果以紫色独立展示") {
+                    Toggle("", isOn: Binding(
+                        get: { appModel.prefs.aiEnabled },
+                        set: { value in appModel.updatePrefs { $0.aiEnabled = value } }
+                    ))
+                    .labelsHidden()
+                    .toggleStyle(.switch)
+                }
+
+                Divider().overlay(LFColor.borderSubtle)
+
+                // 3 Provider Radio Cards
+                VStack(alignment: .leading, spacing: LFSpacing.sm) {
+                    LFOverline(title: "选择服务商")
+                    HStack(spacing: LFSpacing.sm) {
+                        ForEach(AIProviderKind.allCases) { provider in
+                            let active = appModel.aiProviderKind == provider
+                            Button {
+                                appModel.setAIProvider(provider)
+                            } label: {
+                                VStack(alignment: .leading, spacing: 4) {
+                                    HStack {
+                                        Image(systemName: provider == .ollama ? "desktopcomputer" : (provider == .anthropic ? "sparkles.rectangle.stack" : "cloud"))
+                                            .foregroundStyle(active ? LFColor.ai : LFColor.textSecondary)
+                                        Spacer()
+                                        Image(systemName: active ? "checkmark.circle.fill" : "circle")
+                                            .foregroundStyle(active ? LFColor.ai : LFColor.textDisabled)
+                                    }
+                                    Text(provider.title)
+                                        .font(LFFont.callout(scale: scale, weight: .semibold))
+                                        .foregroundStyle(LFColor.textPrimary)
+                                    Text(provider.requiresAPIKey ? "需 API Key" : "本地免 Key")
+                                        .font(LFFont.caption(scale: scale, weight: .regular))
+                                        .foregroundStyle(LFColor.textTertiary)
+                                }
+                                .padding(LFSpacing.md)
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                                .background(active ? LFColor.aiSoft : LFColor.fill)
+                                .clipShape(RoundedRectangle(cornerRadius: LFRadius.md, style: .continuous))
+                                .overlay(
+                                    RoundedRectangle(cornerRadius: LFRadius.md, style: .continuous)
+                                        .stroke(active ? LFColor.ai : .clear, lineWidth: 1.5)
+                                )
+                            }
+                            .buttonStyle(.plain)
+                        }
+                    }
+                }
+
+                Divider().overlay(LFColor.borderSubtle)
+
+                // Base URL
+                HStack(spacing: LFSpacing.md) {
+                    Text("Base URL")
+                        .font(LFFont.callout(scale: scale, weight: .medium))
+                        .foregroundStyle(LFColor.textPrimary)
+                        .frame(width: 84, alignment: .leading)
+                    TextField(appModel.aiProviderKind.defaultBaseURL, text: Binding(
+                        get: { appModel.prefs.aiBaseURL },
+                        set: { value in appModel.updatePrefs { $0.aiBaseURL = value } }
+                    ))
                     .textFieldStyle(.plain)
-                    .font(.system(size: 12.5, design: .monospaced))
-                    .padding(.horizontal, 9)
-                    .padding(.vertical, 7)
-                    .background(Theme.fill)
-                    .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
-                    .accessibilityLabel("AI API Key")
-                Button("保存密钥") {
-                    appModel.saveAIKey()
+                    .font(LFFont.mono(scale: scale, size: 12.5))
+                    .padding(.horizontal, 10)
+                    .frame(height: 32)
+                    .background(LFColor.fill)
+                    .clipShape(RoundedRectangle(cornerRadius: LFRadius.md, style: .continuous))
                 }
-                .buttonStyle(PrimaryButtonStyle())
-                Button("清除") {
-                    appModel.clearAIKey()
+
+                // Model (or Ollama Discovery)
+                if appModel.aiProviderKind == .ollama {
+                    VStack(alignment: .leading, spacing: 6) {
+                        HStack(spacing: LFSpacing.sm) {
+                            Text("本地模型")
+                                .font(LFFont.callout(scale: scale, weight: .medium))
+                                .foregroundStyle(LFColor.textPrimary)
+                                .frame(width: 84, alignment: .leading)
+
+                            if appModel.aiLocalModels.isEmpty {
+                                TextField(appModel.aiProviderKind.defaultModel, text: aiModelBinding)
+                                    .textFieldStyle(.plain)
+                                    .font(LFFont.mono(scale: scale, size: 12.5))
+                                    .padding(.horizontal, 10)
+                                    .frame(height: 32)
+                                    .background(LFColor.fill)
+                                    .clipShape(RoundedRectangle(cornerRadius: LFRadius.md, style: .continuous))
+                            } else {
+                                Picker("本地模型", selection: aiModelBinding) {
+                                    if !appModel.prefs.aiModel.isEmpty && !appModel.aiLocalModels.contains(appModel.prefs.aiModel) {
+                                        Text(appModel.prefs.aiModel).tag(appModel.prefs.aiModel)
+                                    }
+                                    ForEach(appModel.aiLocalModels, id: \.self) { m in
+                                        Text(m).tag(m)
+                                    }
+                                }
+                                .labelsHidden()
+                            }
+
+                            Button {
+                                Task { await appModel.discoverLocalModels() }
+                            } label: {
+                                Label("发现本地模型", systemImage: "arrow.clockwise")
+                            }
+                            .buttonStyle(LFButtonStyle(variant: .secondary, size: .regular))
+                        }
+                        if let status = appModel.aiModelDiscoveryStatus, !status.isEmpty {
+                            Text(status)
+                                .font(LFFont.caption(scale: scale, weight: .regular))
+                                .foregroundStyle(status.hasPrefix("发现失败") ? LFColor.warning : LFColor.textSecondary)
+                        }
+                    }
+                } else {
+                    HStack(spacing: LFSpacing.md) {
+                        Text("模型")
+                            .font(LFFont.callout(scale: scale, weight: .medium))
+                            .foregroundStyle(LFColor.textPrimary)
+                            .frame(width: 84, alignment: .leading)
+                        TextField(appModel.aiProviderKind.defaultModel, text: aiModelBinding)
+                            .textFieldStyle(.plain)
+                            .font(LFFont.mono(scale: scale, size: 12.5))
+                            .padding(.horizontal, 10)
+                            .frame(height: 32)
+                            .background(LFColor.fill)
+                            .clipShape(RoundedRectangle(cornerRadius: LFRadius.md, style: .continuous))
+                    }
                 }
-                .buttonStyle(GhostButtonStyle())
-                .disabled(!appModel.aiKeyStored)
-            }
 
-            HStack(spacing: 8) {
-                Image(systemName: appModel.aiKeyStored ? "checkmark.seal.fill" : "key")
-                    .font(.system(size: 11.5))
-                    .foregroundStyle(appModel.aiKeyStored ? Theme.success : Theme.textTertiary)
-                Text(appModel.aiKeyStored
-                     ? "API Key 已保存在 macOS 钥匙串，不写入偏好、日志或备份"
-                     : "API Key 未保存（Ollama 本地服务可留空）")
-                    .font(.system(size: 11.5))
-                    .foregroundStyle(Theme.textSecondary)
-                Spacer()
-                Button {
-                    Task { await appModel.testAIConnection() }
-                } label: {
-                    Label("测试连接", systemImage: "antenna.radiowaves.left.and.right")
+                // API Key with Show/Hide
+                VStack(alignment: .leading, spacing: 6) {
+                    HStack(spacing: LFSpacing.sm) {
+                        Text("API Key")
+                            .font(LFFont.callout(scale: scale, weight: .medium))
+                            .foregroundStyle(LFColor.textPrimary)
+                            .frame(width: 84, alignment: .leading)
+
+                        HStack(spacing: 4) {
+                            Group {
+                                if revealAPIKey {
+                                    TextField("输入 API Key（仅存本机钥匙串）", text: $appModel.aiKeyInput)
+                                } else {
+                                    SecureField("输入 API Key（仅存本机钥匙串）", text: $appModel.aiKeyInput)
+                                }
+                            }
+                            .textFieldStyle(.plain)
+                            .font(LFFont.mono(scale: scale, size: 12.5))
+
+                            LFIconButton(
+                                systemImage: revealAPIKey ? "eye.slash" : "eye",
+                                tooltip: revealAPIKey ? "隐藏密钥" : "显示密钥",
+                                iconSize: 12
+                            ) {
+                                revealAPIKey.toggle()
+                            }
+                        }
+                        .padding(.leading, 10)
+                        .padding(.trailing, 4)
+                        .frame(height: 32)
+                        .background(LFColor.fill)
+                        .clipShape(RoundedRectangle(cornerRadius: LFRadius.md, style: .continuous))
+
+                        Button("保存") { appModel.saveAIKey() }
+                            .buttonStyle(LFButtonStyle(variant: .primary, size: .regular))
+                        if appModel.aiKeyStored {
+                            Button("清除") { appModel.clearAIKey() }
+                                .buttonStyle(LFButtonStyle(variant: .ghost, size: .regular))
+                        }
+                    }
+
+                    HStack(spacing: LFSpacing.sm) {
+                        Image(systemName: appModel.aiKeyStored ? "lock.fill" : "key")
+                            .font(.system(size: 11))
+                            .foregroundStyle(appModel.aiKeyStored ? LFColor.success : LFColor.textTertiary)
+                        Text(appModel.aiKeyStored ? "已保存在 macOS 钥匙串（不写入偏好、日志与备份）" : "未保存密钥（Ollama 本地服务可留空）")
+                            .font(LFFont.caption(scale: scale, weight: .regular))
+                            .foregroundStyle(LFColor.textSecondary)
+                        Spacer()
+                        Button {
+                            Task { await appModel.testAIConnection() }
+                        } label: {
+                            Label("测试连接", systemImage: "antenna.radiowaves.left.and.right")
+                        }
+                        .buttonStyle(LFButtonStyle(variant: .secondary, size: .small))
+                    }
+
+                    if let status = appModel.aiTestStatus, !status.isEmpty {
+                        Text(status)
+                            .font(LFFont.footnote(scale: scale))
+                            .foregroundStyle(status.hasPrefix("连接成功") ? LFColor.success : LFColor.danger)
+                            .textSelection(.enabled)
+                    }
                 }
-                .buttonStyle(SecondaryButtonStyle())
             }
-
-            if let status = appModel.aiTestStatus, !status.isEmpty {
-                Text(status)
-                    .font(.system(size: 11.5))
-                    .foregroundStyle(status.hasPrefix("连接成功") ? Theme.success : Theme.textSecondary)
-                    .textSelection(.enabled)
-            }
-
-            Text("隐私说明：AI 助手默认关闭。仅在你点击生成并在确认弹窗中允许后，输入与上下文才会发送到所选服务商（Ollama 可指向本机）；AI 结果独立显示在 AI 助手面板，不覆盖原文、译文或词典释义，并明确标注为 AI 生成。")
-                .font(.system(size: 11.5))
-                .foregroundStyle(Theme.textTertiary)
-                .fixedSize(horizontal: false, vertical: true)
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .cardBackground()
     }
 
     private var aiModelBinding: Binding<String> {
@@ -616,295 +769,230 @@ struct SettingsView: View {
         )
     }
 
-    private var localModelRow: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            HStack(spacing: 10) {
-                Text("本地模型")
-                    .font(.system(size: 13))
-                    .foregroundStyle(Theme.textPrimary)
-                Spacer()
-                Button {
-                    Task { await appModel.discoverLocalModels() }
-                } label: {
-                    Label("发现本地模型", systemImage: "magnifyingglass")
-                }
-                .buttonStyle(SecondaryButtonStyle())
+    // MARK: - 6. Shortcuts (Interactive Recorder + Conflict Detection)
 
-                if appModel.aiLocalModels.isEmpty {
-                    TextField(appModel.aiProviderKind.defaultModel, text: aiModelBinding)
-                        .textFieldStyle(.plain)
-                        .font(.system(size: 12.5, design: .monospaced))
-                        .padding(.horizontal, 9)
-                        .padding(.vertical, 7)
-                        .frame(width: 220)
-                        .background(Theme.fill)
-                        .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
-                        .accessibilityLabel("本地模型名称")
-                } else {
-                    Picker("本地模型", selection: aiModelBinding) {
-                        if !appModel.prefs.aiModel.isEmpty && !appModel.aiLocalModels.contains(appModel.prefs.aiModel) {
-                            Text(appModel.prefs.aiModel).tag(appModel.prefs.aiModel)
-                        }
-                        ForEach(appModel.aiLocalModels, id: \.self) { model in
-                            Text(model).tag(model)
+    private var shortcutsTab: some View {
+        let allBindings = HotKeyRegistry.allEffective(prefs: appModel.prefs)
+        return VStack(alignment: .leading, spacing: LFSpacing.lg) {
+            settingsGroup(title: "全局快捷键（点击录制，支持冲突检测）") {
+                ForEach(Array(HotKeyRegistry.all.enumerated()), id: \.element.id) { idx, spec in
+                    settingRow(title: spec.title, subtitle: spec.subtitle) {
+                        LFShortcutRecorder(
+                            title: spec.title,
+                            keyID: spec.id,
+                            currentHotKey: allBindings[spec.id] ?? spec.defaultHotKey,
+                            defaultHotKey: spec.defaultHotKey,
+                            allBindings: allBindings
+                        ) { newKey in
+                            appModel.setCustomHotKey(id: spec.id, hotKey: newKey)
                         }
                     }
-                    .labelsHidden()
-                    .frame(width: 240)
+                    if idx < HotKeyRegistry.all.count - 1 {
+                        Divider().overlay(LFColor.borderSubtle)
+                    }
                 }
             }
-            if let status = appModel.aiModelDiscoveryStatus, !status.isEmpty {
-                Text(status)
-                    .font(.system(size: 11.5))
-                    .foregroundStyle(status.hasPrefix("发现失败") ? Theme.warning : Theme.textSecondary)
-                    .textSelection(.enabled)
+
+            settingsGroup(title: "窗口内快捷键") {
+                inAppShortcutRow("命令面板", "⌘K")
+                Divider().overlay(LFColor.borderSubtle)
+                inAppShortcutRow("切换页面（今日 / 翻译 / 词典 / 生词本 / 学习 / 统计）", "⌘0 – ⌘5")
+                Divider().overlay(LFColor.borderSubtle)
+                inAppShortcutRow("全局搜索", "⌘⇧F")
+                Divider().overlay(LFColor.borderSubtle)
+                inAppShortcutRow("查词历史后退 / 前进", "⌘[  /  ⌘]")
+                Divider().overlay(LFColor.borderSubtle)
+                inAppShortcutRow("切换 AI 助手检查器", "⌘⌥I")
+                Divider().overlay(LFColor.borderSubtle)
+                inAppShortcutRow("收起 / 展开侧边栏", "⌃⌘S")
             }
-            Text("点击“发现本地模型”会请求 Ollama 的 /api/tags 接口列出已安装模型；发现后可从下拉框选择。")
-                .font(.system(size: 11))
-                .foregroundStyle(Theme.textTertiary)
         }
     }
 
-    private func aiTextFieldRow(title: String, placeholder: String, text: Binding<String>, accessibility: String) -> some View {
-        HStack(spacing: 10) {
-            Text(title)
-                .font(.system(size: 13))
-                .foregroundStyle(Theme.textPrimary)
+    private func inAppShortcutRow(_ label: String, _ key: String) -> some View {
+        HStack {
+            Text(label)
+                .font(LFFont.callout(scale: scale))
+                .foregroundStyle(LFColor.textPrimary)
             Spacer()
-            TextField(placeholder, text: text)
-                .textFieldStyle(.plain)
-                .font(.system(size: 12.5, design: .monospaced))
-                .padding(.horizontal, 9)
-                .padding(.vertical, 7)
-                .frame(width: 420)
-                .background(Theme.fill)
-                .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
-                .accessibilityLabel(accessibility)
+            LFKeycap(text: key)
         }
     }
 
-    private var dataSection: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            SectionTitle(title: "数据与备份", subtitle: "数据存储于本机 Application Support/LexiFlow；建议定期导出备份")
-            HStack(spacing: 10) {
-                Button {
-                    Task { await appModel.exportCSV() }
-                } label: {
-                    Label("导出生词 CSV", systemImage: "square.and.arrow.up")
-                }
-                .buttonStyle(SecondaryButtonStyle())
+    // MARK: - 7. Data & Backup
 
-                Button {
-                    Task { await appModel.exportBackup() }
-                } label: {
-                    Label("导出本地备份", systemImage: "externaldrive")
+    private var dataTab: some View {
+        VStack(alignment: .leading, spacing: LFSpacing.lg) {
+            settingsGroup(title: "生词本与本地数据库") {
+                settingRow(title: "导出生词 CSV", subtitle: "包含词条、标签、备注、查询次数与全部语境") {
+                    Button("导出 CSV") { Task { await appModel.exportCSV() } }
+                        .buttonStyle(LFButtonStyle(variant: .secondary, size: .regular))
                 }
-                .buttonStyle(SecondaryButtonStyle())
-
-                Button {
-                    Task { await appModel.importCSV() }
-                } label: {
-                    Label("导入 CSV", systemImage: "square.and.arrow.down")
+                Divider().overlay(LFColor.borderSubtle)
+                settingRow(title: "导入生词 CSV", subtitle: "自动按原形归并，不覆盖已有语境") {
+                    Button("导入 CSV") { Task { await appModel.importCSV() } }
+                        .buttonStyle(LFButtonStyle(variant: .secondary, size: .regular))
                 }
-                .buttonStyle(SecondaryButtonStyle())
-
-                Button {
-                    Task { await appModel.importExternalExamples() }
-                } label: {
-                    Label("导入外部例句…", systemImage: "square.and.arrow.down.on.square")
+                Divider().overlay(LFColor.borderSubtle)
+                settingRow(title: "导出一致性 SQLite 备份", subtitle: "保存在本机，不含许可证、钥匙串与偏好设置") {
+                    Button("导出备份") { Task { await appModel.exportBackup() } }
+                        .buttonStyle(LFButtonStyle(variant: .secondary, size: .regular))
                 }
-                .buttonStyle(SecondaryButtonStyle())
-
-                Button {
-                    Task { await appModel.clearExternalExamples() }
-                } label: {
-                    Label("清空导入例句", systemImage: "trash")
-                }
-                .buttonStyle(GhostButtonStyle())
-
-                Spacer()
             }
-            Text("CSV 包含词条、标签、备注、查询次数与全部语境；备份文件为一致性 SQLite 快照，不含许可证、钥匙串与设置。外部例句支持 Anki .apkg 与 CSV/TSV，仅保存在本地并标注来源，请自行确认导入内容的授权许可。")
-                .font(.system(size: 11.5))
-                .foregroundStyle(Theme.textTertiary)
-                .fixedSize(horizontal: false, vertical: true)
+
+            settingsGroup(title: "外部例句包") {
+                settingRow(title: "导入外部例句", subtitle: "支持 Anki .apkg、CSV 与 TSV；本地标注来源，请自行确认内容许可") {
+                    HStack(spacing: LFSpacing.sm) {
+                        Button("导入例句…") { Task { await appModel.importExternalExamples() } }
+                            .buttonStyle(LFButtonStyle(variant: .secondary, size: .regular))
+                        Button("清空导入") { Task { await appModel.clearExternalExamples() } }
+                            .buttonStyle(LFButtonStyle(variant: .ghost, size: .regular))
+                    }
+                }
+            }
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .cardBackground()
     }
 
-    // MARK: License
+    // MARK: - 8. License
 
-    private var licenseSection: some View {
-        VStack(alignment: .leading, spacing: 12) {
+    private var licenseTab: some View {
+        settingsGroup(title: "许可与试用") {
             HStack {
-                SectionTitle(title: "许可与试用")
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("当前状态")
+                        .font(LFFont.callout(scale: scale, weight: .medium))
+                        .foregroundStyle(LFColor.textPrimary)
+                    Text("14 天全功能试用，无需注册。试用到期后已有词条仍可查询、复习与导出。")
+                        .font(LFFont.footnote(scale: scale))
+                        .foregroundStyle(LFColor.textSecondary)
+                }
                 Spacer()
-                MetaChip(
+                LFBadge(style: .custom(
                     text: appModel.trialState.badgeText,
-                    tint: appModel.trialState.isLicensed ? Theme.success : (appModel.trialState.canAddContent ? Theme.accent : Theme.warning)
-                )
+                    color: appModel.trialState.isLicensed ? LFColor.success : (appModel.trialState.canAddContent ? LFColor.accent : LFColor.warning)
+                ))
             }
-            Text("14 天全功能试用，无需注册与支付信息。试用到期后，已有词条可继续查询、复习与导出；新增收藏、语境与导入会被限制。正式版为一次性买断，AI 增强（V2）为自带密钥、不另收费。")
-                .font(.system(size: 12))
-                .foregroundStyle(Theme.textSecondary)
-                .fixedSize(horizontal: false, vertical: true)
 
             if !appModel.trialState.isLicensed {
-                HStack(spacing: 8) {
-                    TextField("粘贴许可证密钥（LEX1-…）", text: $appModel.licenseKeyInput)
+                Divider().overlay(LFColor.borderSubtle)
+                HStack(spacing: LFSpacing.sm) {
+                    TextField("粘贴离线许可证密钥（LEX1-…）", text: $appModel.licenseKeyInput)
                         .textFieldStyle(.plain)
-                        .font(.system(size: 12.5, design: .monospaced))
-                        .padding(.horizontal, 9)
-                        .padding(.vertical, 7)
-                        .background(Theme.fill)
-                        .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
-                        .accessibilityLabel("许可证密钥")
-                    Button("激活") {
-                        appModel.activateLicense()
-                    }
-                    .buttonStyle(PrimaryButtonStyle())
-                    .disabled(appModel.licenseKeyInput.trimmed.isEmpty)
+                        .font(LFFont.mono(scale: scale, size: 12.5))
+                        .padding(.horizontal, 10)
+                        .frame(height: 32)
+                        .background(LFColor.fill)
+                        .clipShape(RoundedRectangle(cornerRadius: LFRadius.md, style: .continuous))
+                    Button("激活") { appModel.activateLicense() }
+                        .buttonStyle(LFButtonStyle(variant: .primary, size: .regular))
+                        .disabled(appModel.licenseKeyInput.trimmed.isEmpty)
                 }
-                Text("许可证离线校验（Ed25519），激活不联网、不上报设备信息。")
-                    .font(.system(size: 11.5))
-                    .foregroundStyle(Theme.textTertiary)
-            } else {
-                Label("已激活正式版许可", systemImage: "checkmark.seal.fill")
-                    .font(.system(size: 13, weight: .medium))
-                    .foregroundStyle(Theme.success)
+                Text("Ed25519 离线验签，激活不联网、不上报设备信息。")
+                    .font(LFFont.caption(scale: scale, weight: .regular))
+                    .foregroundStyle(LFColor.textTertiary)
             }
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .cardBackground()
     }
 
-    // MARK: About
+    // MARK: - 9. About & Privacy
 
-    private var productIntroCard: some View {
-        HStack(alignment: .center, spacing: 16) {
-            VStack(alignment: .leading, spacing: 8) {
-                Text("翻译，让理解更简单。")
-                    .font(.system(size: 24, weight: .bold, design: .rounded))
-                    .foregroundStyle(Theme.textPrimary)
-                Text("输入单词、句子或文章，开始探索语言。词根词缀、例句、语法、英美读音与单词微课都在这里。")
-                    .font(.system(size: 12.5))
-                    .foregroundStyle(Theme.textSecondary)
-                    .fixedSize(horizontal: false, vertical: true)
-                HStack(spacing: 6) {
-                    introChip("⌥D 划词取词", icon: "text.cursor")
-                    introChip("⌥⇧D 截图 OCR", icon: "viewfinder")
-                    introChip("⌥V 剪贴板", icon: "doc.on.clipboard")
-                    introChip("本地词库 · 设备端翻译", icon: "lock.shield")
+    private var aboutTab: some View {
+        VStack(alignment: .leading, spacing: LFSpacing.lg) {
+            // Brand Hero Card
+            HStack(spacing: LFSpacing.lg) {
+                ZStack {
+                    RoundedRectangle(cornerRadius: LFRadius.xl, style: .continuous)
+                        .fill(LFColor.brandGradient)
+                        .frame(width: 56, height: 56)
+                    Image(systemName: "character.book.closed.fill")
+                        .font(.system(size: 24, weight: .semibold))
+                        .foregroundStyle(LFColor.textOnAccent)
                 }
-            }
-            Spacer(minLength: 8)
-            ZStack {
-                RoundedRectangle(cornerRadius: 18, style: .continuous)
-                    .fill(Theme.brandGradient.opacity(0.16))
-                    .frame(width: 64, height: 64)
-                Image(systemName: "character.book.closed.fill")
-                    .font(.system(size: 26, weight: .medium))
-                    .foregroundStyle(Theme.brandGradient)
-            }
-        }
-        .padding(16)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Theme.heroGradient)
-        .clipShape(RoundedRectangle(cornerRadius: Theme.cardRadius, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: Theme.cardRadius, style: .continuous).stroke(Theme.separator, lineWidth: 0.8))
-    }
-
-    private func introChip(_ text: String, icon: String) -> some View {
-        HStack(spacing: 4) {
-            Image(systemName: icon)
-                .font(.system(size: 9.5, weight: .medium))
-            Text(text)
-                .font(.system(size: 10.5, weight: .medium))
-                .lineLimit(1)
-        }
-        .foregroundStyle(Theme.textSecondary)
-        .padding(.horizontal, 7)
-        .padding(.vertical, 4)
-        .background(Theme.fill.opacity(0.9))
-        .clipShape(Capsule())
-    }
-
-    private var aboutSection: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            SectionTitle(title: "关于与隐私")
-        productIntroCard
-            HStack {
-                Text("LexiFlow 1.0.0")
-                    .font(.system(size: 13, weight: .medium))
-                    .foregroundStyle(Theme.textPrimary)
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("LexiFlow")
+                        .font(LFFont.title2(scale: scale))
+                        .foregroundStyle(LFColor.textPrimary)
+                    Text("原生 macOS 语言学习工作台 · 翻译 → 理解 → 收藏 → 复习 → 掌握")
+                        .font(LFFont.footnote(scale: scale))
+                        .foregroundStyle(LFColor.textSecondary)
+                }
                 Spacer()
                 Button("重新查看引导") {
-                    appModel.updatePrefs { $0.onboardingCompleted = false }
-                    appModel.section = .today
+                    appModel.showSettings = false
+                    appModel.showOnboarding = true
                 }
-                .buttonStyle(GhostButtonStyle())
+                .buttonStyle(LFButtonStyle(variant: .secondary, size: .small))
             }
-            Text("LexiFlow 是一款原生 macOS 语言学习工具：划词/截图 → 词典与设备端翻译 → 词形归并与语境收藏 → FSRS 间隔复习。核心功能完全离线，无账号、无广告、无埋点、无远程热更新。")
-                .font(.system(size: 12))
-                .foregroundStyle(Theme.textSecondary)
-                .fixedSize(horizontal: false, vertical: true)
+            .lfCard(padding: LFSpacing.xl, cornerRadius: LFRadius.lg, elevation: .e0)
 
-            Divider()
+            settingsGroup(title: "隐私承诺") {
+                Text("• 无账号、无广告、无分析或崩溃上报 SDK；核心功能全程离线。\n• 选中文本、译文、截图与剪贴板仅在本机内存和本地 SQLite 中处理。\n• 密码管理器与安全输入框始终强制阻止读取。\n• AI 助手为可选 BYOK 能力，默认关闭且发送前需确认。")
+                    .font(LFFont.footnote(scale: scale))
+                    .foregroundStyle(LFColor.textSecondary)
+                    .lfBodyLineSpacing()
+            }
 
-            Text("已装词典与许可")
-                .font(.system(size: 12, weight: .semibold))
-                .foregroundStyle(Theme.textSecondary)
-            if appModel.sources.isEmpty {
-                Text("正在读取词库信息…")
-                    .font(.system(size: 12))
-                    .foregroundStyle(Theme.textTertiary)
-            } else {
-                ForEach(appModel.sources) { source in
-                    VStack(alignment: .leading, spacing: 2) {
+            settingsGroup(title: "已装词典与许可（\(appModel.sources.count)）") {
+                ForEach(Array(appModel.sources.enumerated()), id: \.element.id) { idx, source in
+                    VStack(alignment: .leading, spacing: 3) {
                         HStack(spacing: 6) {
                             Text(source.name)
-                                .font(.system(size: 12.5, weight: .medium))
-                                .foregroundStyle(Theme.textPrimary)
+                                .font(LFFont.callout(scale: scale, weight: .medium))
+                                .foregroundStyle(LFColor.textPrimary)
                             MetaChip(text: source.license)
-                            if let version = source.version {
-                                Text(version)
-                                    .font(.system(size: 11, design: .monospaced))
-                                    .foregroundStyle(Theme.textTertiary)
+                            if let ver = source.version, !ver.isEmpty {
+                                Text(ver)
+                                    .font(LFFont.caption(scale: scale, weight: .regular))
+                                    .foregroundStyle(LFColor.textTertiary)
                             }
                         }
                         Text(source.attribution)
-                            .font(.system(size: 11.5))
-                            .foregroundStyle(Theme.textSecondary)
-                            .fixedSize(horizontal: false, vertical: true)
+                            .font(LFFont.caption(scale: scale, weight: .regular))
+                            .foregroundStyle(LFColor.textTertiary)
+                    }
+                    if idx < appModel.sources.count - 1 {
+                        Divider().overlay(LFColor.borderSubtle)
                     }
                 }
-            }
-
-            Divider()
-
-            VStack(alignment: .leading, spacing: 4) {
-                Text("隐私承诺")
-                    .font(.system(size: 12, weight: .semibold))
-                    .foregroundStyle(Theme.textSecondary)
-                Text("• 不包含任何分析、广告或崩溃上报 SDK；静置时无任何出站网络请求。\n• 选中文本、译文、截图与剪贴板快照仅在本机内存/本地数据库处理，不上传。\n• 辅助功能仅在按下 ⌥D 时读取选中文本；密码管理器与安全输入框直接阻止。\n• 日志与诊断导出不包含查询内容、译文、剪贴板或密钥。")
-                    .font(.system(size: 11.5))
-                    .foregroundStyle(Theme.textSecondary)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-
-            Divider()
-
-            VStack(alignment: .leading, spacing: 4) {
-                Text("快捷键")
-                    .font(.system(size: 12, weight: .semibold))
-                    .foregroundStyle(Theme.textSecondary)
-                Text("⌥D 划词翻译 · ⌥⇧D 截图 OCR · ⌥V 剪贴板翻译 · ⌥B 生词本 · ⌥L 迷你复习 · ⌘⇧F 词典搜索")
-                    .font(.system(size: 11.5))
-                    .foregroundStyle(Theme.textSecondary)
+                if appModel.dictionarySearchMilliseconds > 0 {
+                    Divider().overlay(LFColor.borderSubtle)
+                    Text("最近一次离线词典查询耗时：\(appModel.dictionarySearchMilliseconds) ms")
+                        .font(LFFont.caption(scale: scale, weight: .regular).monospacedDigit())
+                        .foregroundStyle(LFColor.textTertiary)
+                }
             }
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .cardBackground()
+    }
+
+    // MARK: - Form Group & Row Helpers
+
+    private func settingsGroup<Content: View>(title: String, @ViewBuilder content: () -> Content) -> some View {
+        VStack(alignment: .leading, spacing: LFSpacing.sm) {
+            LFOverline(title: title)
+            VStack(alignment: .leading, spacing: LFSpacing.md) {
+                content()
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .lfCard(padding: LFSpacing.lg, cornerRadius: LFRadius.lg, elevation: .e0)
+        }
+    }
+
+    private func settingRow<Control: View>(title: String, subtitle: String? = nil, @ViewBuilder control: () -> Control) -> some View {
+        HStack(alignment: .center, spacing: LFSpacing.md) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(title)
+                    .font(LFFont.callout(scale: scale, weight: .medium))
+                    .foregroundStyle(LFColor.textPrimary)
+                if let subtitle, !subtitle.isEmpty {
+                    Text(subtitle)
+                        .font(LFFont.footnote(scale: scale))
+                        .foregroundStyle(LFColor.textSecondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+            Spacer(minLength: LFSpacing.sm)
+            control()
+        }
+        .frame(minHeight: 32)
     }
 }

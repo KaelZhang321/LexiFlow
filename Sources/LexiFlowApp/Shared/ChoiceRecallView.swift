@@ -1,14 +1,18 @@
 import SwiftUI
 import LexiFlowCore
 
-/// 选择测试：根据中文释义从四个英文单词中选出正确项，答错可重试。
+/// 选择测试：2×2 卡片（56pt 高），支持键盘 1–4 快捷选择；正确绿色对勾，错误轻抖动并可重试。
 struct ChoiceRecallView: View {
     let card: DueCard
     let options: [String]
     var compact: Bool = false
     let onCorrect: () -> Void
 
-    @State private var wrongOption: String?
+    @Environment(\.lfFontScale) private var scale
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var wrongOptions = Set<String>()
+    @State private var correctOption: String?
+    @State private var shakeToken = 0
 
     private var promptText: String {
         let raw = (card.definitionPreview ?? "").trimmed
@@ -16,9 +20,7 @@ struct ChoiceRecallView: View {
         let groups = DictionaryDefinitionFormatter.parseChinese(raw)
         let senses = groups.flatMap { group in
             group.senses.map { sense in
-                if let pos = group.pos, !pos.trimmed.isEmpty {
-                    return "\(pos) \(sense)"
-                }
+                if let pos = group.pos, !pos.trimmed.isEmpty { return "\(pos) \(sense)" }
                 return sense
             }
         }
@@ -26,86 +28,99 @@ struct ChoiceRecallView: View {
         return preview.isEmpty ? raw : preview
     }
 
-    private var columns: [GridItem] {
-        [GridItem(.flexible(), spacing: 8), GridItem(.flexible(), spacing: 8)]
-    }
-
     var body: some View {
-        VStack(alignment: .leading, spacing: compact ? 10 : 14) {
-            VStack(alignment: .leading, spacing: 4) {
-                Text("选择对应的英文单词")
-                    .font(.system(size: compact ? 11 : 11.5, weight: .semibold))
-                    .foregroundStyle(Theme.textTertiary)
+        VStack(alignment: .leading, spacing: compact ? LFSpacing.md : LFSpacing.lg) {
+            VStack(alignment: .leading, spacing: 6) {
+                LFOverline(title: "选择对应的英文单词")
                 Text(promptText)
-                    .font(.system(size: compact ? 12.5 : 14, weight: .medium))
-                    .foregroundStyle(Theme.textPrimary)
+                    .font(compact ? LFFont.callout(scale: scale, weight: .medium) : LFFont.bodyLarge(scale: scale))
+                    .foregroundStyle(LFColor.textPrimary)
+                    .lfBodyLineSpacing()
                     .fixedSize(horizontal: false, vertical: true)
                     .textSelection(.enabled)
             }
 
-            LazyVGrid(columns: columns, spacing: 8) {
-                ForEach(options, id: \.self) { option in
+            LazyVGrid(
+                columns: [GridItem(.flexible(), spacing: LFSpacing.sm), GridItem(.flexible(), spacing: LFSpacing.sm)],
+                spacing: LFSpacing.sm
+            ) {
+                ForEach(Array(options.enumerated()), id: \.element) { idx, option in
+                    let isWrong = wrongOptions.contains(option)
+                    let isRight = correctOption == option
                     Button {
                         choose(option)
                     } label: {
-                        Text(option)
-                            .font(.system(size: compact ? 13 : 14, weight: .medium))
-                            .foregroundStyle(optionColor(option))
-                            .frame(maxWidth: .infinity)
-                            .padding(.vertical, compact ? 8 : 10)
-                            .background(optionBackground(option))
-                            .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
-                            .overlay(
-                                RoundedRectangle(cornerRadius: 10, style: .continuous)
-                                    .stroke(optionBorder(option), lineWidth: 0.8)
-                            )
+                        HStack(spacing: LFSpacing.sm) {
+                            LFKeycap(text: "\(idx + 1)")
+                            Text(option)
+                                .font(LFFont.body(scale: scale, weight: .medium, serif: true))
+                                .foregroundStyle(isRight ? LFColor.success : (isWrong ? LFColor.danger : LFColor.textPrimary))
+                                .lineLimit(1)
+                            Spacer()
+                            if isRight {
+                                Image(systemName: "checkmark.circle.fill")
+                                    .foregroundStyle(LFColor.success)
+                            } else if isWrong {
+                                Image(systemName: "xmark.circle.fill")
+                                    .foregroundStyle(LFColor.danger)
+                            }
+                        }
+                        .padding(.horizontal, LFSpacing.md)
+                        .frame(height: compact ? 44 : 56)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .background(isRight ? LFColor.successSoft : (isWrong ? LFColor.dangerSoft : LFColor.fill))
+                        .clipShape(RoundedRectangle(cornerRadius: LFRadius.segmentContainer, style: .continuous))
+                        .overlay(
+                            RoundedRectangle(cornerRadius: LFRadius.segmentContainer, style: .continuous)
+                                .stroke(isRight ? LFColor.success : (isWrong ? LFColor.danger : LFColor.borderSubtle), lineWidth: isRight || isWrong ? 1.5 : 1)
+                        )
                     }
                     .buttonStyle(.plain)
-                    .accessibilityLabel("选项 \(option)")
+                    .keyboardShortcut(KeyEquivalent(Character(String(idx + 1))), modifiers: [])
+                    .accessibilityLabel("选项 \(idx + 1)：\(option)")
                 }
             }
+            .offset(x: shakeOffset)
 
-            if let wrongOption {
-                HStack(spacing: 6) {
-                    Image(systemName: "arrow.counterclockwise.circle")
-                        .font(.system(size: 11.5))
-                    Text("“\(wrongOption)” 不是正确答案，再想想词形与首字母，可以继续选择。")
-                        .font(.system(size: compact ? 11 : 11.5))
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-                .foregroundStyle(Theme.danger)
-                .transition(.opacity)
+            if !wrongOptions.isEmpty && correctOption == nil {
+                Text("再想想词形与首字母，按 1–4 继续选择。")
+                    .font(LFFont.footnote(scale: scale))
+                    .foregroundStyle(LFColor.danger)
+                    .transition(.opacity)
             } else {
-                Text("共 4 个选项 · 选出正确答案后查看释义与语境")
-                    .font(.system(size: compact ? 10.5 : 11))
-                    .foregroundStyle(Theme.textTertiary)
+                Text("按 1–4 快速选择答案")
+                    .font(LFFont.caption(scale: scale, weight: .regular))
+                    .foregroundStyle(LFColor.textTertiary)
             }
         }
+    }
+
+    private var shakeOffset: CGFloat {
+        guard !reduceMotion else { return 0 }
+        return shakeToken % 2 == 1 ? -4 : 0
     }
 
     private func choose(_ option: String) {
         if option.normalizedWordKey == card.word.normalizedWordKey {
-            wrongOption = nil
-            onCorrect()
+            withAnimation(LFMotion.resolve(LFMotion.fast, reduceMotion: reduceMotion)) {
+                correctOption = option
+            }
+            Task { @MainActor in
+                try? await Task.sleep(for: .milliseconds(220))
+                onCorrect()
+            }
         } else {
-            withAnimation(.easeInOut(duration: 0.15)) {
-                wrongOption = option
+            _ = withAnimation(LFMotion.resolve(LFMotion.fast, reduceMotion: reduceMotion)) {
+                wrongOptions.insert(option)
+            }
+            if !reduceMotion {
+                Task { @MainActor in
+                    for _ in 0..<4 {
+                        withAnimation(.linear(duration: 0.06)) { shakeToken += 1 }
+                        try? await Task.sleep(for: .milliseconds(60))
+                    }
+                }
             }
         }
-    }
-
-    private func optionBackground(_ option: String) -> Color {
-        if option == wrongOption { return Theme.danger.opacity(0.10) }
-        return Theme.fill
-    }
-
-    private func optionBorder(_ option: String) -> Color {
-        if option == wrongOption { return Theme.danger.opacity(0.45) }
-        return Theme.separator
-    }
-
-    private func optionColor(_ option: String) -> Color {
-        if option == wrongOption { return Theme.danger }
-        return Theme.textPrimary
     }
 }

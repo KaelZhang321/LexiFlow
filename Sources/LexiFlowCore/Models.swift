@@ -440,6 +440,143 @@ public struct DailyReviewPoint: Identifiable, Sendable, Equatable {
     public var date: Date
     public var count: Int
     public var againCount: Int
+
+    public init(dayKey: String, date: Date, count: Int, againCount: Int) {
+        self.dayKey = dayKey
+        self.date = date
+        self.count = count
+        self.againCount = againCount
+    }
+}
+
+public struct VocabCardMeta: Sendable, Equatable {
+    public var vocabID: String
+    public var state: CardState
+    public var stability: Double
+    public var dueAt: Date?
+    public var reps: Int
+    public var lapses: Int
+
+    public init(vocabID: String, state: CardState, stability: Double, dueAt: Date?, reps: Int = 0, lapses: Int = 0) {
+        self.vocabID = vocabID
+        self.state = state
+        self.stability = stability
+        self.dueAt = dueAt
+        self.reps = reps
+        self.lapses = lapses
+    }
+
+    public var isMastered: Bool {
+        state == .review && stability >= 21.0
+    }
+
+    /// 4 档记忆强度（0–4），按 stability 0 / 3 / 7 / 21 天划分。
+    public var strengthLevel: Int {
+        if reps == 0 && stability <= 0 { return 0 }
+        if stability >= 21 { return 4 }
+        if stability >= 7 { return 3 }
+        if stability >= 3 { return 2 }
+        return 1
+    }
+}
+
+public struct ReviewLogEntry: Identifiable, Sendable, Equatable {
+    public var id: String
+    public var vocabID: String
+    public var rating: ReviewRating
+    public var mode: ReviewMode
+    public var scheduledDaysAfter: Int
+    public var stabilityAfter: Double
+    public var reviewedAt: Date
+
+    public init(id: String, vocabID: String, rating: ReviewRating, mode: ReviewMode,
+                scheduledDaysAfter: Int, stabilityAfter: Double, reviewedAt: Date) {
+        self.id = id
+        self.vocabID = vocabID
+        self.rating = rating
+        self.mode = mode
+        self.scheduledDaysAfter = scheduledDaysAfter
+        self.stabilityAfter = stabilityAfter
+        self.reviewedAt = reviewedAt
+    }
+}
+
+public struct RatingBreakdown: Sendable, Equatable {
+    public var again: Int = 0
+    public var hard: Int = 0
+    public var good: Int = 0
+    public var easy: Int = 0
+
+    public init(again: Int = 0, hard: Int = 0, good: Int = 0, easy: Int = 0) {
+        self.again = again
+        self.hard = hard
+        self.good = good
+        self.easy = easy
+    }
+
+    public var total: Int { again + hard + good + easy }
+}
+
+public struct CardStateBreakdown: Sendable, Equatable {
+    public var newCount: Int = 0
+    public var learningCount: Int = 0
+    public var reviewCount: Int = 0
+    public var masteredCount: Int = 0
+
+    public init(newCount: Int = 0, learningCount: Int = 0, reviewCount: Int = 0, masteredCount: Int = 0) {
+        self.newCount = newCount
+        self.learningCount = learningCount
+        self.reviewCount = reviewCount
+        self.masteredCount = masteredCount
+    }
+
+    public var total: Int { newCount + learningCount + reviewCount + masteredCount }
+}
+
+public struct SourceAppStat: Identifiable, Sendable, Equatable {
+    public var id: String { appName }
+    public var appName: String
+    public var count: Int
+
+    public init(appName: String, count: Int) {
+        self.appName = appName
+        self.count = count
+    }
+}
+
+public struct HardWordStat: Identifiable, Sendable, Equatable {
+    public var id: String { vocabID }
+    public var vocabID: String
+    public var word: String
+    public var againCount: Int
+    public var lastReviewAt: Date?
+
+    public init(vocabID: String, word: String, againCount: Int, lastReviewAt: Date?) {
+        self.vocabID = vocabID
+        self.word = word
+        self.againCount = againCount
+        self.lastReviewAt = lastReviewAt
+    }
+}
+
+public struct TagCount: Identifiable, Sendable, Equatable {
+    public var id: String { tag }
+    public var tag: String
+    public var count: Int
+
+    public init(tag: String, count: Int) {
+        self.tag = tag
+        self.count = count
+    }
+}
+
+public struct ExtendedStats: Sendable, Equatable {
+    public var ratingBreakdown: RatingBreakdown = RatingBreakdown()
+    public var cardStates: CardStateBreakdown = CardStateBreakdown()
+    public var topSourceApps: [SourceAppStat] = []
+    public var hardestWords: [HardWordStat] = []
+
+    public init() {}
 }
 
 // MARK: - Errors

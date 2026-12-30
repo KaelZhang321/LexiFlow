@@ -153,6 +153,18 @@ public actor DictionaryStore {
         try? fetchEntry(normalizedWord: normalized)
     }
 
+    /// 每日推荐高频词（按日期种子确定性偏移，返回带释义的高频词条）。
+    public func featuredWords(limit: Int = 6, daySeed: Int = Calendar.current.ordinality(of: .day, in: .year, for: Date()) ?? 1) -> [WordEntry] {
+        let offset = max(0, (daySeed * 7) % 400)
+        let rows = (try? connection.query("""
+            SELECT * FROM dictionary_entries
+            WHERE oxford3000 = 1 AND definition_zh IS NOT NULL AND TRIM(definition_zh) != ''
+            ORDER BY CASE WHEN bnc_rank IS NULL THEN 1 ELSE 0 END, bnc_rank, id
+            LIMIT ? OFFSET ?
+            """, bind: [.integer(Int64(limit)), .integer(Int64(offset))])) ?? []
+        return rows.compactMap { mapEntry($0) }
+    }
+
     // MARK: Internal queries
 
     private struct FormCandidate {

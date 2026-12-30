@@ -6,6 +6,8 @@ import LexiFlowCore
 struct WordLessonVideoView: View {
     @EnvironmentObject var appModel: AppModel
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.lfFontScale) private var scale
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     let entry: WordEntry
 
     @State private var slides: [LessonSlide]
@@ -27,16 +29,10 @@ struct WordLessonVideoView: View {
             stage
             controls
         }
-        .background(Color(red: 0.055, green: 0.065, blue: 0.09))
-        .onAppear {
-            narrateCurrent()
-        }
-        .onReceive(ticker) { _ in
-            tick()
-        }
-        .onDisappear {
-            appModel.speech.stop()
-        }
+        .background(LFColor.stageBackground)
+        .onAppear { narrateCurrent() }
+        .onReceive(ticker) { _ in tick() }
+        .onDisappear { appModel.speech.stop() }
     }
 
     private var currentSlide: LessonSlide? {
@@ -45,16 +41,16 @@ struct WordLessonVideoView: View {
     }
 
     private var titleBar: some View {
-        HStack(spacing: 10) {
+        HStack(spacing: LFSpacing.md) {
             Image(systemName: "play.rectangle.fill")
-                .foregroundStyle(Theme.accent)
-            VStack(alignment: .leading, spacing: 1) {
+                .foregroundStyle(LFColor.accent)
+            VStack(alignment: .leading, spacing: 2) {
                 Text("单词微课 · \(entry.word)")
-                    .font(.system(size: 14, weight: .semibold))
-                    .foregroundStyle(.white)
-                Text("离线生成的分镜微课 · 共 \(slides.count) 幕 · 约 \(Int(totalDuration)) 秒")
-                    .font(.system(size: 11))
-                    .foregroundStyle(.white.opacity(0.55))
+                    .font(LFFont.callout(scale: scale, weight: .semibold))
+                    .foregroundStyle(LFColor.stageForeground)
+                Text("离线分镜微课 · 共 \(slides.count) 幕 · 约 \(Int(totalDuration)) 秒")
+                    .font(LFFont.caption(scale: scale, weight: .regular))
+                    .foregroundStyle(LFColor.stageForegroundMuted)
             }
             Spacer()
             Button {
@@ -62,149 +58,141 @@ struct WordLessonVideoView: View {
             } label: {
                 Image(systemName: "xmark")
                     .font(.system(size: 12, weight: .semibold))
-                    .foregroundStyle(.white.opacity(0.75))
-                    .frame(width: 26, height: 26)
-                    .background(.white.opacity(0.08))
+                    .foregroundStyle(LFColor.stageForeground)
+                    .frame(width: 28, height: 28)
+                    .background(LFColor.stageSurface)
                     .clipShape(Circle())
             }
             .buttonStyle(.plain)
+            .help("关闭单词微课")
             .accessibilityLabel("关闭单词微课")
         }
-        .padding(.horizontal, 20)
-        .padding(.vertical, 14)
-        .background(.white.opacity(0.04))
+        .padding(.horizontal, LFSpacing.xl)
+        .padding(.vertical, LFSpacing.md)
+        .background(LFColor.stageSurface)
     }
 
     private var stage: some View {
         ZStack {
-            RoundedRectangle(cornerRadius: 18, style: .continuous)
+            RoundedRectangle(cornerRadius: LFRadius.xl, style: .continuous)
                 .fill(
                     LinearGradient(
-                        colors: [Color(red: 0.07, green: 0.11, blue: 0.2), Color(red: 0.08, green: 0.07, blue: 0.16)],
+                        colors: [LFColor.stageGradientStart, LFColor.stageGradientEnd],
                         startPoint: .topLeading,
                         endPoint: .bottomTrailing
                     )
                 )
             Circle()
-                .fill(Theme.accent.opacity(0.16))
+                .fill(LFColor.tint(LFColor.accent, .medium))
                 .frame(width: 260, height: 260)
-                .blur(radius: 40)
+                .blur(radius: 44)
                 .offset(x: 180, y: -90)
             if let slide = currentSlide {
-                VStack(spacing: 18) {
+                VStack(spacing: LFSpacing.xl) {
                     ZStack {
                         Circle()
-                            .fill(Theme.accent.opacity(0.18))
-                            .frame(width: 76, height: 76)
+                            .fill(LFColor.tint(LFColor.accent, .medium))
+                            .frame(width: 72, height: 72)
                         Image(systemName: slide.symbol)
-                            .font(.system(size: 30, weight: .medium))
-                            .foregroundStyle(Theme.accent)
+                            .font(.system(size: 28, weight: .medium))
+                            .foregroundStyle(LFColor.accent)
                     }
                     Text(slide.kicker)
-                        .font(.system(size: 12, weight: .semibold))
-                        .foregroundStyle(Theme.accent.opacity(0.95))
+                        .font(LFFont.overline(scale: scale))
+                        .foregroundStyle(LFColor.accent)
                         .tracking(1.2)
                     Text(slide.title)
-                        .font(.system(size: slide.id == 0 ? 46 : 28, weight: .bold, design: .rounded))
-                        .foregroundStyle(.white)
+                        .font(slide.id == 0 ? LFFont.wordFocus(scale: scale) : LFFont.wordMedium(scale: scale))
+                        .foregroundStyle(LFColor.stageForeground)
                         .multilineTextAlignment(.center)
-                    VStack(spacing: 8) {
+                    VStack(spacing: LFSpacing.sm) {
                         ForEach(Array(slide.lines.enumerated()), id: \.offset) { _, line in
                             Text(line)
-                                .font(.system(size: 16, weight: .regular))
-                                .foregroundStyle(.white.opacity(0.86))
+                                .font(LFFont.bodyLarge(scale: scale))
+                                .foregroundStyle(LFColor.stageForegroundMuted)
                                 .multilineTextAlignment(.center)
                                 .fixedSize(horizontal: false, vertical: true)
                         }
                     }
                     .padding(.horizontal, 40)
                 }
-                .padding(30)
+                .padding(LFSpacing.xxxl)
                 .id(slide.id)
-                .transition(.opacity.combined(with: .scale(scale: 0.98)))
+                .transition(reduceMotion ? .opacity : .opacity.combined(with: .scale(scale: 0.98)))
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
-        .padding(.horizontal, 20)
-        .padding(.vertical, 8)
+        .clipShape(RoundedRectangle(cornerRadius: LFRadius.xl, style: .continuous))
+        .padding(.horizontal, LFSpacing.xl)
+        .padding(.vertical, LFSpacing.sm)
     }
 
     private var controls: some View {
-        VStack(spacing: 12) {
-            HStack(spacing: 4) {
+        VStack(spacing: LFSpacing.md) {
+            HStack(spacing: LFSpacing.xs) {
                 ForEach(slides) { slide in
                     Capsule()
-                        .fill(progress(for: slide.id) > 0 ? Theme.accent : Color.white.opacity(0.14))
-                        .frame(height: 3)
+                        .fill(LFColor.stageSurface)
+                        .frame(height: 4)
                         .overlay(alignment: .leading) {
                             GeometryReader { geo in
                                 Capsule()
-                                    .fill(Theme.accent)
+                                    .fill(LFColor.accent)
                                     .frame(width: geo.size.width * progress(for: slide.id))
                             }
                         }
                 }
             }
-            HStack(spacing: 10) {
-                Button {
-                    previous()
-                } label: {
+            HStack(spacing: LFSpacing.md) {
+                Button { previous() } label: {
                     Image(systemName: "backward.fill")
                         .frame(width: 28, height: 28)
                 }
                 .buttonStyle(.plain)
-                .foregroundStyle(.white.opacity(index > 0 ? 0.85 : 0.3))
+                .foregroundStyle(index > 0 ? LFColor.stageForeground : LFColor.stageForegroundMuted)
                 .disabled(index == 0)
-                .accessibilityLabel("上一幕")
+                .help("上一幕")
 
-                Button {
-                    togglePlay()
-                } label: {
+                Button { togglePlay() } label: {
                     Image(systemName: isPlaying ? "pause.fill" : "play.fill")
                         .font(.system(size: 13, weight: .semibold))
-                        .foregroundStyle(.white)
-                        .frame(width: 34, height: 34)
-                        .background(Theme.accent)
+                        .foregroundStyle(LFColor.textOnAccent)
+                        .frame(width: 36, height: 36)
+                        .background(LFColor.accentFill)
                         .clipShape(Circle())
                 }
                 .buttonStyle(.plain)
-                .accessibilityLabel(isPlaying ? "暂停" : "播放")
+                .help(isPlaying ? "暂停" : "播放")
 
-                Button {
-                    next()
-                } label: {
+                Button { next() } label: {
                     Image(systemName: "forward.fill")
                         .frame(width: 28, height: 28)
                 }
                 .buttonStyle(.plain)
-                .foregroundStyle(.white.opacity(index < slides.count - 1 ? 0.85 : 0.3))
+                .foregroundStyle(index < slides.count - 1 ? LFColor.stageForeground : LFColor.stageForegroundMuted)
                 .disabled(index >= slides.count - 1)
-                .accessibilityLabel("下一幕")
+                .help("下一幕")
 
                 Spacer()
 
                 Text("第 \(index + 1) / \(slides.count) 幕")
-                    .font(.system(size: 11.5, design: .monospaced))
-                    .foregroundStyle(.white.opacity(0.6))
+                    .font(LFFont.caption(scale: scale, weight: .medium).monospacedDigit())
+                    .foregroundStyle(LFColor.stageForegroundMuted)
 
                 Button {
                     appModel.speech.speak(text: entry.word, language: "en", accent: "us")
                 } label: {
                     Label("朗读单词", systemImage: "speaker.wave.2.fill")
-                        .font(.system(size: 11.5))
+                        .font(LFFont.footnote(scale: scale))
                 }
                 .buttonStyle(.plain)
-                .foregroundStyle(.white.opacity(0.78))
-                .accessibilityLabel("朗读单词")
+                .foregroundStyle(LFColor.stageForeground)
             }
         }
-        .padding(.horizontal, 24)
-        .padding(.top, 6)
-        .padding(.bottom, 18)
+        .padding(.horizontal, LFSpacing.xxl)
+        .padding(.top, LFSpacing.sm)
+        .padding(.bottom, LFSpacing.xl)
     }
-
-    // MARK: Playback
 
     private var totalDuration: Double {
         slides.reduce(0) { $0 + $1.duration }
@@ -222,7 +210,7 @@ struct WordLessonVideoView: View {
         elapsed += 0.1
         if elapsed >= slide.duration {
             if index + 1 < slides.count {
-                withAnimation(.easeInOut(duration: 0.25)) {
+                withAnimation(LFMotion.resolve(LFMotion.base, reduceMotion: reduceMotion)) {
                     index += 1
                 }
                 elapsed = 0
@@ -236,27 +224,23 @@ struct WordLessonVideoView: View {
 
     private func togglePlay() {
         if !isPlaying, index == slides.count - 1, elapsed >= (currentSlide?.duration ?? 0) {
-            withAnimation(.easeInOut(duration: 0.2)) { index = 0 }
+            withAnimation(LFMotion.resolve(LFMotion.base, reduceMotion: reduceMotion)) { index = 0 }
             elapsed = 0
         }
         isPlaying.toggle()
-        if isPlaying {
-            narrateCurrent()
-        } else {
-            appModel.speech.stop()
-        }
+        if isPlaying { narrateCurrent() } else { appModel.speech.stop() }
     }
 
     private func next() {
         guard index + 1 < slides.count else { return }
-        withAnimation(.easeInOut(duration: 0.25)) { index += 1 }
+        withAnimation(LFMotion.resolve(LFMotion.base, reduceMotion: reduceMotion)) { index += 1 }
         elapsed = 0
         narrateCurrent()
     }
 
     private func previous() {
         guard index > 0 else { return }
-        withAnimation(.easeInOut(duration: 0.25)) { index -= 1 }
+        withAnimation(LFMotion.resolve(LFMotion.base, reduceMotion: reduceMotion)) { index -= 1 }
         elapsed = 0
         narrateCurrent()
     }

@@ -9,6 +9,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private let screenshotController = ScreenshotController()
     private var doubleClickMonitor: DoubleClickLookupMonitor?
     private var prefsObserver: NSObjectProtocol?
+    private var hotKeysObserver: NSObjectProtocol?
     private var activationObserver: NSObjectProtocol?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
@@ -22,6 +23,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         prefsObserver = NotificationCenter.default.addObserver(forName: .lexiflowPrefsChanged, object: nil, queue: .main) { [weak self] _ in
             Task { @MainActor [weak self] in
                 self?.refreshDoubleClickMonitor()
+            }
+        }
+        hotKeysObserver = NotificationCenter.default.addObserver(forName: .lexiflowHotKeysChanged, object: nil, queue: .main) { [weak self] _ in
+            Task { @MainActor [weak self] in
+                self?.registerHotKeys()
             }
         }
         activationObserver = NotificationCenter.default.addObserver(forName: NSApplication.didBecomeActiveNotification, object: nil, queue: .main) { [weak self] _ in
@@ -49,6 +55,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         AppModel.shared.translateTask?.cancel()
         doubleClickMonitor?.stop()
         if let prefsObserver { NotificationCenter.default.removeObserver(prefsObserver) }
+        if let hotKeysObserver { NotificationCenter.default.removeObserver(hotKeysObserver) }
         if let activationObserver { NotificationCenter.default.removeObserver(activationObserver) }
         GlobalHotKeyManager.shared.unregisterAll()
     }
@@ -66,33 +73,29 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     private func registerHotKeys() {
         let manager = GlobalHotKeyManager.shared
-        let option = UInt32(optionKey)
-        let shift = UInt32(shiftKey)
+        manager.unregisterAll()
+        let prefs = AppModel.shared.prefs
 
-        // ⌥D 划词翻译
-        manager.register(id: 1, keyCode: UInt32(kVK_ANSI_D), modifiers: option) { [weak self] in
-            self?.triggerSelectionCapture()
-        }
-        // ⌥V 剪贴板翻译
-        manager.register(id: 2, keyCode: UInt32(kVK_ANSI_V), modifiers: option) { [weak self] in
-            self?.triggerClipboardTranslation()
-        }
-        // ⌥L 迷你复习
-        manager.register(id: 3, keyCode: UInt32(kVK_ANSI_L), modifiers: option) { [weak self] in
-            self?.menuBar?.togglePopover()
-        }
-        // ⌥B 打开生词本
-        manager.register(id: 4, keyCode: UInt32(kVK_ANSI_B), modifiers: option) {
-            AppModel.shared.openMainWindow(section: .vocabulary)
-        }
-        // ⌥⇧D 截图翻译（OCR）
-        manager.register(id: 5, keyCode: UInt32(kVK_ANSI_D), modifiers: option | shift) { [weak self] in
-            self?.triggerScreenshotTranslation()
-        }
-
-        // ⌥⇧W 切换双击取词
-        manager.register(id: 6, keyCode: UInt32(kVK_ANSI_W), modifiers: option | shift) { [weak self] in
-            self?.toggleDoubleClickLookup()
+        for spec in HotKeyRegistry.all {
+            let hk = HotKeyRegistry.effective(for: spec.id, prefs: prefs)
+            manager.register(id: spec.numericID, keyCode: hk.keyCode, modifiers: hk.modifiers) { [weak self] in
+                switch spec.id {
+                case "selection":
+                    self?.triggerSelectionCapture()
+                case "clipboard":
+                    self?.triggerClipboardTranslation()
+                case "miniReview":
+                    self?.menuBar?.togglePopover()
+                case "vocabulary":
+                    AppModel.shared.openMainWindow(section: .vocabulary)
+                case "screenshot":
+                    self?.triggerScreenshotTranslation()
+                case "doubleClick":
+                    self?.toggleDoubleClickLookup()
+                default:
+                    break
+                }
+            }
         }
     }
 

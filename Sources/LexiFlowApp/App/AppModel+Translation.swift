@@ -254,9 +254,36 @@ extension AppModel {
             translateLookupInfo = try await userStore.lookupInfo(normalizedLemma: entry.normalizedWord)
             await refreshVocab()
             await refreshStats()
-            showToast(outcome.isNew ? "已收藏 \(entry.word)" : "已更新收藏 \(entry.word)")
+            if outcome.isNew {
+                showToast("已加入生词本「\(entry.word)」", actionTitle: "撤销", duration: 5.0) { [weak self] in
+                    Task { @MainActor [weak self] in
+                        guard let self, let store = self.userStore else { return }
+                        try? await store.deleteVocab(vocabID: outcome.vocabID, now: Date())
+                        self.translateCollected = false
+                        self.translateLookupInfo = try? await store.lookupInfo(normalizedLemma: entry.normalizedWord)
+                        await self.refreshVocab()
+                        await self.refreshStats()
+                    }
+                }
+            } else {
+                showToast("已更新收藏「\(entry.word)」", actionTitle: "去复习", duration: 5.0) { [weak self] in
+                    Task { @MainActor [weak self] in
+                        self?.section = .learning
+                        await self?.beginReview()
+                    }
+                }
+            }
         } catch {
             showToast("收藏失败：\(error.localizedDescription)")
+        }
+    }
+
+    func removeTranslateEntryFromVocab() async {
+        guard let entry = translateEntry, let userStore else { return }
+        if let match = vocab.first(where: { $0.normalizedLemma == entry.normalizedWord }) {
+            await deleteVocabWithUndo(id: match.id)
+            translateCollected = false
+            translateLookupInfo = try? await userStore.lookupInfo(normalizedLemma: entry.normalizedWord)
         }
     }
 
@@ -280,7 +307,10 @@ extension AppModel {
                 sourceApp: "LexiFlow",
                 now: Date()
             )
-            showToast("已收藏句子")
+            await refreshSavedSentences()
+            showToast("已收藏句子", actionTitle: "查看") { [weak self] in
+                self?.section = .savedSentences
+            }
         } catch {
             showToast("收藏句子失败")
         }

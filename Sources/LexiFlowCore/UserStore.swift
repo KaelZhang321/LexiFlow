@@ -641,6 +641,173 @@ public actor UserStore {
                                bind: [.integer(Self.unix(now)), .integer(Self.unix(now)), .text(vocabID)])
     }
 
+    public func restoreVocab(vocabID: String, now: Date = Date()) throws {
+        try connection.execute("UPDATE vocab_items SET deleted_at = NULL, updated_at = ? WHERE id = ?",
+                               bind: [.integer(Self.unix(now)), .text(vocabID)])
+    }
+
+    public func batchSetArchived(vocabIDs: [String], archived: Bool, now: Date = Date()) throws {
+        guard !vocabIDs.isEmpty else { return }
+        try connection.transaction {
+            for id in vocabIDs {
+                try setArchived(vocabID: id, archived: archived, now: now)
+            }
+        }
+    }
+
+    public func batchDeleteVocab(vocabIDs: [String], now: Date = Date()) throws {
+        guard !vocabIDs.isEmpty else { return }
+        try connection.transaction {
+            for id in vocabIDs {
+                try deleteVocab(vocabID: id, now: now)
+            }
+        }
+    }
+
+    public func batchRestoreVocab(vocabIDs: [String], now: Date = Date()) throws {
+        guard !vocabIDs.isEmpty else { return }
+        try connection.transaction {
+            for id in vocabIDs {
+                try restoreVocab(vocabID: id, now: now)
+            }
+        }
+    }
+
+    public func batchAddTag(vocabIDs: [String], tag: String, now: Date = Date()) throws {
+        let cleaned = tag.trimmed
+        guard !vocabIDs.isEmpty, !cleaned.isEmpty else { return }
+        try connection.transaction {
+            for id in vocabIDs {
+                if let item = try fetchVocabItem(id: id) {
+                    var tags = item.tags
+                    if !tags.contains(where: { $0.caseInsensitiveCompare(cleaned) == .orderedSame }) {
+                        tags.append(cleaned)
+                        try updateTags(vocabID: id, tags: tags, now: now)
+                    }
+                }
+            }
+        }
+    }
+
+    public func fetchVocabCardMeta() throws -> [String: VocabCardMeta] {
+        let rows = try connection.query("""
+            SELECT c.vocab_id, c.state, c.stability, c.due_at, c.reps, c.lapses
+            FROM fsrs_cards c
+            JOIN vocab_items v ON v.id = c.vocab_id
+            WHERE v.deleted_at IS NULL
+            """)
+        var map: [String: VocabCardMeta] = [:]
+        for row in rows {
+            guard let vocabID = row.string("vocab_id") else { continue }
+            let state = CardState(rawValue: row.int("state") ?? 0) ?? .new
+            let stability = row.double("stability") ?? 0
+            let dueAt = Self.date(row["due_at"])
+            let reps = row.int("reps") ?? 0
+            let lapses = row.int("lapses") ?? 0
+            map[vocabID] = VocabCardMeta(vocabID: vocabID, state: state, stability: stability, dueAt: dueAt, reps: reps, lapses: lapses)
+        }
+        return map
+    }
+
+    public func fetchReviewLogs(for vocabID: String, limit: Int = 50) throws -> [ReviewLogEntry] {
+        let rows = try connection.query("""
+            SELECT id, vocab_id, rating, mode, scheduled_days_after, stability_after, reviewed_at
+            FROM review_logs
+            WHERE vocab_id = ?
+            ORDER BY reviewed_at DESC
+            LIMIT ?
+            """, bind: [.text(vocabID), .integer(Int64(limit))])
+        return rows.compactMap { row -> ReviewLogEntry? in
+            guard let id = row.string("id"), let vID = row.string("vocab_id") else { return nil }
+            let rating = ReviewRating(rawValue: row.int("rating") ?? 3) ?? .good
+            let mode = ReviewMode(rawValue: row.string("mode") ?? "flashcard") ?? .flashcard
+            let days = row.int("scheduled_days_after") ?? 0
+            let stab = row.double("stability_after") ?? 0
+            let date = Self.date(row["reviewed_at"]) ?? Date()
+            return ReviewLogEntry(id: id, vocabID: vID, rating: rating, mode: mode,
+                                  scheduledDaysAfter: days, stabilityAfter: stab, reviewedAt: date)
+        }
+    }
+
+    public func fetchAllTags() throws -> [TagCount] {
+        let rows = try connection.query("SELECT tags FROM vocab_items WHERE deleted_at IS NULL AND is_archived = 0")
+        var counts: [String: Int] = [:]
+        for row in rows {
+            let tags = Self.decodeTags(row.string("tags"))
+            for tag in tags {
+                let t = tag.trimmed
+                guard !t.isEmpty else { continue }
+                counts[t, default: 0] += 1
+            }
+        }
+        return counts
+            .map { TagCount(tag: $0.key, count: $0.value) }
+            .sorted { $0.count != $1.count ? $0.count > $1.count : $0.tag.localizedCompare($1.tag) == .orderedAscending }
+    }
+
+    public func fetchFilterCounts(now: Date = Date(), dayBoundaryHour: Int = 4) throws -> [VocabFilter: Int] {
+        var counts: [VocabFilter: Int] = [:]
+        let todayStart = Self.unix(ReviewMath.logicalDayStart(for: now, boundaryHour: dayBoundaryHour))
+        counts[.active] = try connection.query("SELECT COUNT(*) AS v FROM vocab_items WHERE deleted_at IS NULL AND is_archived = 0").first?.int("v") ?? 0
+        counts[.today] = try connection.query("SELECT COUNT(*) AS v FROM vocab_items WHERE deleted_at IS NULL AND is_archived = 0 AND created_at >= ?",
+                                                   bind: [.integer(todayStart)]).first?.int("v") ?? 0
+        counts[.due] = try connection.query("""
+            SELECT COUNT(*) AS v FROM vocab_items v
+            JOIN fsrs_cards c ON c.vocab_id = v.id
+            WHERE v.deleted_at IS NULL AND v.is_archived = 0 AND c.due_at <= ?
+            """, bind: [.integer(Self.unix(now))]).first?.int("v") ?? 0
+        counts[.mastered] = try connection.query("""
+            SELECT COUNT(*) AS v FROM vocab_items v
+            JOIN fsrs_cards c ON c.vocab_id = v.id
+            WHERE v.deleted_at IS NULL AND v.is_archived = 0 AND c.state = 2 AND c.stability >= 21
+            """).first?.int("v") ?? 0
+        counts[.archived] = try connection.query("SELECT COUNT(*) AS v FROM vocab_items WHERE deleted_at IS NULL AND is_archived = 1").first?.int("v") ?? 0
+        counts[.all] = try connection.query("SELECT COUNT(*) AS v FROM vocab_items WHERE deleted_at IS NULL").first?.int("v") ?? 0
+        return counts
+    }
+
+    public func fetchSingleDueCard(vocabID: String, now: Date = Date()) throws -> DueCard? {
+        let rows = try connection.query("""
+            SELECT v.id AS vid, v.word, v.lemma, v.phonetic, v.lookup_count, v.created_at AS v_created,
+                   c.state, c.stability, c.difficulty, c.elapsed_days, c.scheduled_days, c.reps, c.lapses,
+                   c.due_at, c.last_review_at
+            FROM vocab_items v
+            LEFT JOIN fsrs_cards c ON c.vocab_id = v.id
+            WHERE v.id = ? AND v.deleted_at IS NULL
+            LIMIT 1
+            """, bind: [.text(vocabID)])
+        guard let row = rows.first, let id = row.string("vid"), let word = row.string("word") else { return nil }
+        let stateRaw = row.int("state") ?? 0
+        let state = CardState(rawValue: stateRaw) ?? .new
+        let stability = row.double("stability") ?? 0
+        let difficulty = row.double("difficulty") ?? 0
+        let elapsedDays = row.int("elapsed_days") ?? 0
+        let scheduledDays = row.int("scheduled_days") ?? 0
+        let reps = row.int("reps") ?? 0
+        let lapses = row.int("lapses") ?? 0
+        let dueAt = Self.date(row["due_at"]) ?? now
+        let lastReviewAt = Self.date(row["last_review_at"])
+        let lookupCount = row.int("lookup_count") ?? 0
+        let snap = CardSnapshot(state: stateRaw, stability: stability, difficulty: difficulty,
+                                elapsedDays: elapsedDays, scheduledDays: scheduledDays,
+                                reps: reps, lapses: lapses, dueAt: dueAt, lastReviewAt: lastReviewAt)
+        let ctxs = try contexts(for: id, limit: 10)
+        return DueCard(
+            vocabID: id,
+            word: word,
+            phonetic: row.string("phonetic"),
+            definitionPreview: nil,
+            contexts: ctxs,
+            isNew: state == .new,
+            dueAt: dueAt,
+            effectiveDueAt: ReviewMath.effectiveDue(dueAt: dueAt, lookupCount: lookupCount),
+            lookupCount: lookupCount,
+            priorityBoost: ReviewMath.priorityBoost(lookupCount: lookupCount),
+            stateLabel: state.label,
+            snapshot: snap
+        )
+    }
+
     // MARK: Reviews
 
     public func fetchDueCards(now: Date = Date(), config: SchedulerConfig = SchedulerConfig()) throws -> [DueCard] {
@@ -768,6 +935,124 @@ public actor UserStore {
             """, bind: [.text(id), .text(trimmed), .text(hash), translation.map { .text($0) } ?? .null,
                        sourceApp.map { .text($0) } ?? .null, .integer(Self.unix(now)), .integer(Self.unix(now))])
         return SavedSentence(id: id, text: trimmed, translation: translation, sourceApp: sourceApp, createdAt: now)
+    }
+
+    public func fetchSavedSentences(search: String = "", limit: Int = 200) throws -> [SavedSentence] {
+        let trimmed = search.trimmed
+        let rows: [SQLiteRow]
+        if trimmed.isEmpty {
+            rows = try connection.query("""
+                SELECT id, text, translation, source_app, created_at
+                FROM saved_sentences
+                WHERE deleted_at IS NULL
+                ORDER BY created_at DESC
+                LIMIT ?
+                """, bind: [.integer(Int64(limit))])
+        } else {
+            let pattern = "%\(escapeLike(trimmed))%"
+            rows = try connection.query("""
+                SELECT id, text, translation, source_app, created_at
+                FROM saved_sentences
+                WHERE deleted_at IS NULL AND (text LIKE ? ESCAPE '\\' OR COALESCE(translation, '') LIKE ? ESCAPE '\\')
+                ORDER BY created_at DESC
+                LIMIT ?
+                """, bind: [.text(pattern), .text(pattern), .integer(Int64(limit))])
+        }
+        return rows.compactMap { row in
+            guard let id = row.string("id"), let text = row.string("text") else { return nil }
+            return SavedSentence(
+                id: id,
+                text: text,
+                translation: row.string("translation"),
+                sourceApp: row.string("source_app"),
+                createdAt: Self.date(row["created_at"]) ?? Date()
+            )
+        }
+    }
+
+    public func deleteSavedSentence(id: String, now: Date = Date()) throws {
+        try connection.execute("UPDATE saved_sentences SET deleted_at = ?, updated_at = ? WHERE id = ?",
+                               bind: [.integer(Self.unix(now)), .integer(Self.unix(now)), .text(id)])
+    }
+
+    public func restoreSavedSentence(id: String, now: Date = Date()) throws {
+        try connection.execute("UPDATE saved_sentences SET deleted_at = NULL, updated_at = ? WHERE id = ?",
+                               bind: [.integer(Self.unix(now)), .text(id)])
+    }
+
+    public func fetchExtendedStats(days: Int? = nil, now: Date = Date(), dayBoundaryHour: Int = 4) throws -> ExtendedStats {
+        var result = ExtendedStats()
+        let sinceClause: String
+        var binds: [SQLValue] = []
+        if let days, days > 0 {
+            let todayStart = ReviewMath.logicalDayStart(for: now, boundaryHour: dayBoundaryHour)
+            let rangeStart = Calendar.current.date(byAdding: .day, value: -(days - 1), to: todayStart) ?? todayStart
+            sinceClause = "WHERE reviewed_at >= ?"
+            binds = [.integer(Self.unix(rangeStart))]
+        } else {
+            sinceClause = ""
+        }
+        let ratingRows = try connection.query("SELECT rating, COUNT(*) AS c FROM review_logs \(sinceClause) GROUP BY rating", bind: binds)
+        for row in ratingRows {
+            let r = row.int("rating") ?? 0
+            let c = row.int("c") ?? 0
+            switch r {
+            case 1: result.ratingBreakdown.again = c
+            case 2: result.ratingBreakdown.hard = c
+            case 3: result.ratingBreakdown.good = c
+            case 4: result.ratingBreakdown.easy = c
+            default: break
+            }
+        }
+
+        let stateRows = try connection.query("""
+            SELECT c.state, c.stability
+            FROM fsrs_cards c
+            JOIN vocab_items v ON v.id = c.vocab_id
+            WHERE v.deleted_at IS NULL AND v.is_archived = 0
+            """)
+        for row in stateRows {
+            let s = row.int("state") ?? 0
+            let stab = row.double("stability") ?? 0
+            switch s {
+            case 0: result.cardStates.newCount += 1
+            case 1, 3: result.cardStates.learningCount += 1
+            case 2:
+                if stab >= 21.0 { result.cardStates.masteredCount += 1 }
+                else { result.cardStates.reviewCount += 1 }
+            default: break
+            }
+        }
+
+        let appRows = try connection.query("""
+            SELECT COALESCE(NULLIF(TRIM(source_app), ''), 'LexiFlow') AS app_name, COUNT(*) AS c
+            FROM vocab_contexts c
+            JOIN vocab_items v ON v.id = c.vocab_id
+            WHERE c.deleted_at IS NULL AND v.deleted_at IS NULL
+            GROUP BY app_name
+            ORDER BY c DESC
+            LIMIT 5
+            """)
+        result.topSourceApps = appRows.compactMap { row in
+            guard let name = row.string("app_name") else { return nil }
+            return SourceAppStat(appName: name, count: row.int("c") ?? 0)
+        }
+
+        let hardRows = try connection.query("""
+            SELECT v.id, v.word, COUNT(r.id) AS again_c, MAX(r.reviewed_at) AS last_at
+            FROM review_logs r
+            JOIN vocab_items v ON v.id = r.vocab_id
+            WHERE r.rating = 1 AND v.deleted_at IS NULL
+            GROUP BY v.id, v.word
+            ORDER BY again_c DESC, last_at DESC
+            LIMIT 10
+            """)
+        result.hardestWords = hardRows.compactMap { row in
+            guard let id = row.string("id"), let word = row.string("word") else { return nil }
+            return HardWordStat(vocabID: id, word: word, againCount: row.int("again_c") ?? 0, lastReviewAt: Self.date(row["last_at"]))
+        }
+
+        return result
     }
 
 

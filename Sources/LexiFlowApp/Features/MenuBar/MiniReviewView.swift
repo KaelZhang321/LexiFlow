@@ -1,4 +1,5 @@
 import SwiftUI
+import AppKit
 import LexiFlowCore
 
 extension Notification.Name {
@@ -8,289 +9,224 @@ extension Notification.Name {
 struct MiniReviewView: View {
     @EnvironmentObject var session: ReviewSessionModel
     @EnvironmentObject var appModel: AppModel
+    @Environment(\.lfFontScale) private var scale
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         VStack(spacing: 0) {
             header
-            Divider().overlay(Theme.separator)
-            content
-                .padding(14)
+            if session.isActive {
+                LFProgressBar(progress: session.progressFraction, height: 4)
+            } else {
+                Divider().overlay(LFColor.borderSubtle)
+            }
+
+            ScrollView {
+                content
+                    .padding(LFSpacing.lg)
+            }
+            .frame(maxHeight: 400)
+
+            Divider().overlay(LFColor.borderSubtle)
+            footerBar
         }
-        .frame(width: Theme.popoverWidth)
-        .background(Theme.windowBackground)
-        .toastOverlay(appModel.toast)
+        .frame(width: LFSpacing.popoverWidth)
+        .background(LFColor.bgWindow)
     }
 
+    // MARK: - Header
+
     private var header: some View {
-        HStack(spacing: 8) {
+        HStack(spacing: LFSpacing.sm) {
             Image(systemName: "graduationcap.fill")
-                .font(.system(size: 12, weight: .semibold))
-                .foregroundStyle(Theme.accent)
-            Text("迷你复习")
                 .font(.system(size: 13, weight: .semibold))
-                .foregroundStyle(Theme.textPrimary)
-            if case .trial(let days) = appModel.trialState {
-                Text("试用 \(days) 天")
-                    .font(.system(size: 10.5, weight: .medium))
-                    .foregroundStyle(Theme.textSecondary)
-                    .padding(.horizontal, 6)
-                    .padding(.vertical, 2)
-                    .background(Theme.fill)
-                    .clipShape(Capsule())
-            }
-            Spacer(minLength: 4)
+                .foregroundStyle(LFColor.accent)
+            Text("迷你复习")
+                .font(LFFont.title3(scale: scale))
+                .foregroundStyle(LFColor.textPrimary)
+            Spacer()
             if session.isActive {
                 Text(session.progressText)
-                    .font(.system(size: 11.5, design: .monospaced))
-                    .foregroundStyle(Theme.textSecondary)
+                    .font(LFFont.caption(scale: scale, weight: .semibold).monospacedDigit())
+                    .foregroundStyle(LFColor.textSecondary)
             }
-            Button("主窗口") {
-                appModel.openMainWindow(section: .learning)
-                NotificationCenter.default.post(name: .lexiflowClosePopover, object: nil)
-            }
-            .buttonStyle(GhostButtonStyle())
-            .accessibilityLabel("打开主窗口学习页")
         }
-        .padding(.horizontal, 12)
-        .padding(.vertical, 10)
+        .padding(.horizontal, LFSpacing.lg)
+        .frame(height: 42)
+        .background(LFColor.surface)
     }
+
+    // MARK: - Content
 
     @ViewBuilder
     private var content: some View {
         if let card = session.currentCard {
             activeCard(card)
         } else if session.isBusy {
-            VStack(spacing: 8) {
-                ProgressView().controlSize(.small)
-                Text("正在加载…")
-                    .font(.system(size: 12.5))
-                    .foregroundStyle(Theme.textSecondary)
+            VStack(alignment: .leading, spacing: LFSpacing.sm) {
+                LFSkeletonBlock(width: 140, height: 24)
+                LFSkeletonBlock(width: 240, height: 14)
             }
-            .frame(maxWidth: .infinity)
-            .padding(.vertical, 30)
+            .padding(.vertical, LFSpacing.xl)
         } else if session.justFinished {
-            VStack(spacing: 10) {
-                Image(systemName: "checkmark.circle.fill")
-                    .font(.system(size: 30))
-                    .foregroundStyle(Theme.success)
+            VStack(spacing: LFSpacing.md) {
+                LFProgressRing(progress: 1.0, size: 56, lineWidth: 5, tint: LFColor.success, isComplete: true)
                 Text("今天的复习完成了")
-                    .font(.system(size: 14, weight: .semibold))
-                    .foregroundStyle(Theme.textPrimary)
-                Text("去读点什么吧")
-                    .font(.system(size: 12.5))
-                    .foregroundStyle(Theme.textSecondary)
-                Button("打开主窗口") {
+                    .font(LFFont.title3(scale: scale))
+                    .foregroundStyle(LFColor.textPrimary)
+                Text("去读点什么吧，保持好节奏。")
+                    .font(LFFont.footnote(scale: scale))
+                    .foregroundStyle(LFColor.textSecondary)
+                Button("打开 LexiFlow") {
                     appModel.openMainWindow(section: .today)
                     NotificationCenter.default.post(name: .lexiflowClosePopover, object: nil)
                 }
-                .buttonStyle(SecondaryButtonStyle())
+                .buttonStyle(LFButtonStyle(variant: .ghost, size: .small))
             }
             .frame(maxWidth: .infinity)
-            .padding(.vertical, 16)
+            .padding(.vertical, LFSpacing.xl)
         } else {
-            VStack(spacing: 10) {
-                Image(systemName: "leaf")
+            VStack(spacing: LFSpacing.md) {
+                Image(systemName: "leaf.fill")
                     .font(.system(size: 26))
-                    .foregroundStyle(Theme.success)
+                    .foregroundStyle(LFColor.success)
                 Text("今天没有待复习的词")
-                    .font(.system(size: 14, weight: .semibold))
-                    .foregroundStyle(Theme.textPrimary)
-                Text(appModel.stats.totalVocab > 0 ? "已收藏 \(appModel.stats.totalVocab) 个词，按计划到期的词会出现在这里。" : "先选中文字按 ⌥D 划词并收藏，开始你的第一条词汇。")
-                    .font(.system(size: 12))
-                    .foregroundStyle(Theme.textSecondary)
+                    .font(LFFont.title3(scale: scale))
+                    .foregroundStyle(LFColor.textPrimary)
+                Text(appModel.stats.totalVocab > 0 ? "已收藏 \(appModel.stats.totalVocab) 个词，到期卡片会自动出现在这里。" : "按 ⌥D 划词收藏生词，开始你的第一组复习。")
+                    .font(LFFont.footnote(scale: scale))
+                    .foregroundStyle(LFColor.textSecondary)
                     .multilineTextAlignment(.center)
-                    .fixedSize(horizontal: false, vertical: true)
-                HStack(spacing: 8) {
+                HStack(spacing: LFSpacing.sm) {
                     Button("打开主窗口") {
                         appModel.openMainWindow(section: .today)
                         NotificationCenter.default.post(name: .lexiflowClosePopover, object: nil)
                     }
-                    .buttonStyle(PrimaryButtonStyle())
+                    .buttonStyle(LFButtonStyle(variant: .primary, size: .small))
                     Button("刷新") {
                         Task { await session.start(newSession: true) }
                     }
-                    .buttonStyle(SecondaryButtonStyle())
+                    .buttonStyle(LFButtonStyle(variant: .secondary, size: .small))
                 }
             }
             .frame(maxWidth: .infinity)
-            .padding(.vertical, 12)
+            .padding(.vertical, LFSpacing.lg)
         }
 
         if let error = session.errorMessage {
-            ErrorBanner(message: error)
-                .padding(.top, 8)
+            LFInlineError(message: error, isWarning: true)
+                .padding(.top, LFSpacing.sm)
         }
     }
 
+    // MARK: - Active Card
+
     private func activeCard(_ card: DueCard) -> some View {
-        VStack(alignment: .leading, spacing: 10) {
+        VStack(alignment: .leading, spacing: LFSpacing.md) {
             HStack(spacing: 6) {
-                Text(session.mode.title)
-                    .font(.system(size: 10.5, weight: .semibold))
-                    .foregroundStyle(Theme.textSecondary)
-                    .padding(.horizontal, 6)
-                    .padding(.vertical, 2)
-                    .background(Theme.fill)
-                    .clipShape(Capsule())
+                MetaChip(text: session.mode.title)
                 if card.isNew {
-                    Text("新词")
-                        .font(.system(size: 10.5, weight: .semibold))
-                        .foregroundStyle(Theme.accent)
-                        .padding(.horizontal, 6)
-                        .padding(.vertical, 2)
-                        .background(Theme.accentSoft)
-                        .clipShape(Capsule())
-                }
-                if card.lookupCount > 0 {
-                    Text("查到 \(card.lookupCount) 次")
-                        .font(.system(size: 10.5))
-                        .foregroundStyle(Theme.textTertiary)
+                    LFBadge(style: .custom(text: "新词", color: LFColor.info))
                 }
                 Spacer()
+                LFIconButton(systemImage: "speaker.wave.2.fill", tooltip: "朗读发音", tint: LFColor.accent, size: 26, iconSize: 12) {
+                    appModel.speech.speak(text: card.word, language: "en", accent: "us")
+                }
             }
 
             if session.mode == .cloze, let cloze = session.clozeResult(for: card), cloze.didReplace {
                 Text(cloze.blankedSentence)
-                    .font(.system(size: 14))
-                    .foregroundStyle(Theme.textPrimary)
-                    .lineLimit(5)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .textSelection(.enabled)
+                    .font(LFFont.body(scale: scale, serif: true))
+                    .foregroundStyle(LFColor.textPrimary)
+                    .lfBodyLineSpacing()
+                    .lineLimit(4)
                 if session.showAnswer {
-                    Divider()
+                    Divider().overlay(LFColor.borderSubtle)
                     Text(cloze.answer)
-                        .font(.system(size: 22, weight: .semibold))
-                        .foregroundStyle(Theme.textPrimary)
+                        .font(LFFont.wordMedium(scale: scale))
+                        .foregroundStyle(LFColor.textPrimary)
                     revealedDetails(card)
                 }
-            } else if session.mode.requiresTyping {
-                if !session.showAnswer {
-                    TypedRecallInput(
-                        card: card,
-                        mode: session.mode,
-                        onSpeak: {
-                            appModel.speech.speak(text: card.word, language: "en", accent: "us")
-                        },
-                        onCorrect: {
-                            session.reveal()
-                        }
-                    )
-                    .id(card.id)
-                } else {
-                    Text(card.word)
-                        .font(.system(size: 22, weight: .semibold))
-                        .foregroundStyle(Theme.textPrimary)
-                        .textSelection(.enabled)
-                    revealedDetails(card)
-                }
-            } else if session.mode == .choice {
-                if !session.showAnswer {
-                    ChoiceRecallView(
-                        card: card,
-                        options: session.choiceOptions(for: card),
-                        compact: true,
-                        onCorrect: { session.reveal() }
-                    )
-                    .id(card.id)
-                } else {
-                    Text(card.word)
-                        .font(.system(size: 22, weight: .semibold))
-                        .foregroundStyle(Theme.textPrimary)
-                        .textSelection(.enabled)
-                    revealedDetails(card)
-                }
-            } else if session.mode == .speaking {
-                HStack(alignment: .firstTextBaseline, spacing: 8) {
-                    Text(card.word)
-                        .font(.system(size: 22, weight: .semibold))
-                        .foregroundStyle(Theme.textPrimary)
-                        .textSelection(.enabled)
-                    Button {
-                        appModel.speech.speak(text: card.word, language: "en", accent: "us")
-                    } label: {
-                        Image(systemName: "speaker.wave.2.fill")
-                            .font(.system(size: 12))
-                    }
-                    .buttonStyle(GhostButtonStyle())
-                    .accessibilityLabel("朗读单词")
-                }
-                if let context = card.contexts.first {
-                    Text(context.sentence)
-                        .font(.system(size: 12.5))
-                        .foregroundStyle(Theme.textPrimary)
-                        .lineLimit(4)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-                if session.showAnswer {
-                    revealedDetails(card)
-                } else {
-                    Text("大声朗读并尝试造句，再显示答案")
-                        .font(.system(size: 12))
-                        .foregroundStyle(Theme.textTertiary)
-                        .padding(.top, 2)
-                }
+            } else if session.mode.requiresTyping && !session.showAnswer {
+                TypedRecallInput(
+                    card: card,
+                    mode: session.mode,
+                    onSpeak: { appModel.speech.speak(text: card.word, language: "en", accent: "us") },
+                    onCorrect: { session.reveal() }
+                )
+                .id(card.id)
+            } else if session.mode == .choice && !session.showAnswer {
+                ChoiceRecallView(
+                    card: card,
+                    options: session.choiceOptions(for: card),
+                    compact: true,
+                    onCorrect: { session.reveal() }
+                )
+                .id(card.id)
             } else {
-                Text(card.word)
-                    .font(.system(size: 24, weight: .semibold))
-                    .foregroundStyle(Theme.textPrimary)
-                    .textSelection(.enabled)
-                if let phonetic = card.phonetic, !phonetic.isEmpty {
-                    Text(phonetic)
-                        .font(.system(size: 12, design: .monospaced))
-                        .foregroundStyle(Theme.textSecondary)
+                VStack(spacing: 6) {
+                    Text(card.word)
+                        .font(LFFont.wordMedium(scale: scale))
+                        .foregroundStyle(LFColor.textPrimary)
+                        .multilineTextAlignment(.center)
+                        .frame(maxWidth: .infinity)
+                        .textSelection(.enabled)
+                    if let phonetic = card.phonetic, !phonetic.isEmpty {
+                        Text("/\(phonetic)/")
+                            .font(LFFont.footnote(scale: scale))
+                            .foregroundStyle(LFColor.textSecondary)
+                    }
+                    if let context = card.contexts.first, !session.showAnswer {
+                        Text(context.sentence)
+                            .font(LFFont.callout(scale: scale))
+                            .foregroundStyle(LFColor.textSecondary)
+                            .multilineTextAlignment(.center)
+                            .lineLimit(2)
+                    }
                 }
+                .padding(.vertical, LFSpacing.sm)
+
                 if session.showAnswer {
+                    Divider().overlay(LFColor.borderSubtle)
                     revealedDetails(card)
-                } else {
-                    Text("先在心里回忆它的意思，再显示答案")
-                        .font(.system(size: 12))
-                        .foregroundStyle(Theme.textTertiary)
-                        .padding(.top, 2)
                 }
             }
 
             if !session.showAnswer {
                 Button {
-                    session.reveal()
+                    withAnimation(LFMotion.resolve(LFMotion.base, reduceMotion: reduceMotion)) {
+                        session.reveal()
+                    }
                 } label: {
-                    Text("显示答案  (Space)")
-                        .frame(maxWidth: .infinity)
+                    HStack(spacing: 6) {
+                        Text("显示答案")
+                        LFKeycap(text: "Space", onAccent: true)
+                    }
                 }
-                .buttonStyle(PrimaryButtonStyle(fullWidth: true))
+                .buttonStyle(LFButtonStyle(variant: .primary, size: .large, fullWidth: true))
                 .keyboardShortcut(.space, modifiers: [])
             } else {
-                VStack(spacing: 6) {
-                    HStack(spacing: 6) {
-                        ForEach(ReviewRating.allCases, id: \.self) { rating in
-                            Button {
-                                Task { await session.rate(rating) }
-                            } label: {
-                                VStack(spacing: 2) {
-                                    Text(rating.label)
-                                        .font(.system(size: 12, weight: .semibold))
-                                    if let interval = session.intervals[rating], !interval.isEmpty {
-                                        Text(interval)
-                                            .font(.system(size: 9.5, design: .monospaced))
-                                            .foregroundStyle(Theme.textSecondary)
-                                    }
-                                }
-                                .frame(maxWidth: .infinity)
-                                .padding(.vertical, 6)
-                                .background(Theme.ratingTint(rating))
-                                .clipShape(RoundedRectangle(cornerRadius: 7, style: .continuous))
-                                .overlay(RoundedRectangle(cornerRadius: 7, style: .continuous).stroke(Theme.ratingColor(rating).opacity(0.35), lineWidth: 0.8))
-                            }
-                            .buttonStyle(.plain)
-                            .disabled(session.isBusy)
-                            .keyboardShortcut(KeyEquivalent(Character(String(rating.rawValue))), modifiers: [])
-                            .accessibilityLabel("\(rating.label)，间隔 \(session.intervals[rating] ?? "")")
+                VStack(spacing: LFSpacing.sm) {
+                    LFRatingBar(
+                        intervals: session.intervals,
+                        compact: true,
+                        isBusy: session.isBusy
+                    ) { rating in
+                        Task {
+                            await session.rate(rating)
+                            await appModel.refreshStats()
                         }
                     }
+
                     if session.canUndo {
                         Button("撤销上一次评分 (⌘Z)") {
-                            Task { await session.undo() }
+                            Task {
+                                await session.undo()
+                                await appModel.refreshStats()
+                            }
                         }
-                        .buttonStyle(GhostButtonStyle())
+                        .buttonStyle(LFButtonStyle(variant: .ghost, size: .small))
+                        .keyboardShortcut("z", modifiers: .command)
                     }
                 }
             }
@@ -299,37 +235,60 @@ struct MiniReviewView: View {
 
     @ViewBuilder
     private func revealedDetails(_ card: DueCard) -> some View {
-        VStack(alignment: .leading, spacing: 6) {
+        VStack(alignment: .leading, spacing: LFSpacing.sm) {
             if let preview = card.definitionPreview, !preview.isEmpty {
                 let groups = DictionaryDefinitionFormatter.parseChinese(preview)
                 if !groups.isEmpty {
                     DefinitionListView(groups: Array(groups.prefix(3)), compact: true, maxSensesPerGroup: 3)
                 } else {
                     Text(preview)
-                        .font(.system(size: 13))
-                        .foregroundStyle(Theme.textPrimary)
-                        .lineLimit(5)
-                        .fixedSize(horizontal: false, vertical: true)
+                        .font(LFFont.callout(scale: scale))
+                        .foregroundStyle(LFColor.textPrimary)
+                        .lineLimit(4)
                 }
             }
-            if let context = card.contexts.first {
-                VStack(alignment: .leading, spacing: 3) {
-                    Text(context.sentence)
-                        .font(.system(size: 12))
-                        .foregroundStyle(Theme.textSecondary)
-                        .lineLimit(3)
-                        .fixedSize(horizontal: false, vertical: true)
-                    if let app = context.sourceApp, !app.isEmpty {
-                        Text("来自 \(app)")
-                            .font(.system(size: 10.5))
-                            .foregroundStyle(Theme.textTertiary)
-                    }
-                }
-                .padding(8)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .background(Theme.fill.opacity(0.6))
-                .clipShape(RoundedRectangle(cornerRadius: 7, style: .continuous))
+            if let entry = session.currentEntry, !entry.relations.isEmpty {
+                LFRelationGrid(
+                    relations: Array(entry.relations.prefix(6)),
+                    glosses: session.currentRelationGlosses,
+                    compact: true
+                )
             }
+            Button("在主窗口查看完整详解 ›") {
+                appModel.lookupRelatedWord(card.word)
+                appModel.openMainWindow(section: .translate)
+                NotificationCenter.default.post(name: .lexiflowClosePopover, object: nil)
+            }
+            .buttonStyle(LFButtonStyle(variant: .ghost, size: .small))
         }
+    }
+
+    // MARK: - Footer
+
+    private var footerBar: some View {
+        HStack {
+            Button("打开主窗口") {
+                appModel.openMainWindow(section: .learning)
+                NotificationCenter.default.post(name: .lexiflowClosePopover, object: nil)
+            }
+            .buttonStyle(LFButtonStyle(variant: .ghost, size: .small))
+
+            Button("设置") {
+                appModel.openMainWindow()
+                appModel.openSettings()
+                NotificationCenter.default.post(name: .lexiflowClosePopover, object: nil)
+            }
+            .buttonStyle(LFButtonStyle(variant: .ghost, size: .small))
+
+            Spacer()
+
+            Button("退出") {
+                NSApp.terminate(nil)
+            }
+            .buttonStyle(LFButtonStyle(variant: .ghost, size: .small))
+        }
+        .padding(.horizontal, LFSpacing.md)
+        .frame(height: 36)
+        .background(LFColor.surface)
     }
 }

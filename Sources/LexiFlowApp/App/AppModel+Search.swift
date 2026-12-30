@@ -7,6 +7,8 @@ import LexiFlowCore
 extension Notification.Name {
     static let lexiflowFocusGlobalSearch = Notification.Name("lexiflowFocusGlobalSearch")
     static let lexiflowPrefsChanged = Notification.Name("lexiflowPrefsChanged")
+    static let lexiflowHotKeysChanged = Notification.Name("lexiflowHotKeysChanged")
+    static let lexiflowToggleSidebar = Notification.Name("lexiflowToggleSidebar")
 }
 
 struct TranslateNavigationSnapshot: Equatable {
@@ -82,6 +84,7 @@ extension AppModel {
                 translateBackStack.append(TranslateNavigationSnapshot(input: translateInput, output: translateOutput, pair: translatePair))
                 if translateBackStack.count > 12 { translateBackStack.removeFirst() }
             }
+            translateForwardStack.removeAll()
         }
         section = .translate
         translateInput = word
@@ -90,9 +93,26 @@ extension AppModel {
 
     func goBackInTranslate() {
         guard let previous = translateBackStack.popLast() else { return }
+        if !translateInput.trimmed.isEmpty {
+            translateForwardStack.append(TranslateNavigationSnapshot(input: translateInput, output: translateOutput, pair: translatePair))
+            if translateForwardStack.count > 12 { translateForwardStack.removeFirst() }
+        }
         section = .translate
         translateInput = previous.input
         translatePair = previous.pair
+        translateOutput = ""
+        translateCurrent()
+    }
+
+    func goForwardInTranslate() {
+        guard let next = translateForwardStack.popLast() else { return }
+        if !translateInput.trimmed.isEmpty {
+            translateBackStack.append(TranslateNavigationSnapshot(input: translateInput, output: translateOutput, pair: translatePair))
+            if translateBackStack.count > 12 { translateBackStack.removeFirst() }
+        }
+        section = .translate
+        translateInput = next.input
+        translatePair = next.pair
         translateOutput = ""
         translateCurrent()
     }
@@ -106,10 +126,43 @@ extension AppModel {
                 sourceApp: "词典例句",
                 now: Date()
             )
-            showToast("已收藏例句")
+            await refreshSavedSentences()
+            showToast("已收藏例句", actionTitle: "查看") { [weak self] in
+                self?.section = .savedSentences
+            }
         } catch {
             showToast("收藏例句失败")
         }
+    }
+
+    func loadDictionaryDetailGlosses(for entry: WordEntry?) {
+        guard let entry, let dictionaryStore else {
+            dictionarySelectedGlosses = [:]
+            return
+        }
+        let words = entry.relations.filter { $0.type == .synonym || $0.type == .antonym }.map(\.word)
+        guard !words.isEmpty else {
+            dictionarySelectedGlosses = [:]
+            return
+        }
+        Task { [weak self] in
+            let glosses = await dictionaryStore.glosses(for: words)
+            if self?.dictionarySelectedEntry?.id == entry.id {
+                self?.dictionarySelectedGlosses = glosses
+            }
+        }
+    }
+
+    func setCustomHotKey(id: String, hotKey: CustomHotKey?) {
+        updatePrefs {
+            if let hotKey {
+                $0.customHotKeys[id] = hotKey
+            } else {
+                $0.customHotKeys.removeValue(forKey: id)
+            }
+        }
+        NotificationCenter.default.post(name: .lexiflowHotKeysChanged, object: nil)
+        showToast(hotKey == nil ? "已恢复默认快捷键" : "已更新快捷键为 \(HotKeyFormatter.format(hotKey!))")
     }
 
     func setDoubleClickLookup(enabled: Bool) {

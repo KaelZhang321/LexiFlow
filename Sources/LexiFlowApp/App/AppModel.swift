@@ -5,19 +5,20 @@ import AppKit
 import LexiFlowCore
 
 enum AppSection: String, CaseIterable, Identifiable, Hashable {
-    case today, translate, vocabulary, learning, dictionary, statistics, settings
+    case today, translate, dictionary, vocabulary, learning, statistics, savedSentences, settings
 
     var id: String { rawValue }
 
     var title: String {
         switch self {
         case .today: return "今日"
-        case .translate: return "翻译中心"
+        case .translate: return "翻译"
+        case .dictionary: return "词典"
         case .vocabulary: return "生词本"
-        case .learning: return "深度学习"
-        case .dictionary: return "词典中心"
-        case .statistics: return "学习统计"
-        case .settings: return "偏好设置"
+        case .learning: return "学习"
+        case .statistics: return "统计"
+        case .savedSentences: return "收藏句子"
+        case .settings: return "设置"
         }
     }
 
@@ -25,11 +26,103 @@ enum AppSection: String, CaseIterable, Identifiable, Hashable {
         switch self {
         case .today: return "sun.max"
         case .translate: return "character.book.closed"
-        case .vocabulary: return "book"
-        case .learning: return "graduationcap"
         case .dictionary: return "text.book.closed"
+        case .vocabulary: return "star"
+        case .learning: return "graduationcap"
         case .statistics: return "chart.bar.xaxis"
+        case .savedSentences: return "bookmark"
         case .settings: return "gearshape"
+        }
+    }
+
+    var selectedSystemImage: String {
+        switch self {
+        case .today: return "sun.max.fill"
+        case .translate: return "character.book.closed.fill"
+        case .dictionary: return "text.book.closed.fill"
+        case .vocabulary: return "star.fill"
+        case .learning: return "graduationcap.fill"
+        case .statistics: return "chart.bar.xaxis"
+        case .savedSentences: return "bookmark.fill"
+        case .settings: return "gearshape.fill"
+        }
+    }
+}
+
+enum VocabSortOrder: String, CaseIterable, Identifiable {
+    case recentAdded, alphabetical, lookupCount, nextDue, strength
+
+    var id: String { rawValue }
+
+    var title: String {
+        switch self {
+        case .recentAdded: return "最近加入"
+        case .alphabetical: return "字母 A–Z"
+        case .lookupCount: return "查询次数"
+        case .nextDue: return "下次复习"
+        case .strength: return "记忆强度"
+        }
+    }
+}
+
+enum SettingsCategory: String, CaseIterable, Identifiable {
+    case general, capture, voice, learning, ai, shortcuts, data, license, about
+
+    var id: String { rawValue }
+
+    var title: String {
+        switch self {
+        case .general: return "通用"
+        case .capture: return "取词与浮窗"
+        case .voice: return "语音"
+        case .learning: return "学习"
+        case .ai: return "AI 助手"
+        case .shortcuts: return "快捷键"
+        case .data: return "数据与备份"
+        case .license: return "许可"
+        case .about: return "关于与隐私"
+        }
+    }
+
+    var systemImage: String {
+        switch self {
+        case .general: return "gearshape.fill"
+        case .capture: return "hand.tap.fill"
+        case .voice: return "speaker.wave.2.fill"
+        case .learning: return "graduationcap.fill"
+        case .ai: return "sparkles"
+        case .shortcuts: return "command"
+        case .data: return "externaldrive.fill"
+        case .license: return "key.fill"
+        case .about: return "info.circle.fill"
+        }
+    }
+
+    var badgeTint: Color {
+        switch self {
+        case .general: return LFColor.textSecondary
+        case .capture: return LFColor.accent
+        case .voice: return LFColor.posVerb
+        case .learning: return LFColor.success
+        case .ai: return LFColor.ai
+        case .shortcuts: return LFColor.info
+        case .data: return LFColor.warning
+        case .license: return LFColor.posAdj
+        case .about: return LFColor.textTertiary
+        }
+    }
+
+    var searchKeywords: String {
+        switch self {
+        case .general: return "外观 主题 浅色 深色 强调色 字号 首页"
+        case .capture: return "划词 双击取词 排除应用 自动收藏 浮窗 位置 辅助功能 权限 剪贴板"
+        case .voice: return "语音 播报 Kokoro 神经语音 Heart Michael 发音 下载"
+        case .learning: return "学习 FSRS 保留率 新词 复习 限额 模式 每日提醒 通知"
+        case .ai: return "AI 助手 BYOK OpenAI Anthropic Ollama 本地模型 API Key 钥匙串"
+        case .shortcuts: return "快捷键 热键 录制 冲突 划词 截图 迷你复习"
+        case .data: return "数据 备份 CSV 导入 导出 Anki 例句"
+        case .license: return "许可 试用 激活 密钥 Ed25519"
+        case .about: return "关于 版本 引导 词典 隐私 许可"
         }
     }
 }
@@ -43,8 +136,12 @@ final class AppModel: ObservableObject {
     @Published var bootstrapError: String?
     @Published var section: AppSection = .translate
     @Published var toast: String?
+    @Published var toastItem: LFToastItem?
     @Published var showOnboarding = false
     @Published var showSettings = false
+    @Published var showCommandPalette = false
+    @Published var settingsCategory: SettingsCategory = .general
+    @Published var settingsHighlightTerm: String?
     @Published var globalSearchText = ""
     @Published var globalSearchResults: [WordEntry] = []
     @Published var recentLookups: [String] = []
@@ -94,20 +191,35 @@ final class AppModel: ObservableObject {
     @Published var vocab: [VocabItem] = []
     @Published var vocabSearch = ""
     @Published var vocabFilter: VocabFilter = .active
+    @Published var vocabSort: VocabSortOrder = .recentAdded
+    @Published var vocabSelectedTag: String? = nil
+    @Published var vocabCardMeta: [String: VocabCardMeta] = [:]
+    @Published var vocabFilterCounts: [VocabFilter: Int] = [:]
+    @Published var allTags: [TagCount] = []
     @Published var selectedVocabID: String?
     @Published var selectedVocab: VocabItem?
     @Published var selectedContexts: [VocabContext] = []
+    @Published var selectedReviewLogs: [ReviewLogEntry] = []
     @Published var selectedEntry: WordEntry?
     @Published var selectedSystemDefinition: String?
     @Published var selectedRelationGlosses: [String: String] = [:]
 
+    // MARK: Saved Sentences
+    @Published var savedSentences: [SavedSentence] = []
+    @Published var savedSentencesSearch = ""
+
     // MARK: Stats / dictionary
     @Published var stats: VocabStats = VocabStats()
     @Published var dailyPoints: [DailyReviewPoint] = []
+    @Published var heatmapPoints: [DailyReviewPoint] = []
+    @Published var extendedStats: ExtendedStats = ExtendedStats()
+    @Published var statsRangeDays: Int? = 30
     @Published var sources: [DictionarySourceInfo] = []
     @Published var dictionarySearchText = ""
     @Published var dictionaryResults: [WordEntry] = []
     @Published var dictionarySelectedEntry: WordEntry?
+    @Published var dictionarySelectedGlosses: [String: String] = [:]
+    @Published var featuredDictionaryWords: [WordEntry] = []
     @Published var dictionarySearchMilliseconds = 0
 
     // MARK: Translate center
@@ -127,6 +239,7 @@ final class AppModel: ObservableObject {
     @Published var translateRelationGlosses: [String: String] = [:]
     @Published var translateUserExamples: [WordExample] = []
     @Published var translateBackStack: [TranslateNavigationSnapshot] = []
+    @Published var translateForwardStack: [TranslateNavigationSnapshot] = []
     @Published var translateDocumentName: String?
     @Published var translationHistory: [TranslationHistoryItem] = []
     @Published var isImportingDocument = false
@@ -146,6 +259,7 @@ final class AppModel: ObservableObject {
             prefs = AppPreferences()
         }
         aiKeyStored = !((aiKeychain.read() ?? "").trimmed.isEmpty)
+        LFColor.useSystemAccent = (prefs.accentStyle == "system")
         activationObserver = NotificationCenter.default.addObserver(
             forName: NSApplication.didBecomeActiveNotification,
             object: nil,
@@ -196,6 +310,7 @@ final class AppModel: ObservableObject {
             userStore = opened.0
             dictionaryStore = opened.1
             sources = await opened.1.sources()
+            featuredDictionaryWords = await opened.1.featuredWords(limit: 6)
             reviewSession.configure(
                 store: opened.0,
                 configProvider: { [weak self] in self?.prefs.schedulerConfig ?? SchedulerConfig() },
@@ -204,6 +319,7 @@ final class AppModel: ObservableObject {
             )
             isReady = true
             await refreshAll()
+            applyInitialHomeSection()
             Task { await refreshTranslationAvailability() }
         } catch {
             bootstrapError = "初始化本地词库或数据库失败：\(error.localizedDescription)"
@@ -223,11 +339,38 @@ final class AppModel: ObservableObject {
         var next = prefs
         transform(&next)
         prefs = next
+        LFColor.useSystemAccent = (next.accentStyle == "system")
         persistPrefs()
         speech.preferredVoice = NeuralSpeechVoice(rawValue: next.neuralVoice) ?? .heart
         notifyPrefsChanged()
         refreshTrialState()
         showOnboarding = !next.onboardingCompleted
+    }
+
+    var fontScale: CGFloat {
+        CGFloat(prefs.fontScaleMultiplier)
+    }
+
+    var todayRemainingCount: Int {
+        stats.dueReview + stats.newAvailable
+    }
+
+    private func applyInitialHomeSection() {
+        switch prefs.defaultHomeSection {
+        case "today":
+            section = .today
+        case "translate":
+            section = .translate
+        default:
+            section = todayRemainingCount > 0 ? .today : .translate
+        }
+    }
+
+    func openSettings(category: SettingsCategory = .general, highlight: String? = nil) {
+        refreshTrialState()
+        settingsCategory = category
+        settingsHighlightTerm = highlight
+        showSettings = true
     }
 
     func completeOnboarding() {
@@ -267,6 +410,7 @@ final class AppModel: ObservableObject {
     func refreshAll() async {
         await refreshVocab()
         await refreshStats()
+        await refreshSavedSentences()
         await refreshDictionarySources()
         await refreshTranslationHistory()
         await refreshRecentLookups()
@@ -275,10 +419,41 @@ final class AppModel: ObservableObject {
     func refreshStats() async {
         guard let userStore else { return }
         do {
+            let boundary = prefs.schedulerConfig.dayBoundaryHour
             stats = try await userStore.stats(now: Date(), config: prefs.schedulerConfig)
-            dailyPoints = try await userStore.dailyReviewPoints(days: 14, now: Date(), dayBoundaryHour: prefs.schedulerConfig.dayBoundaryHour)
+            let rangeDays = statsRangeDays ?? 90
+            dailyPoints = try await userStore.dailyReviewPoints(days: rangeDays, now: Date(), dayBoundaryHour: boundary)
+            heatmapPoints = try await userStore.dailyReviewPoints(days: 364, now: Date(), dayBoundaryHour: boundary)
+            extendedStats = try await userStore.fetchExtendedStats(days: statsRangeDays, now: Date(), dayBoundaryHour: boundary)
         } catch {
             showToast("读取统计失败：\(error.localizedDescription)")
+        }
+    }
+
+    func refreshSavedSentences() async {
+        guard let userStore else { return }
+        do {
+            savedSentences = try await userStore.fetchSavedSentences(search: savedSentencesSearch, limit: 200)
+        } catch {
+            savedSentences = []
+        }
+    }
+
+    func deleteSavedSentenceWithUndo(id: String) async {
+        guard let userStore else { return }
+        do {
+            try await userStore.deleteSavedSentence(id: id, now: Date())
+            await refreshSavedSentences()
+            showToast("已删除收藏句子", actionTitle: "撤销", duration: 5.0) { [weak self] in
+                Task { @MainActor [weak self] in
+                    guard let self, let store = self.userStore else { return }
+                    try? await store.restoreSavedSentence(id: id, now: Date())
+                    await self.refreshSavedSentences()
+                    self.showToast("已恢复收藏句子")
+                }
+            }
+        } catch {
+            showToast("删除失败")
         }
     }
 
@@ -391,20 +566,45 @@ final class AppModel: ObservableObject {
 
     // MARK: Toast
 
-    func showToast(_ message: String) {
+    func showToast(_ message: String, actionTitle: String? = nil, duration: TimeInterval? = nil, action: (() -> Void)? = nil) {
+        let resolvedDuration = duration ?? (actionTitle != nil ? 5.0 : 2.5)
         toast = message
+        toastItem = LFToastItem(message: message, actionTitle: actionTitle, duration: resolvedDuration, action: action)
         Task { [weak self] in
-            try? await Task.sleep(for: .seconds(2.2))
+            try? await Task.sleep(for: .seconds(resolvedDuration))
             if self?.toast == message {
                 self?.toast = nil
             }
         }
     }
 
+    func dismissToast() {
+        toastItem = nil
+        toast = nil
+    }
+
     // MARK: Review
 
     func beginReview(mode: ReviewMode? = nil) async {
         guard let store = userStore else { return }
+        configureReviewSession(store: store)
+        reviewSession.mode = mode ?? prefs.reviewMode
+        await reviewSession.start(newSession: true)
+    }
+
+    func beginSingleWordReview(vocabID: String) async {
+        guard let store = userStore else { return }
+        configureReviewSession(store: store)
+        reviewSession.mode = prefs.reviewMode
+        if let card = try? await store.fetchSingleDueCard(vocabID: vocabID, now: Date()) {
+            section = .learning
+            await reviewSession.startSingle(card: card)
+        } else {
+            showToast("未找到该词条的复习卡片")
+        }
+    }
+
+    private func configureReviewSession(store: UserStore) {
         reviewSession.configure(
             store: store,
             configProvider: { [weak self] in self?.prefs.schedulerConfig ?? SchedulerConfig() },
@@ -417,8 +617,6 @@ final class AppModel: ObservableObject {
                 return await dictionary.glosses(for: words)
             }
         )
-        reviewSession.mode = mode ?? prefs.reviewMode
-        await reviewSession.start(newSession: true)
     }
 
     // MARK: Main window helpers

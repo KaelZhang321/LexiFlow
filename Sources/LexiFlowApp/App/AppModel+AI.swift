@@ -180,11 +180,11 @@ extension AppModel {
                 let result = accumulated.trimmed
                 if result.isEmpty { throw AIError.emptyResponse }
                 if let store = self.userStore {
-                    try? await store.saveAIResult(cacheKey: cacheKey,
-                                                  taskType: task.rawValue,
-                                                  model: config.model,
-                                                  sourceHash: sourceHash,
-                                                  resultMarkdown: result)
+                    _ = try? await store.saveAIResult(cacheKey: cacheKey,
+                                                      taskType: task.rawValue,
+                                                      model: config.model,
+                                                      sourceHash: sourceHash,
+                                                      resultMarkdown: result)
                 }
                 self.aiIsStreaming = false
             } catch {

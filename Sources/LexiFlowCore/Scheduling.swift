@@ -163,12 +163,24 @@ public struct FSRSScheduler: Sendable {
         for rating in ReviewRating.allCases {
             let next = schedule(card: card, rating: rating, now: now, config: config)
             if next.state == CardState.learning.rawValue || next.state == CardState.relearning.rawValue {
-                labels[rating] = "10分钟"
+                labels[rating] = "< 10 分钟"
             } else {
-                labels[rating] = "\(next.scheduledDays)天"
+                labels[rating] = Self.formatIntervalDays(next.scheduledDays)
             }
         }
         return labels
+    }
+
+    public static func formatIntervalDays(_ days: Int) -> String {
+        if days < 1 { return "< 10 分钟" }
+        if days >= 30 {
+            let months = Double(days) / 30.0
+            if months >= 10 {
+                return "\(Int(months.rounded())) 月"
+            }
+            return String(format: "%.1f 月", months)
+        }
+        return "\(days) 天"
     }
 
     private func clamp(_ v: Double, _ lo: Double, _ hi: Double) -> Double {

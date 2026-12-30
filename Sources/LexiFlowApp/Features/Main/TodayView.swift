@@ -3,6 +3,9 @@ import LexiFlowCore
 
 struct TodayView: View {
     @EnvironmentObject var appModel: AppModel
+    @Environment(\.lfFontScale) private var scale
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var hoveredVocabID: String?
 
     private var greeting: String {
         let hour = Calendar.current.component(.hour, from: Date())
@@ -20,215 +23,366 @@ struct TodayView: View {
         return formatter.string(from: Date())
     }
 
+    private var remainingCount: Int {
+        appModel.stats.dueReview + appModel.stats.newAvailable
+    }
+
+    private var dailyTotalGoal: Int {
+        max(1, appModel.stats.todayReviews + remainingCount)
+    }
+
+    private var progressFraction: Double {
+        if remainingCount == 0 && appModel.stats.todayReviews > 0 { return 1.0 }
+        return Double(appModel.stats.todayReviews) / Double(dailyTotalGoal)
+    }
+
+    private var estimatedMinutes: Int {
+        max(1, Int(ceil(Double(remainingCount) * 18.0 / 60.0)))
+    }
+
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 18) {
+            VStack(alignment: .leading, spacing: LFSpacing.xxl) {
                 header
-                statsGrid
-                HStack(alignment: .top, spacing: 16) {
-                    todayTasks
-                    recentVocab
-                }
-                shortcutHint
+                heroDashboardRow
+                heatmapCard
+                recentVocabSection
+                quickStartBar
             }
-            .padding(24)
-            .frame(maxWidth: 1080, alignment: .leading)
+            .padding(.horizontal, LFSpacing.xxxl)
+            .padding(.vertical, LFSpacing.xxl)
+            .frame(maxWidth: LFSpacing.dashboardMaxWidth, alignment: .leading)
             .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .background(LFColor.bgWindow)
+        .onAppear {
+            Task { await appModel.refreshStats() }
         }
     }
 
+    // MARK: - Header
+
     private var header: some View {
         HStack(alignment: .firstTextBaseline) {
-            VStack(alignment: .leading, spacing: 4) {
-                Text(greeting)
-                    .font(.system(size: 24, weight: .semibold))
-                    .foregroundStyle(Theme.textPrimary)
-                Text(dateText)
-                    .font(.system(size: 13))
-                    .foregroundStyle(Theme.textSecondary)
+            HStack(alignment: .firstTextBaseline, spacing: 0) {
+                Text("\(greeting)，")
+                    .font(LFFont.title1(scale: scale))
+                    .foregroundStyle(LFColor.textPrimary)
+                if remainingCount > 0 {
+                    Text("今天还有 ")
+                        .font(LFFont.title1(scale: scale))
+                        .foregroundStyle(LFColor.textPrimary)
+                    Text("\(remainingCount)")
+                        .font(LFFont.title1(scale: scale).monospacedDigit())
+                        .foregroundStyle(LFColor.accent)
+                    Text(" 个单词待学习")
+                        .font(LFFont.title1(scale: scale))
+                        .foregroundStyle(LFColor.textPrimary)
+                } else if appModel.stats.todayReviews > 0 {
+                    Text("今日学习任务已完成")
+                        .font(LFFont.title1(scale: scale))
+                        .foregroundStyle(LFColor.success)
+                } else {
+                    Text("开始今天的语言探索")
+                        .font(LFFont.title1(scale: scale))
+                        .foregroundStyle(LFColor.textPrimary)
+                }
             }
             Spacer()
             if !appModel.isReady {
                 ProgressView().controlSize(.small)
             }
+            Text(dateText)
+                .font(LFFont.footnote(scale: scale))
+                .foregroundStyle(LFColor.textTertiary)
         }
     }
 
-    private var statsGrid: some View {
-        LazyVGrid(columns: [GridItem(.adaptive(minimum: 170), spacing: 12)], spacing: 12) {
-            StatCard(
-                title: "今日待复习",
-                value: "\(appModel.stats.dueReview)",
-                systemImage: "clock.arrow.circlepath",
-                tint: Theme.accent,
-                caption: "上限 \(appModel.prefs.dailyReviewLimit) 张 / 天"
-            )
-            StatCard(
-                title: "可学新词",
-                value: "\(appModel.stats.newAvailable)",
-                systemImage: "sparkles",
-                tint: Theme.success,
-                caption: "新词上限 \(appModel.prefs.dailyNewLimit) / 天"
-            )
-            StatCard(
-                title: "生词总数",
-                value: "\(appModel.stats.totalVocab)",
-                systemImage: "book.closed",
-                tint: Theme.warning,
-                caption: "语境 \(appModel.stats.contextsCount) 条"
-            )
-            StatCard(
-                title: "连续学习",
-                value: "\(appModel.stats.streakDays) 天",
-                systemImage: "flame",
-                tint: appModel.stats.streakDays > 0 ? Theme.danger : Theme.textSecondary,
-                caption: "今日已复习 \(appModel.stats.todayReviews) 张"
-            )
+    // MARK: - Hero Task Card (2/3) + 2×2 KPI Grid (1/3)
+
+    private var heroDashboardRow: some View {
+        HStack(alignment: .top, spacing: LFSpacing.lg) {
+            heroTaskCard
+                .frame(maxWidth: .infinity)
+                .layoutPriority(1.4)
+
+            LazyVGrid(
+                columns: [GridItem(.flexible(), spacing: LFSpacing.md), GridItem(.flexible(), spacing: LFSpacing.md)],
+                spacing: LFSpacing.md
+            ) {
+                StatCard(
+                    title: "连续学习",
+                    value: "\(appModel.stats.streakDays) 天",
+                    systemImage: "flame.fill",
+                    tint: appModel.stats.streakDays > 0 ? LFColor.warning : LFColor.textTertiary
+                )
+                StatCard(
+                    title: "记忆保留",
+                    value: String(format: "%.0f%%", appModel.stats.retentionEstimate * 100),
+                    systemImage: "chart.line.uptrend.xyaxis",
+                    tint: LFColor.success
+                )
+                StatCard(
+                    title: "生词总数",
+                    value: "\(appModel.stats.totalVocab)",
+                    systemImage: "star.fill",
+                    tint: LFColor.accent,
+                    caption: "语境 \(appModel.stats.contextsCount) 条"
+                )
+                StatCard(
+                    title: "今日已复",
+                    value: "\(appModel.stats.todayReviews)",
+                    systemImage: "checkmark.circle.fill",
+                    tint: LFColor.info
+                )
+            }
+            .frame(maxWidth: 420)
         }
     }
 
-    private var todayTasks: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            SectionTitle(title: "今日任务", subtitle: appModel.stats.dueReview + appModel.stats.newAvailable > 0 ? "按 FSRS 排程 + 查词频次优先级排列" : "今天已完成或暂无到期卡片")
-            if appModel.stats.dueReview + appModel.stats.newAvailable == 0 {
-                HStack(spacing: 8) {
-                    Image(systemName: "checkmark.circle.fill")
-                        .foregroundStyle(Theme.success)
-                    Text(appModel.stats.totalVocab == 0 ? "还没有收藏的词。按 ⌥D 划词并收藏，开始积累第一条词汇。" : "今天的复习完成了，去读点什么吧。")
-                        .font(.system(size: 13))
-                        .foregroundStyle(Theme.textSecondary)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-                .padding(.vertical, 4)
-            } else {
-                HStack(spacing: 18) {
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text("\(appModel.stats.dueReview) 复习")
-                            .font(.system(size: 15, weight: .semibold))
-                            .foregroundStyle(Theme.textPrimary)
-                        Text("+ \(appModel.stats.newAvailable) 新词")
-                            .font(.system(size: 12.5))
-                            .foregroundStyle(Theme.textSecondary)
+    private var heroTaskCard: some View {
+        let isDone = remainingCount == 0 && appModel.stats.todayReviews > 0
+        return VStack(alignment: .leading, spacing: LFSpacing.xl) {
+            HStack(alignment: .center, spacing: LFSpacing.xl) {
+                LFProgressRing(
+                    progress: progressFraction,
+                    size: 76,
+                    lineWidth: 8,
+                    tint: LFColor.accent,
+                    label: "\(appModel.stats.todayReviews)/\(dailyTotalGoal)",
+                    isComplete: isDone
+                )
+
+                VStack(alignment: .leading, spacing: 6) {
+                    Text(isDone ? "今日任务已完成" : "今日学习任务")
+                        .font(LFFont.title2(scale: scale))
+                        .foregroundStyle(LFColor.textPrimary)
+
+                    if remainingCount > 0 {
+                        HStack(spacing: LFSpacing.sm) {
+                            LFBadge(style: .custom(text: "\(appModel.stats.dueReview) 复习", color: LFColor.accent))
+                            LFBadge(style: .custom(text: "+ \(appModel.stats.newAvailable) 新词", color: LFColor.info))
+                        }
+                        Text("预计用时约 \(estimatedMinutes) 分钟 · 按 FSRS 排程与查词频次排序")
+                            .font(LFFont.footnote(scale: scale))
+                            .foregroundStyle(LFColor.textSecondary)
+                    } else if appModel.stats.totalVocab == 0 {
+                        Text("还没有收藏的词。去翻译中心或按 ⌥D 划词，收藏你的第一个生词。")
+                            .font(LFFont.callout(scale: scale))
+                            .foregroundStyle(LFColor.textSecondary)
+                            .lfBodyLineSpacing()
+                    } else {
+                        Text("今天已完成 \(appModel.stats.todayReviews) 张卡片，保持好节奏，去读点新内容吧。")
+                            .font(LFFont.callout(scale: scale))
+                            .foregroundStyle(LFColor.textSecondary)
                     }
-                    Spacer()
                 }
+                Spacer(minLength: 0)
             }
-            HStack(spacing: 8) {
-                Button {
-                    appModel.section = .learning
-                    Task { await appModel.beginReview() }
-                } label: {
-                    Label("开始复习", systemImage: "play.fill")
-                }
-                .buttonStyle(PrimaryButtonStyle())
-                .disabled(!appModel.isReady)
 
-                Button("打开翻译中心") {
-                    appModel.section = .translate
+            HStack(spacing: LFSpacing.md) {
+                if remainingCount > 0 {
+                    Button {
+                        appModel.section = .learning
+                        Task { await appModel.beginReview() }
+                    } label: {
+                        HStack(spacing: LFSpacing.sm) {
+                            Image(systemName: "play.fill")
+                            Text(appModel.stats.todayReviews > 0 ? "继续今日学习" : "开始今日学习")
+                            LFKeycap(text: "⌘4", onAccent: true)
+                        }
+                    }
+                    .buttonStyle(LFButtonStyle(variant: .primary, size: .hero))
+                    .disabled(!appModel.isReady)
+                } else {
+                    Button {
+                        appModel.section = .translate
+                    } label: {
+                        Label("打开翻译中心", systemImage: "character.book.closed")
+                    }
+                    .buttonStyle(LFButtonStyle(variant: .primary, size: .hero))
                 }
-                .buttonStyle(SecondaryButtonStyle())
+
+                Button {
+                    appModel.section = remainingCount > 0 ? .translate : .learning
+                } label: {
+                    Text(remainingCount > 0 ? "去翻译查词" : "进入学习中心")
+                }
+                .buttonStyle(LFButtonStyle(variant: .secondary, size: .large))
+
+                Spacer()
             }
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .cardBackground()
+        .padding(LFSpacing.xxl)
+        .background(
+            ZStack(alignment: .topLeading) {
+                LFColor.surface
+                RadialGradient(
+                    colors: [LFColor.tint(LFColor.accent, .subtle), .clear],
+                    center: .topLeading,
+                    startRadius: 10,
+                    endRadius: 340
+                )
+            }
+        )
+        .clipShape(RoundedRectangle(cornerRadius: LFRadius.xl, style: .continuous))
+        .overlay(
+            RoundedRectangle(cornerRadius: LFRadius.xl, style: .continuous)
+                .stroke(LFColor.borderSubtle, lineWidth: 1)
+        )
     }
 
-    private var recentVocab: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            HStack {
-                SectionTitle(title: "最近收藏", subtitle: "最近加入生词本的 \(min(appModel.vocab.count, 6)) 个词")
-                Spacer()
+    // MARK: - Heatmap Card (20 Weeks)
+
+    private var heatmapCard: some View {
+        VStack(alignment: .leading, spacing: LFSpacing.md) {
+            LFSectionHeader(title: "学习热力图") {
+                Button("查看详细统计 ›") {
+                    appModel.section = .statistics
+                }
+                .buttonStyle(LFButtonStyle(variant: .ghost, size: .small))
+            }
+            LFHeatmap(points: appModel.heatmapPoints, weeks: 20, cellSize: 12)
+        }
+        .lfCard(padding: LFSpacing.xl, cornerRadius: LFRadius.lg, elevation: .e0)
+    }
+
+    // MARK: - Recent Vocabulary Grid (4 Columns Adaptive)
+
+    private var recentVocabSection: some View {
+        VStack(alignment: .leading, spacing: LFSpacing.md) {
+            LFSectionHeader(title: "最近收藏", count: min(appModel.vocab.count, 8)) {
                 if !appModel.vocab.isEmpty {
-                    Button("查看全部") {
+                    Button("查看全部 ›") {
                         appModel.section = .vocabulary
                     }
-                    .buttonStyle(GhostButtonStyle())
+                    .buttonStyle(LFButtonStyle(variant: .ghost, size: .small))
                 }
             }
+
             if appModel.vocab.isEmpty {
-                Text("收藏的词会出现在这里，并自动按原形归并。")
-                    .font(.system(size: 13))
-                    .foregroundStyle(Theme.textSecondary)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .padding(.vertical, 4)
+                HStack(spacing: LFSpacing.sm) {
+                    Image(systemName: "star")
+                        .foregroundStyle(LFColor.accent)
+                    Text("收藏的词会出现在这里，自动按原形归并并附带原句语境。")
+                        .font(LFFont.callout(scale: scale))
+                        .foregroundStyle(LFColor.textSecondary)
+                }
+                .lfCard(padding: LFSpacing.lg, cornerRadius: LFRadius.lg, elevation: .e0)
             } else {
-                VStack(spacing: 0) {
-                    ForEach(Array(appModel.vocab.prefix(6))) { item in
+                LazyVGrid(
+                    columns: [GridItem(.adaptive(minimum: 200), spacing: LFSpacing.md)],
+                    spacing: LFSpacing.md
+                ) {
+                    ForEach(Array(appModel.vocab.prefix(8))) { item in
+                        let isHovered = hoveredVocabID == item.id
+                        let meta = appModel.vocabCardMeta[item.id]
                         Button {
                             appModel.section = .vocabulary
                             appModel.selectVocab(item.id)
                         } label: {
-                            HStack(spacing: 10) {
-                                VStack(alignment: .leading, spacing: 2) {
-                                    Text(item.word)
-                                        .font(.system(size: 13.5, weight: .semibold))
-                                        .foregroundStyle(Theme.textPrimary)
-                                    if !item.tags.isEmpty {
-                                        Text(item.tags.prefix(3).joined(separator: " · ").uppercased())
-                                            .font(.system(size: 10.5))
-                                            .foregroundStyle(Theme.textTertiary)
+                            HStack(spacing: LFSpacing.sm) {
+                                VStack(alignment: .leading, spacing: 3) {
+                                    HStack(spacing: 6) {
+                                        Text(item.word)
+                                            .font(LFFont.title3(scale: scale))
+                                            .foregroundStyle(LFColor.textPrimary)
+                                            .lineLimit(1)
+                                        if let meta {
+                                            Circle()
+                                                .fill(LFColor.cardStateColor(state: meta.state, stability: meta.stability, isArchived: item.isArchived))
+                                                .frame(width: 6, height: 6)
+                                        }
                                     }
+                                    Text(item.phonetic.map { "/\($0)/" } ?? (item.tags.isEmpty ? "加入于 \(item.createdAt.formatted(date: .abbreviated, time: .omitted))" : item.tags.prefix(2).joined(separator: " · ")))
+                                        .font(LFFont.footnote(scale: scale))
+                                        .foregroundStyle(LFColor.textSecondary)
+                                        .lineLimit(1)
                                 }
-                                Spacer()
+                                Spacer(minLength: 4)
                                 if item.lookupCount > 1 {
-                                    Text("查到 \(item.lookupCount) 次")
-                                        .font(.system(size: 10.5))
-                                        .foregroundStyle(Theme.accent)
+                                    MetaChip(text: "\(item.lookupCount)×", tint: LFColor.accent, softBackground: LFColor.accentSoft)
                                 }
-                                Image(systemName: "chevron.right")
-                                    .font(.system(size: 10, weight: .semibold))
-                                    .foregroundStyle(Theme.textTertiary)
                             }
-                            .padding(.vertical, 8)
-                            .contentShape(Rectangle())
+                            .padding(.horizontal, LFSpacing.lg)
+                            .frame(height: 58)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .background(isHovered ? LFColor.fillHover : LFColor.surface)
+                            .clipShape(RoundedRectangle(cornerRadius: LFRadius.lg, style: .continuous))
+                            .overlay(
+                                RoundedRectangle(cornerRadius: LFRadius.lg, style: .continuous)
+                                    .stroke(LFColor.borderSubtle, lineWidth: 1)
+                            )
+                            .offset(y: isHovered && !reduceMotion ? -1 : 0)
+                            .animation(LFMotion.resolve(LFMotion.fast, reduceMotion: reduceMotion), value: isHovered)
                         }
                         .buttonStyle(.plain)
-                        if item.id != appModel.vocab.prefix(6).last?.id {
-                            Divider().overlay(Theme.separator)
+                        .onHover { hovering in
+                            if hovering { hoveredVocabID = item.id }
+                            else if hoveredVocabID == item.id { hoveredVocabID = nil }
                         }
+                        .help("打开生词「\(item.word)」")
                     }
                 }
             }
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .cardBackground()
     }
 
-    private var shortcutHint: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            HStack(spacing: 8) {
-                Image(systemName: "keyboard")
-                    .foregroundStyle(Theme.accent)
-                Text("快捷入口")
-                    .font(.system(size: 13, weight: .semibold))
-                    .foregroundStyle(Theme.textPrimary)
-                Spacer()
-                Text(appModel.settingsAccessibilityTrusted ? "辅助功能已授权" : "辅助功能未授权（可手动粘贴兜底）")
-                    .font(.system(size: 11.5))
-                    .foregroundStyle(appModel.settingsAccessibilityTrusted ? Theme.success : Theme.textSecondary)
+    // MARK: - Quick Start Bar
+
+    private var quickStartBar: some View {
+        HStack(spacing: LFSpacing.md) {
+            LFOverline(title: "快速开始", systemImage: "bolt.fill", tint: LFColor.accent)
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: LFSpacing.sm) {
+                    quickChip(HotKeyFormatter.format(HotKeyRegistry.effective(for: "selection", prefs: appModel.prefs)), "划词翻译") {
+                        appModel.openSettings(category: .capture)
+                    }
+                    quickChip(HotKeyFormatter.format(HotKeyRegistry.effective(for: "screenshot", prefs: appModel.prefs)), "截图 OCR") {
+                        appModel.openSettings(category: .shortcuts)
+                    }
+                    quickChip(HotKeyFormatter.format(HotKeyRegistry.effective(for: "clipboard", prefs: appModel.prefs)), "剪贴板翻译") {
+                        appModel.pasteIntoSentenceInput()
+                        appModel.section = .translate
+                        appModel.translateCurrent()
+                    }
+                    quickChip(HotKeyFormatter.format(HotKeyRegistry.effective(for: "miniReview", prefs: appModel.prefs)), "迷你复习") {
+                        appModel.section = .learning
+                        Task { await appModel.beginReview() }
+                    }
+                    quickChip("⌘K", "命令面板") {
+                        appModel.showCommandPalette = true
+                    }
+                }
             }
-            HStack(spacing: 18) {
-                shortcutItem("⌥D", "划词翻译")
-                shortcutItem("⌥V", "剪贴板翻译")
-                shortcutItem("⌥L", "迷你复习")
-                shortcutItem("⌘⇧F", "主窗口搜索（词典）")
+            Spacer(minLength: 0)
+            HStack(spacing: 6) {
+                Circle()
+                    .fill(appModel.settingsAccessibilityTrusted ? LFColor.success : LFColor.warning)
+                    .frame(width: 6, height: 6)
+                Text(appModel.settingsAccessibilityTrusted ? "辅助功能已授权" : "辅助功能未授权")
+                    .font(LFFont.caption(scale: scale, weight: .medium))
+                    .foregroundStyle(LFColor.textSecondary)
             }
+            .onTapGesture { appModel.openSettings(category: .capture) }
+            .help("点击管理划词与辅助功能权限")
         }
-        .cardBackground(padding: 14)
+        .lfCard(padding: LFSpacing.lg, cornerRadius: LFRadius.lg, elevation: .e0)
     }
 
-    private func shortcutItem(_ key: String, _ label: String) -> some View {
-        HStack(spacing: 6) {
-            Text(key)
-                .font(.system(size: 11.5, weight: .semibold, design: .monospaced))
-                .foregroundStyle(Theme.textPrimary)
-                .padding(.horizontal, 6)
-                .padding(.vertical, 2)
-                .background(Theme.fill)
-                .clipShape(RoundedRectangle(cornerRadius: 5, style: .continuous))
-            Text(label)
-                .font(.system(size: 12))
-                .foregroundStyle(Theme.textSecondary)
+    private func quickChip(_ key: String, _ label: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            HStack(spacing: 6) {
+                LFKeycap(text: key)
+                Text(label)
+                    .font(LFFont.footnote(scale: scale, weight: .medium))
+                    .foregroundStyle(LFColor.textSecondary)
+            }
+            .padding(.horizontal, 10)
+            .frame(height: 30)
+            .background(LFColor.fill)
+            .clipShape(RoundedRectangle(cornerRadius: LFRadius.md, style: .continuous))
         }
+        .buttonStyle(.plain)
     }
 }

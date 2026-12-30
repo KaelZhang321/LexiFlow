@@ -29,6 +29,8 @@ final class MenuBarController: NSObject {
         let root = MiniReviewView()
             .environmentObject(miniSession)
             .environmentObject(appModel)
+            .environment(\.lfFontScale, appModel.fontScale)
+            .environment(\.lfAccentStyle, appModel.prefs.accentStyle)
         popover.contentViewController = NSHostingController(rootView: root)
         popover.contentSize = NSSize(width: Theme.popoverWidth, height: 380)
         popover.behavior = .transient

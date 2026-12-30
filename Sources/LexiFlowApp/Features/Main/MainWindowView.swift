@@ -4,29 +4,98 @@ import LexiFlowCore
 
 struct MainWindowView: View {
     @EnvironmentObject var appModel: AppModel
+    @Environment(\.lfFontScale) private var scale
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+
+    @AppStorage("lexiflow.sidebarCollapsed") private var sidebarCollapsed = false
     @FocusState private var searchFocused: Bool
-    private let primarySections: [AppSection] = [.translate, .dictionary, .vocabulary, .learning]
+    @Namespace private var navNamespace
+
+    @State private var hoveredSection: AppSection?
+    @State private var showTagsGroup = true
+    @State private var suggestionIndex = 0
+    @State private var windowWidth: CGFloat = LFSpacing.mainIdealWidth
+
+    private let primarySections: [AppSection] = [.today, .translate, .dictionary, .vocabulary, .learning, .statistics]
+
+    private var isFocusMode: Bool {
+        appModel.section == .learning && appModel.reviewSession.isActive
+    }
+
+    private var effectiveSidebarCollapsed: Bool {
+        sidebarCollapsed || windowWidth < 1040
+    }
+
+    private var useSheetForAI: Bool {
+        windowWidth < 1040
+    }
 
     var body: some View {
-        VStack(spacing: 0) {
-            topBar
-            Rectangle().fill(Theme.separator).frame(height: 1)
-            Group {
-                if let error = appModel.bootstrapError {
-                    EmptyStateView(
-                        systemImage: "exclamationmark.triangle",
-                        title: "无法启动 LexiFlow",
-                        message: error
-                    )
-                } else {
-                    contentView
+        GeometryReader { proxy in
+            HStack(spacing: 0) {
+                if !isFocusMode {
+                    sidebarView
+                        .frame(width: effectiveSidebarCollapsed ? 64 : 220)
+                        .animation(LFMotion.resolve(LFMotion.base, reduceMotion: reduceMotion), value: effectiveSidebarCollapsed)
+                    Rectangle()
+                        .fill(LFColor.borderSubtle)
+                        .frame(width: 1)
+                }
+
+                VStack(spacing: 0) {
+                    if !isFocusMode {
+                        topBar
+                        Rectangle().fill(LFColor.borderSubtle).frame(height: 1)
+                    }
+                    Group {
+                        if let error = appModel.bootstrapError {
+                            LFEmptyState(
+                                systemImage: "exclamationmark.triangle",
+                                title: "无法启动 LexiFlow",
+                                message: error
+                            )
+                        } else {
+                            contentView
+                                .id(appModel.section)
+                                .transition(reduceMotion ? .opacity : .opacity.combined(with: .offset(y: 6)))
+                        }
+                    }
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .background(LFColor.bgWindow)
+                    .animation(LFMotion.resolve(LFMotion.page, reduceMotion: reduceMotion), value: appModel.section)
                 }
             }
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .background(Theme.windowBackground)
+            .onAppear { windowWidth = proxy.size.width }
+            .onChange(of: proxy.size.width) { _, newWidth in windowWidth = newWidth }
         }
-        .background(Theme.windowBackground)
-        .toastOverlay(appModel.toast)
+        .background(LFColor.bgWindow)
+        .inspector(isPresented: Binding(
+            get: { appModel.showAIAssistant && !useSheetForAI },
+            set: { appModel.showAIAssistant = $0 }
+        )) {
+            AIAssistantView(isSheetFallback: false)
+                .environmentObject(appModel)
+                .inspectorColumnWidth(min: 320, ideal: 360, max: 420)
+        }
+        .sheet(isPresented: Binding(
+            get: { appModel.showAIAssistant && useSheetForAI },
+            set: { appModel.showAIAssistant = $0 }
+        )) {
+            AIAssistantView(isSheetFallback: true)
+                .environmentObject(appModel)
+        }
+        .overlay {
+            if appModel.showCommandPalette {
+                CommandPaletteView()
+                    .environmentObject(appModel)
+                    .transition(.opacity)
+                    .zIndex(50)
+            }
+        }
+        .lfToast(appModel.toastItem) {
+            appModel.dismissToast()
+        }
         .sheet(isPresented: $appModel.showOnboarding) {
             OnboardingView()
                 .environmentObject(appModel)
@@ -35,14 +104,10 @@ struct MainWindowView: View {
         .sheet(isPresented: $appModel.showSettings) {
             SettingsView()
                 .environmentObject(appModel)
-                .frame(minWidth: 760, idealWidth: 820, minHeight: 620, idealHeight: 680)
-        }
-        .sheet(isPresented: $appModel.showAIAssistant) {
-            AIAssistantView()
-                .environmentObject(appModel)
+                .frame(minWidth: 800, idealWidth: 840, minHeight: 600, idealHeight: 640)
         }
         .sheet(isPresented: $appModel.showLessonPlayer) {
-            if let entry = appModel.translateEntry {
+            if let entry = appModel.translateEntry ?? appModel.dictionarySelectedEntry {
                 WordLessonVideoView(entry: entry)
                     .environmentObject(appModel)
                     .frame(minWidth: 720, minHeight: 520)
@@ -54,249 +119,539 @@ struct MainWindowView: View {
         .onReceive(NotificationCenter.default.publisher(for: .lexiflowFocusGlobalSearch)) { _ in
             searchFocused = true
         }
-    }
-
-    private var topBar: some View {
-        HStack(spacing: 12) {
-            brandButton
-            userMenu
-            Spacer(minLength: 8)
-            globalSearchField
-            Spacer(minLength: 8)
-            HStack(spacing: 4) {
-                ForEach(primarySections, id: \.self) { section in
-                    navButton(section)
-                }
+        .onReceive(NotificationCenter.default.publisher(for: .lexiflowToggleSidebar)) { _ in
+            withAnimation(LFMotion.resolve(LFMotion.base, reduceMotion: reduceMotion)) {
+                sidebarCollapsed.toggle()
             }
-            .padding(3)
-            .background(Theme.fill)
-            .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
-            settingsButton
         }
-        .padding(.horizontal, 16)
-        .padding(.vertical, 9)
-        .background(.bar)
     }
 
-    private var brandButton: some View {
-        Button {
-            appModel.section = .translate
-        } label: {
-            HStack(spacing: 8) {
-                ZStack {
-                    RoundedRectangle(cornerRadius: 7, style: .continuous)
-                        .fill(Theme.brandGradient)
-                        .frame(width: 26, height: 26)
-                    Image(systemName: "character.book.closed.fill")
-                        .font(.system(size: 12, weight: .semibold))
-                        .foregroundStyle(.white)
+    // MARK: - Left Sidebar
+
+    private var sidebarView: some View {
+        let collapsed = effectiveSidebarCollapsed
+        return VStack(alignment: .leading, spacing: 0) {
+            // Brand Header
+            HStack(spacing: LFSpacing.sm) {
+                Button {
+                    appModel.section = .today
+                } label: {
+                    HStack(spacing: LFSpacing.sm) {
+                        ZStack {
+                            RoundedRectangle(cornerRadius: LFRadius.md, style: .continuous)
+                                .fill(LFColor.brandGradient)
+                                .frame(width: 28, height: 28)
+                            Image(systemName: "character.book.closed.fill")
+                                .font(.system(size: 13, weight: .semibold))
+                                .foregroundStyle(LFColor.textOnAccent)
+                        }
+                        if !collapsed {
+                            Text("LexiFlow")
+                                .font(LFFont.title3(scale: scale))
+                                .foregroundStyle(LFColor.textPrimary)
+                        }
+                    }
+                    .contentShape(Rectangle())
                 }
-                Text("LexiFlow")
-                    .font(.system(size: 15, weight: .semibold))
-                    .foregroundStyle(Theme.textPrimary)
+                .buttonStyle(.plain)
+                .help("LexiFlow")
+                .accessibilityLabel("LexiFlow，返回今日概览")
+                Spacer(minLength: 0)
             }
-            .padding(.horizontal, 4)
-            .padding(.vertical, 4)
+            .padding(.horizontal, collapsed ? 18 : LFSpacing.lg)
+            .frame(height: 52)
+
+            ScrollView(showsIndicators: false) {
+                VStack(alignment: .leading, spacing: LFSpacing.xs) {
+                    // Primary 6 Navigation Items
+                    ForEach(primarySections, id: \.self) { section in
+                        sidebarNavRow(section, collapsed: collapsed)
+                    }
+
+                    Divider()
+                        .overlay(LFColor.borderSubtle)
+                        .padding(.vertical, LFSpacing.sm)
+                        .padding(.horizontal, collapsed ? 6 : 8)
+
+                    // Saved Sentences
+                    sidebarNavRow(.savedSentences, collapsed: collapsed)
+
+                    // Tags Quick Filter Group
+                    if !collapsed && !appModel.allTags.isEmpty {
+                        VStack(alignment: .leading, spacing: LFSpacing.xs) {
+                            Button {
+                                withAnimation(LFMotion.resolve(LFMotion.base, reduceMotion: reduceMotion)) {
+                                    showTagsGroup.toggle()
+                                }
+                            } label: {
+                                HStack(spacing: 4) {
+                                    LFOverline(title: "标签")
+                                    Spacer()
+                                    Image(systemName: "chevron.right")
+                                        .font(.system(size: 9, weight: .semibold))
+                                        .foregroundStyle(LFColor.textTertiary)
+                                        .rotationEffect(.degrees(showTagsGroup ? 90 : 0))
+                                }
+                                .padding(.horizontal, LFSpacing.md)
+                                .padding(.top, LFSpacing.sm)
+                                .padding(.bottom, LFSpacing.xxs)
+                                .contentShape(Rectangle())
+                            }
+                            .buttonStyle(.plain)
+
+                            if showTagsGroup {
+                                ForEach(appModel.allTags.prefix(8)) { tagItem in
+                                    let isActiveTag = appModel.section == .vocabulary && appModel.vocabSelectedTag == tagItem.tag
+                                    Button {
+                                        appModel.vocabSelectedTag = isActiveTag ? nil : tagItem.tag
+                                        appModel.section = .vocabulary
+                                        Task { await appModel.refreshVocab() }
+                                    } label: {
+                                        HStack(spacing: LFSpacing.sm) {
+                                            Image(systemName: "tag")
+                                                .font(.system(size: 11, weight: .medium))
+                                                .foregroundStyle(isActiveTag ? LFColor.accent : LFColor.textTertiary)
+                                            Text(tagItem.tag)
+                                                .font(LFFont.footnote(scale: scale, weight: isActiveTag ? .semibold : .regular))
+                                                .foregroundStyle(isActiveTag ? LFColor.accentSoftText : LFColor.textSecondary)
+                                                .lineLimit(1)
+                                            Spacer()
+                                            Text("\(tagItem.count)")
+                                                .font(LFFont.caption(scale: scale, weight: .regular).monospacedDigit())
+                                                .foregroundStyle(LFColor.textTertiary)
+                                        }
+                                        .padding(.horizontal, LFSpacing.md)
+                                        .frame(height: 28)
+                                        .background(isActiveTag ? LFColor.accentSoft : .clear)
+                                        .clipShape(RoundedRectangle(cornerRadius: LFRadius.sm, style: .continuous))
+                                        .contentShape(Rectangle())
+                                    }
+                                    .buttonStyle(.plain)
+                                }
+                            }
+                        }
+                    }
+                }
+                .padding(.horizontal, collapsed ? 10 : LFSpacing.sm)
+                .padding(.vertical, LFSpacing.sm)
+            }
+
+            Spacer(minLength: 0)
+
+            // Bottom Streak & License Mini-Card
+            if !collapsed {
+                VStack(alignment: .leading, spacing: 6) {
+                    Button {
+                        appModel.section = .statistics
+                    } label: {
+                        HStack(spacing: LFSpacing.sm) {
+                            Image(systemName: "flame.fill")
+                                .font(.system(size: 13))
+                                .foregroundStyle(appModel.stats.streakDays > 0 ? LFColor.warning : LFColor.textDisabled)
+                            Text("连续学习 \(appModel.stats.streakDays) 天")
+                                .font(LFFont.footnote(scale: scale, weight: .medium))
+                                .foregroundStyle(LFColor.textPrimary)
+                            Spacer()
+                            Text("今日 \(appModel.stats.todayReviews)")
+                                .font(LFFont.caption(scale: scale, weight: .regular).monospacedDigit())
+                                .foregroundStyle(LFColor.textTertiary)
+                        }
+                        .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+
+                    Button {
+                        appModel.openSettings(category: .license)
+                    } label: {
+                        HStack(spacing: 6) {
+                            Circle()
+                                .fill(appModel.trialState.isLicensed ? LFColor.success : (appModel.trialState.canAddContent ? LFColor.accent : LFColor.warning))
+                                .frame(width: 6, height: 6)
+                            Text(appModel.trialState.badgeText)
+                                .font(LFFont.caption(scale: scale, weight: .regular))
+                                .foregroundStyle(LFColor.textTertiary)
+                                .lineLimit(1)
+                            Spacer()
+                            Image(systemName: "chevron.right")
+                                .font(.system(size: 9, weight: .semibold))
+                                .foregroundStyle(LFColor.textDisabled)
+                        }
+                        .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                }
+                .padding(LFSpacing.md)
+                .background(LFColor.surface.opacity(0.65))
+                .clipShape(RoundedRectangle(cornerRadius: LFRadius.md, style: .continuous))
+                .overlay(
+                    RoundedRectangle(cornerRadius: LFRadius.md, style: .continuous)
+                        .stroke(LFColor.borderSubtle, lineWidth: 1)
+                )
+                .padding(LFSpacing.sm)
+            } else {
+                VStack(spacing: LFSpacing.sm) {
+                    LFIconButton(
+                        systemImage: "flame.fill",
+                        tooltip: "连续学习 \(appModel.stats.streakDays) 天",
+                        tint: appModel.stats.streakDays > 0 ? LFColor.warning : LFColor.textDisabled,
+                        iconSize: 15
+                    ) {
+                        appModel.section = .statistics
+                    }
+                }
+                .frame(maxWidth: .infinity)
+                .padding(.bottom, LFSpacing.md)
+            }
+        }
+        .background {
+            if reduceTransparency {
+                LFColor.bgSidebar
+            } else {
+                ZStack {
+                    LFColor.bgSidebar.opacity(0.85)
+                    Rectangle().fill(.ultraThinMaterial)
+                }
+            }
+        }
+    }
+
+    private func sidebarNavRow(_ section: AppSection, collapsed: Bool) -> some View {
+        let active = appModel.section == section
+        let isHovered = hoveredSection == section
+        let dueBadge = section == .learning ? appModel.todayRemainingCount : (section == .savedSentences ? appModel.savedSentences.count : 0)
+
+        return Button {
+            selectSection(section)
+        } label: {
+            HStack(spacing: 10) {
+                Image(systemName: active ? section.selectedSystemImage : section.systemImage)
+                    .symbolRenderingMode(.hierarchical)
+                    .font(.system(size: 16, weight: active ? .semibold : .regular))
+                    .foregroundStyle(active ? LFColor.accentSoftText : LFColor.textSecondary)
+                    .frame(width: 20)
+
+                if !collapsed {
+                    Text(section.title)
+                        .font(LFFont.callout(scale: scale, weight: active ? .semibold : .medium))
+                        .foregroundStyle(active ? LFColor.accentSoftText : LFColor.textPrimary)
+                        .lineLimit(1)
+                    Spacer(minLength: 4)
+                    if section == .learning && dueBadge > 0 {
+                        Text("\(dueBadge)")
+                            .font(LFFont.caption(scale: scale, weight: .semibold).monospacedDigit())
+                            .foregroundStyle(LFColor.textOnAccent)
+                            .padding(.horizontal, 6)
+                            .frame(minWidth: 20, minHeight: 18)
+                            .background(LFColor.accent)
+                            .clipShape(Capsule())
+                    } else if section == .savedSentences && dueBadge > 0 {
+                        Text("\(dueBadge)")
+                            .font(LFFont.caption(scale: scale, weight: .regular).monospacedDigit())
+                            .foregroundStyle(LFColor.textTertiary)
+                    }
+                }
+            }
+            .padding(.horizontal, collapsed ? 0 : LFSpacing.md)
+            .frame(maxWidth: .infinity, alignment: collapsed ? .center : .leading)
+            .frame(height: 34)
+            .background {
+                if active {
+                    RoundedRectangle(cornerRadius: LFRadius.md, style: .continuous)
+                        .fill(LFColor.accentSoft)
+                        .matchedGeometryEffect(id: "sidebarSelection", in: navNamespace)
+                } else if isHovered {
+                    RoundedRectangle(cornerRadius: LFRadius.md, style: .continuous)
+                        .fill(LFColor.fillHover)
+                }
+            }
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .accessibilityLabel("LexiFlow，返回翻译首页")
+        .onHover { hovering in
+            if hovering { hoveredSection = section }
+            else if hoveredSection == section { hoveredSection = nil }
+        }
+        .help(shortcutTooltip(for: section))
+        .accessibilityLabel(section.title)
+        .accessibilityAddTraits(active ? .isSelected : [])
     }
 
-    private var userMenu: some View {
-        Menu {
-            Button { appModel.section = .today } label: { Label("今日概览", systemImage: "sun.max") }
-            Button { appModel.section = .statistics } label: { Label("学习统计", systemImage: "chart.bar.xaxis") }
-            Divider()
-            Button {
-                appModel.refreshTrialState()
-                appModel.showSettings = true
-            } label: {
-                Label("用户与许可证（\(appModel.trialState.badgeText)）", systemImage: "person.text.rectangle")
-            }
-            Button { appModel.showOnboarding = true } label: { Label("重新查看引导", systemImage: "questionmark.circle") }
-        } label: {
-            HStack(spacing: 5) {
-                ZStack {
-                    Circle().fill(Theme.accentSoft).frame(width: 26, height: 26)
-                    Image(systemName: "person.crop.circle.fill")
-                        .font(.system(size: 16))
-                        .foregroundStyle(Theme.accent)
-                }
-                Image(systemName: "chevron.down")
-                    .font(.system(size: 8.5, weight: .semibold))
-                    .foregroundStyle(Theme.textTertiary)
-            }
-            .padding(.horizontal, 4)
-            .padding(.vertical, 4)
-            .contentShape(Rectangle())
+    private func shortcutTooltip(for section: AppSection) -> String {
+        switch section {
+        case .today: return "今日 ⌘0"
+        case .translate: return "翻译 ⌘1"
+        case .dictionary: return "词典 ⌘2"
+        case .vocabulary: return "生词本 ⌘3"
+        case .learning: return "学习 ⌘4"
+        case .statistics: return "统计 ⌘5"
+        case .savedSentences: return "收藏句子"
+        case .settings: return "设置 ⌘,"
         }
-        .menuStyle(.borderlessButton)
-        .menuIndicator(.hidden)
-        .fixedSize()
-        .accessibilityLabel("用户菜单，当前\(appModel.trialState.badgeText)")
     }
+
+    private func selectSection(_ section: AppSection) {
+        withAnimation(LFMotion.resolve(LFMotion.base, reduceMotion: reduceMotion)) {
+            appModel.section = section
+        }
+        switch section {
+        case .today, .learning, .statistics:
+            Task { await appModel.refreshStats() }
+        case .vocabulary:
+            Task { await appModel.refreshVocab() }
+        case .translate:
+            Task { await appModel.refreshRecentLookups() }
+        case .savedSentences:
+            Task { await appModel.refreshSavedSentences() }
+        default:
+            break
+        }
+    }
+
+    // MARK: - Unified Top Toolbar (52pt)
+
+    private var topBar: some View {
+        HStack(spacing: LFSpacing.md) {
+            // Left controls: sidebar toggle + history back/forward
+            HStack(spacing: LFSpacing.xs) {
+                LFIconButton(
+                    systemImage: "sidebar.left",
+                    tooltip: sidebarCollapsed ? "展开侧边栏 ⌃⌘S" : "收起侧边栏 ⌃⌘S",
+                    iconSize: 15
+                ) {
+                    withAnimation(LFMotion.resolve(LFMotion.base, reduceMotion: reduceMotion)) {
+                        sidebarCollapsed.toggle()
+                    }
+                }
+                LFIconButton(
+                    systemImage: "chevron.left",
+                    tooltip: "返回上一词 ⌘[",
+                    tint: appModel.translateBackStack.isEmpty ? LFColor.textDisabled : LFColor.textSecondary,
+                    iconSize: 13
+                ) {
+                    appModel.goBackInTranslate()
+                }
+                .disabled(appModel.translateBackStack.isEmpty)
+
+                LFIconButton(
+                    systemImage: "chevron.right",
+                    tooltip: "前进下一词 ⌘]",
+                    tint: appModel.translateForwardStack.isEmpty ? LFColor.textDisabled : LFColor.textSecondary,
+                    iconSize: 13
+                ) {
+                    appModel.goForwardInTranslate()
+                }
+                .disabled(appModel.translateForwardStack.isEmpty)
+            }
+
+            Spacer(minLength: LFSpacing.sm)
+
+            globalSearchField
+
+            Spacer(minLength: LFSpacing.sm)
+
+            // Right controls: AI Inspector + Settings
+            HStack(spacing: LFSpacing.xs) {
+                Button {
+                    withAnimation(LFMotion.resolve(LFMotion.base, reduceMotion: reduceMotion)) {
+                        appModel.showAIAssistant.toggle()
+                    }
+                } label: {
+                    HStack(spacing: 5) {
+                        Image(systemName: "sparkles")
+                            .font(.system(size: 13, weight: .medium))
+                            .foregroundStyle(appModel.prefs.aiEnabled ? LFColor.ai : LFColor.textTertiary)
+                        if windowWidth >= 1120 {
+                            Text("AI")
+                                .font(LFFont.footnote(scale: scale, weight: .medium))
+                                .foregroundStyle(appModel.showAIAssistant ? LFColor.ai : LFColor.textSecondary)
+                        }
+                    }
+                    .padding(.horizontal, 10)
+                    .frame(height: 30)
+                    .background(appModel.showAIAssistant ? LFColor.aiSoft : LFColor.surfaceSunken)
+                    .clipShape(RoundedRectangle(cornerRadius: LFRadius.md, style: .continuous))
+                    .overlay(
+                        RoundedRectangle(cornerRadius: LFRadius.md, style: .continuous)
+                            .stroke(appModel.showAIAssistant ? LFColor.tint(LFColor.ai, .medium) : LFColor.borderSubtle, lineWidth: 1)
+                    )
+                }
+                .buttonStyle(.plain)
+                .help("AI 助手检查器 ⌘⌥I")
+                .accessibilityLabel("切换 AI 助手检查器")
+
+                LFIconButton(
+                    systemImage: "gearshape",
+                    tooltip: "偏好设置 ⌘,",
+                    tint: LFColor.textPrimary,
+                    size: 30,
+                    iconSize: 15
+                ) {
+                    appModel.openSettings()
+                }
+            }
+        }
+        .padding(.horizontal, LFSpacing.lg)
+        .frame(height: 52)
+        .background(LFColor.surface)
+        .zIndex(20)
+    }
+
+    // MARK: - Global Search + Dropdown
 
     private var globalSearchField: some View {
-        HStack(spacing: 8) {
+        let targetWidth: CGFloat = searchFocused ? min(520, max(360, windowWidth * 0.42)) : min(440, max(300, windowWidth * 0.34))
+        return HStack(spacing: LFSpacing.sm) {
             Image(systemName: "magnifyingglass")
-                .font(.system(size: 12, weight: .medium))
-                .foregroundStyle(Theme.textTertiary)
-            TextField("搜索单词或输入要翻译的内容", text: Binding(
+                .font(.system(size: 13, weight: .medium))
+                .foregroundStyle(searchFocused ? LFColor.accent : LFColor.textTertiary)
+            TextField("搜索单词或输入要翻译的内容…", text: Binding(
                 get: { appModel.globalSearchText },
-                set: { appModel.searchGlobal($0) }
+                set: {
+                    suggestionIndex = 0
+                    appModel.searchGlobal($0)
+                }
             ))
             .textFieldStyle(.plain)
-            .font(.system(size: 13))
+            .font(LFFont.callout(scale: scale))
+            .foregroundStyle(LFColor.textPrimary)
             .focused($searchFocused)
             .onSubmit {
-                appModel.submitGlobalSearch()
-                searchFocused = false
+                submitHighlightedSuggestion()
             }
+            .onKeyPress(.downArrow) {
+                let count = appModel.globalSearchResults.prefix(6).count + 1
+                if count > 0 { suggestionIndex = (suggestionIndex + 1) % count }
+                return .handled
+            }
+            .onKeyPress(.upArrow) {
+                let count = appModel.globalSearchResults.prefix(6).count + 1
+                if count > 0 { suggestionIndex = (suggestionIndex - 1 + count) % count }
+                return .handled
+            }
+            .onKeyPress(.escape) {
+                searchFocused = false
+                return .handled
+            }
+
             if !appModel.globalSearchText.isEmpty {
                 Button {
                     appModel.searchGlobal("")
                     searchFocused = false
                 } label: {
                     Image(systemName: "xmark.circle.fill")
-                        .font(.system(size: 12))
-                        .foregroundStyle(Theme.textTertiary)
+                        .font(.system(size: 13))
+                        .foregroundStyle(LFColor.textTertiary)
                 }
                 .buttonStyle(.plain)
+                .help("清空全局搜索")
                 .accessibilityLabel("清空全局搜索")
+            } else {
+                Button {
+                    appModel.showCommandPalette = true
+                } label: {
+                    LFKeycap(text: "⌘K")
+                }
+                .buttonStyle(.plain)
+                .help("打开命令面板 ⌘K")
             }
         }
-        .padding(.horizontal, 10)
-        .padding(.vertical, 7)
-        .frame(minWidth: 220, idealWidth: 360, maxWidth: 420)
-        .background(Theme.fill)
-        .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+        .padding(.horizontal, 12)
+        .frame(width: targetWidth, height: 32)
+        .background(LFColor.surfaceSunken)
+        .clipShape(RoundedRectangle(cornerRadius: LFRadius.md, style: .continuous))
+        .overlay(
+            RoundedRectangle(cornerRadius: LFRadius.md, style: .continuous)
+                .stroke(searchFocused ? LFColor.accent : LFColor.borderSubtle, lineWidth: searchFocused ? 1.5 : 1)
+        )
+        .shadow(color: searchFocused ? LFColor.tint(LFColor.accent, .medium) : .clear, radius: 5, y: 0)
+        .animation(LFMotion.resolve(LFMotion.base, reduceMotion: reduceMotion), value: searchFocused)
         .overlay(alignment: .topLeading) {
-            suggestionsView.offset(y: 40)
+            suggestionsView(width: targetWidth).offset(y: 38)
         }
-        .zIndex(10)
+        .zIndex(30)
         .accessibilityLabel("全局搜索")
     }
 
+    private func submitHighlightedSuggestion() {
+        let items = Array(appModel.globalSearchResults.prefix(6))
+        if suggestionIndex < items.count {
+            appModel.selectGlobalWord(items[suggestionIndex].word)
+        } else {
+            appModel.submitGlobalSearch()
+        }
+        searchFocused = false
+    }
+
     @ViewBuilder
-    private var suggestionsView: some View {
+    private func suggestionsView(width: CGFloat) -> some View {
         let query = appModel.globalSearchText.trimmed
-        if searchFocused && !query.isEmpty && (!appModel.globalSearchResults.isEmpty || !PanelViewModel.isWordLike(query)) {
+        if searchFocused && !query.isEmpty {
+            let items = Array(appModel.globalSearchResults.prefix(6))
             VStack(alignment: .leading, spacing: 0) {
-                ForEach(appModel.globalSearchResults.prefix(6)) { entry in
+                ForEach(Array(items.enumerated()), id: \.element.id) { idx, entry in
                     Button {
                         appModel.selectGlobalWord(entry.word)
                         searchFocused = false
                     } label: {
-                        HStack(spacing: 8) {
+                        HStack(spacing: LFSpacing.sm) {
                             VStack(alignment: .leading, spacing: 2) {
-                                Text(entry.word)
-                                    .font(.system(size: 13, weight: .semibold))
-                                    .foregroundStyle(Theme.textPrimary)
+                                HStack(spacing: 6) {
+                                    Text(entry.word)
+                                        .font(LFFont.title3(scale: scale))
+                                        .foregroundStyle(LFColor.textPrimary)
+                                    if let ph = entry.phoneticUS, !ph.isEmpty {
+                                        Text("/\(ph)/")
+                                            .font(LFFont.caption(scale: scale, weight: .regular))
+                                            .foregroundStyle(LFColor.textTertiary)
+                                    }
+                                }
                                 if let zh = entry.definitionZH, !zh.isEmpty {
                                     Text(zh.replacingOccurrences(of: "\n", with: " "))
-                                        .font(.system(size: 11))
-                                        .foregroundStyle(Theme.textSecondary)
+                                        .font(LFFont.footnote(scale: scale))
+                                        .foregroundStyle(LFColor.textSecondary)
                                         .lineLimit(1)
                                 }
                             }
                             Spacer(minLength: 0)
-                            Image(systemName: "arrow.turn.down.left")
-                                .font(.system(size: 10))
-                                .foregroundStyle(Theme.textTertiary)
+                            LFKeycap(text: "↩")
                         }
-                        .padding(.horizontal, 12)
-                        .padding(.vertical, 8)
+                        .padding(.horizontal, LFSpacing.md)
+                        .frame(height: LFSpacing.listRowDouble)
+                        .background(suggestionIndex == idx ? LFColor.accentSoft : .clear)
                         .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
-                    Divider().overlay(Theme.separator)
+                    Divider().overlay(LFColor.borderSubtle)
                 }
+
                 Button {
                     appModel.submitGlobalSearch()
                     searchFocused = false
                 } label: {
-                    HStack(spacing: 8) {
+                    HStack(spacing: LFSpacing.sm) {
                         Image(systemName: PanelViewModel.isWordLike(query) ? "text.book.closed" : "character.book.closed")
-                            .font(.system(size: 12))
-                            .foregroundStyle(Theme.accent)
-                        Text(PanelViewModel.isWordLike(query) ? "查询“\(query)”" : "翻译“\(query)”")
-                            .font(.system(size: 12.5, weight: .medium))
-                            .foregroundStyle(Theme.textPrimary)
+                            .font(.system(size: 13))
+                            .foregroundStyle(LFColor.accent)
+                        Text(PanelViewModel.isWordLike(query) ? "查询「\(query)」" : "翻译「\(query)」")
+                            .font(LFFont.callout(scale: scale, weight: .medium))
+                            .foregroundStyle(LFColor.textPrimary)
                             .lineLimit(1)
                         Spacer(minLength: 0)
-                        Text("↵")
-                            .font(.system(size: 10, design: .monospaced))
-                            .foregroundStyle(Theme.textTertiary)
+                        LFKeycap(text: "↵")
                     }
-                    .padding(.horizontal, 12)
-                    .padding(.vertical, 9)
+                    .padding(.horizontal, LFSpacing.md)
+                    .frame(height: 40)
+                    .background(suggestionIndex == items.count ? LFColor.accentSoft : .clear)
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
             }
-            .frame(width: 380)
-            .background(Theme.content)
-            .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).stroke(Theme.separator, lineWidth: 0.8))
-            .shadow(color: .black.opacity(0.18), radius: 14, y: 6)
+            .frame(width: width)
+            .modifier(LFElevationModifier(level: .e2, cornerRadius: LFRadius.lg))
         }
     }
 
-    private func shortTitle(_ section: AppSection) -> String {
-        switch section {
-        case .translate: return "翻译"
-        case .dictionary: return "词典"
-        case .vocabulary: return "生词本"
-        case .learning: return "学习"
-        default: return section.title
-        }
-    }
-
-    private func navButton(_ section: AppSection) -> some View {
-        let active = appModel.section == section
-        return Button {
-            appModel.section = section
-            switch section {
-            case .learning:
-                Task { await appModel.refreshStats() }
-            case .vocabulary:
-                Task { await appModel.refreshVocab() }
-            case .translate:
-                Task { await appModel.refreshRecentLookups() }
-            default:
-                break
-            }
-        } label: {
-            Text(shortTitle(section))
-                .font(.system(size: 12.5, weight: .medium))
-                .foregroundStyle(active ? Theme.accent : Theme.textSecondary)
-                .padding(.horizontal, 12)
-                .padding(.vertical, 6)
-                .background(active ? Theme.content : Color.clear)
-                .clipShape(RoundedRectangle(cornerRadius: 7, style: .continuous))
-                .shadow(color: active ? .black.opacity(0.06) : .clear, radius: 2, y: 1)
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel(shortTitle(section))
-        .accessibilityAddTraits(active ? .isSelected : [])
-    }
-
-    private var settingsButton: some View {
-        Button {
-            appModel.refreshTrialState()
-            appModel.showSettings = true
-        } label: {
-            Image(systemName: "gearshape")
-                .font(.system(size: 13.5, weight: .medium))
-                .foregroundStyle(Theme.textPrimary)
-                .frame(width: 30, height: 30)
-                .background(Theme.fill)
-                .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel("设置")
-    }
+    // MARK: - Page Router
 
     @ViewBuilder
     private var contentView: some View {
@@ -313,6 +668,8 @@ struct MainWindowView: View {
             DictionaryView()
         case .statistics:
             StatisticsView()
+        case .savedSentences:
+            SavedSentencesView()
         case .settings:
             SettingsView()
         }

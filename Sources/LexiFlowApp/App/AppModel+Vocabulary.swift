@@ -8,7 +8,20 @@ extension AppModel {
         do {
             let search = vocabSearch
             let filter = vocabFilter
-            let items = try await userStore.fetchVocab(search: search, filter: filter, limit: 500)
+            var items = try await userStore.fetchVocab(search: search, filter: filter, limit: 500)
+            let meta = (try? await userStore.fetchVocabCardMeta()) ?? [:]
+            let counts = (try? await userStore.fetchFilterCounts(now: Date(), dayBoundaryHour: prefs.schedulerConfig.dayBoundaryHour)) ?? [:]
+            let tags = (try? await userStore.fetchAllTags()) ?? []
+            vocabCardMeta = meta
+            vocabFilterCounts = counts
+            allTags = tags
+
+            if let activeTag = vocabSelectedTag, !activeTag.isEmpty {
+                items = items.filter { item in
+                    item.tags.contains(where: { $0.caseInsensitiveCompare(activeTag) == .orderedSame })
+                }
+            }
+            items = sortedVocab(items, meta: meta)
             vocab = items
             if let id = selectedVocabID, let match = items.first(where: { $0.id == id }) {
                 selectedVocab = match
@@ -23,6 +36,33 @@ extension AppModel {
         }
     }
 
+    func applyVocabSort() {
+        vocab = sortedVocab(vocab, meta: vocabCardMeta)
+    }
+
+    private func sortedVocab(_ items: [VocabItem], meta: [String: VocabCardMeta]) -> [VocabItem] {
+        switch vocabSort {
+        case .recentAdded:
+            return items.sorted { $0.createdAt > $1.createdAt }
+        case .alphabetical:
+            return items.sorted { $0.word.localizedCaseInsensitiveCompare($1.word) == .orderedAscending }
+        case .lookupCount:
+            return items.sorted { $0.lookupCount != $1.lookupCount ? $0.lookupCount > $1.lookupCount : $0.createdAt > $1.createdAt }
+        case .nextDue:
+            return items.sorted {
+                let d0 = meta[$0.id]?.dueAt ?? Date.distantFuture
+                let d1 = meta[$1.id]?.dueAt ?? Date.distantFuture
+                return d0 < d1
+            }
+        case .strength:
+            return items.sorted {
+                let s0 = meta[$0.id]?.stability ?? 0
+                let s1 = meta[$1.id]?.stability ?? 0
+                return s0 != s1 ? s0 < s1 : $0.createdAt > $1.createdAt
+            }
+        }
+    }
+
     func selectVocab(_ id: String?) {
         selectedVocabID = id
         if let id {
@@ -30,6 +70,7 @@ extension AppModel {
         } else {
             selectedVocab = nil
             selectedContexts = []
+            selectedReviewLogs = []
             selectedEntry = nil
             selectedSystemDefinition = nil
             selectedRelationGlosses = [:]
@@ -41,9 +82,11 @@ extension AppModel {
         do {
             let item = try await userStore.fetchVocabItem(id: id)
             let contexts = try await userStore.contexts(for: id)
+            let logs = (try? await userStore.fetchReviewLogs(for: id, limit: 50)) ?? []
             guard selectedVocabID == id else { return }
             selectedVocab = item
             selectedContexts = contexts
+            selectedReviewLogs = logs
             if let item {
                 let outcome = await dictionaryStore.lookup(item.lemma)
                 let relationWords = (outcome.entry?.relations ?? [])
@@ -99,11 +142,24 @@ extension AppModel {
     }
 
     func archiveSelected(_ archived: Bool) async {
-        guard let userStore, let id = selectedVocabID else { return }
+        guard let id = selectedVocabID else { return }
+        await archiveVocabWithUndo(id: id, archived: archived)
+    }
+
+    func archiveVocabWithUndo(id: String, archived: Bool) async {
+        guard let userStore else { return }
         do {
             try await userStore.setArchived(vocabID: id, archived: archived, now: Date())
             await refreshVocab()
             await refreshStats()
+            showToast(archived ? "已归档词条" : "已取消归档", actionTitle: "撤销", duration: 5.0) { [weak self] in
+                Task { @MainActor [weak self] in
+                    guard let self, let store = self.userStore else { return }
+                    try? await store.setArchived(vocabID: id, archived: !archived, now: Date())
+                    await self.refreshVocab()
+                    await self.refreshStats()
+                }
+            }
         } catch {
             showToast("归档操作失败")
         }
@@ -120,17 +176,130 @@ extension AppModel {
     }
 
     func deleteSelectedVocab() async {
-        guard let userStore, let id = selectedVocabID else { return }
+        guard let id = selectedVocabID else { return }
+        await deleteVocabWithUndo(id: id)
+    }
+
+    func deleteVocabWithUndo(id: String) async {
+        guard let userStore else { return }
+        let wordName = vocab.first(where: { $0.id == id })?.word ?? selectedVocab?.word ?? "词条"
         do {
             try await userStore.deleteVocab(vocabID: id, now: Date())
-            selectedVocabID = nil
-            selectedVocab = nil
-            selectedContexts = []
+            if selectedVocabID == id {
+                selectedVocabID = nil
+                selectedVocab = nil
+                selectedContexts = []
+                selectedReviewLogs = []
+            }
             await refreshVocab()
             await refreshStats()
-            showToast("已删除词条")
+            showToast("已删除「\(wordName)」", actionTitle: "撤销", duration: 5.0) { [weak self] in
+                Task { @MainActor [weak self] in
+                    guard let self, let store = self.userStore else { return }
+                    try? await store.restoreVocab(vocabID: id, now: Date())
+                    await self.refreshVocab()
+                    await self.refreshStats()
+                    self.selectVocab(id)
+                    self.showToast("已恢复「\(wordName)」")
+                }
+            }
         } catch {
             showToast("删除失败")
+        }
+    }
+
+    func batchArchiveVocab(ids: [String], archived: Bool) async {
+        guard let userStore, !ids.isEmpty else { return }
+        do {
+            try await userStore.batchSetArchived(vocabIDs: ids, archived: archived, now: Date())
+            await refreshVocab()
+            await refreshStats()
+            showToast("已\(archived ? "归档" : "取消归档") \(ids.count) 个词条", actionTitle: "撤销", duration: 5.0) { [weak self] in
+                Task { @MainActor [weak self] in
+                    guard let self, let store = self.userStore else { return }
+                    try? await store.batchSetArchived(vocabIDs: ids, archived: !archived, now: Date())
+                    await self.refreshVocab()
+                    await self.refreshStats()
+                }
+            }
+        } catch {
+            showToast("批量归档失败")
+        }
+    }
+
+    func batchDeleteVocab(ids: [String]) async {
+        guard let userStore, !ids.isEmpty else { return }
+        do {
+            try await userStore.batchDeleteVocab(vocabIDs: ids, now: Date())
+            if let sel = selectedVocabID, ids.contains(sel) {
+                selectedVocabID = nil
+                selectedVocab = nil
+                selectedContexts = []
+                selectedReviewLogs = []
+            }
+            await refreshVocab()
+            await refreshStats()
+            showToast("已删除 \(ids.count) 个词条", actionTitle: "撤销", duration: 5.0) { [weak self] in
+                Task { @MainActor [weak self] in
+                    guard let self, let store = self.userStore else { return }
+                    try? await store.batchRestoreVocab(vocabIDs: ids, now: Date())
+                    await self.refreshVocab()
+                    await self.refreshStats()
+                }
+            }
+        } catch {
+            showToast("批量删除失败")
+        }
+    }
+
+    func batchAddTag(ids: [String], tag: String) async {
+        let cleaned = tag.trimmed
+        guard let userStore, !ids.isEmpty, !cleaned.isEmpty else { return }
+        do {
+            try await userStore.batchAddTag(vocabIDs: ids, tag: cleaned, now: Date())
+            await refreshVocab()
+            showToast("已为 \(ids.count) 个词条添加标签「\(cleaned)」")
+        } catch {
+            showToast("批量添加标签失败")
+        }
+    }
+
+    func quickCollectWord(entry: WordEntry, context: String? = nil) async {
+        guard canAddContent else {
+            showToast("试用已到期：已有词条仍可学习和导出")
+            return
+        }
+        guard let userStore else { return }
+        do {
+            let outcome = try await userStore.collect(CollectRequest(
+                word: entry.word,
+                lemma: entry.word,
+                normalizedLemma: entry.normalizedWord,
+                phonetic: entry.phoneticUS ?? entry.phoneticUK,
+                context: context,
+                sourceApp: "LexiFlow",
+                sourceRef: "点词速查",
+                now: Date()
+            ))
+            await refreshVocab()
+            await refreshStats()
+            showToast(outcome.isNew ? "已加入生词本「\(entry.word)」" : "已更新生词本「\(entry.word)」",
+                      actionTitle: outcome.isNew ? "撤销" : "去复习",
+                      duration: 5.0) { [weak self] in
+                Task { @MainActor [weak self] in
+                    guard let self else { return }
+                    if outcome.isNew {
+                        try? await self.userStore?.deleteVocab(vocabID: outcome.vocabID, now: Date())
+                        await self.refreshVocab()
+                        await self.refreshStats()
+                    } else {
+                        self.section = .learning
+                        await self.beginReview()
+                    }
+                }
+            }
+        } catch {
+            showToast("收藏失败：\(error.localizedDescription)")
         }
     }
 

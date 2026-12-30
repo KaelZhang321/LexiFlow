@@ -739,4 +739,89 @@ final class LexiFlowCoreTests: XCTestCase {
         XCTAssertTrue(AIClient.parseOllamaModels(data: Data("{}".utf8)).isEmpty)
     }
 
+    func testDesignSystemPreferencesDefaultsAndRoundTrip() {
+        let legacy = PreferencesCodec.decode(Data("{\"appearance\":\"dark\"}".utf8))
+        XCTAssertEqual(legacy.appearance, "dark")
+        XCTAssertEqual(legacy.accentStyle, "indigo")
+        XCTAssertEqual(legacy.fontScale, "standard")
+        XCTAssertEqual(legacy.fontScaleMultiplier, 1.0)
+        XCTAssertEqual(legacy.defaultHomeSection, "auto")
+        XCTAssertTrue(legacy.customHotKeys.isEmpty)
+
+        var custom = AppPreferences()
+        custom.accentStyle = "system"
+        custom.fontScale = "large"
+        custom.defaultHomeSection = "today"
+        custom.customHotKeys["selection"] = CustomHotKey(keyCode: 2, modifiers: 2048)
+        let decoded = PreferencesCodec.decode(PreferencesCodec.encode(custom))
+        XCTAssertEqual(decoded.accentStyle, "system")
+        XCTAssertEqual(decoded.fontScale, "large")
+        XCTAssertEqual(decoded.fontScaleMultiplier, 1.15)
+        XCTAssertEqual(decoded.defaultHomeSection, "today")
+        XCTAssertEqual(decoded.customHotKeys["selection"], CustomHotKey(keyCode: 2, modifiers: 2048))
+    }
+
+    func testFSRSIntervalFormatting() {
+        XCTAssertEqual(FSRSScheduler.formatIntervalDays(0), "< 10 分钟")
+        XCTAssertEqual(FSRSScheduler.formatIntervalDays(1), "1 天")
+        XCTAssertEqual(FSRSScheduler.formatIntervalDays(8), "8 天")
+        XCTAssertEqual(FSRSScheduler.formatIntervalDays(36), "1.2 月")
+        XCTAssertEqual(FSRSScheduler.formatIntervalDays(365), "12 月")
+    }
+
+    func testVocabUndoBatchSavedSentencesAndExtendedStats() async throws {
+        let dir = try makeTempDir()
+        let store = try UserStore(path: dir.appendingPathComponent("user.sqlite").path)
+        let now = Date()
+
+        let c1 = try await store.collect(CollectRequest(word: "efficient", lemma: "efficient", normalizedLemma: "efficient", context: "It is efficient.", sourceApp: "Safari", tags: ["CET6"], now: now))
+        let c2 = try await store.collect(CollectRequest(word: "abandon", lemma: "abandon", normalizedLemma: "abandon", context: "Never abandon hope.", sourceApp: "Preview", tags: ["IELTS"], now: now))
+
+        // Undo delete
+        try await store.deleteVocab(vocabID: c1.vocabID, now: now)
+        let afterDelete = try await store.fetchVocab(filter: .active)
+        XCTAssertEqual(afterDelete.count, 1)
+        try await store.restoreVocab(vocabID: c1.vocabID, now: now)
+        let afterRestore = try await store.fetchVocab(filter: .active)
+        XCTAssertEqual(afterRestore.count, 2)
+
+        // Batch add tag & fetchAllTags
+        try await store.batchAddTag(vocabIDs: [c1.vocabID, c2.vocabID], tag: "高频", now: now)
+        let tags = try await store.fetchAllTags()
+        XCTAssertEqual(tags.first?.tag, "高频")
+        XCTAssertEqual(tags.first?.count, 2)
+
+        // Filter counts & card meta
+        let counts = try await store.fetchFilterCounts(now: now)
+        XCTAssertEqual(counts[.active], 2)
+        let meta = try await store.fetchVocabCardMeta()
+        XCTAssertEqual(meta.count, 2)
+
+        // Review logs & extended stats
+        let scheduler = FSRSScheduler()
+        _ = try await store.applyReview(vocabID: c1.vocabID, rating: .again, mode: .flashcard, now: now, config: SchedulerConfig(), scheduler: scheduler)
+        _ = try await store.applyReview(vocabID: c2.vocabID, rating: .good, mode: .flashcard, now: now, config: SchedulerConfig(), scheduler: scheduler)
+        let logs = try await store.fetchReviewLogs(for: c1.vocabID)
+        XCTAssertEqual(logs.count, 1)
+        XCTAssertEqual(logs.first?.rating, .again)
+
+        let ext = try await store.fetchExtendedStats(days: 30, now: now)
+        XCTAssertEqual(ext.ratingBreakdown.again, 1)
+        XCTAssertEqual(ext.ratingBreakdown.good, 1)
+        XCTAssertEqual(ext.hardestWords.first?.word, "efficient")
+        XCTAssertEqual(ext.topSourceApps.count, 2)
+
+        // Saved sentences fetch + delete + restore
+        let sent = try await store.saveSentence(text: "Practice makes perfect.", translation: "熟能生巧。", sourceApp: "LexiFlow", now: now)
+        XCTAssertNotNil(sent)
+        var sentences = try await store.fetchSavedSentences()
+        XCTAssertEqual(sentences.count, 1)
+        try await store.deleteSavedSentence(id: sent!.id, now: now)
+        sentences = try await store.fetchSavedSentences()
+        XCTAssertEqual(sentences.count, 0)
+        try await store.restoreSavedSentence(id: sent!.id, now: now)
+        sentences = try await store.fetchSavedSentences()
+        XCTAssertEqual(sentences.count, 1)
+    }
+
 }

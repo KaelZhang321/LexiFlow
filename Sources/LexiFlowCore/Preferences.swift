@@ -1,6 +1,17 @@
 import Foundation
 import CryptoKit
 
+/// 自定义全局快捷键配置（Carbon keyCode + modifiers）。
+public struct CustomHotKey: Codable, Sendable, Equatable {
+    public var keyCode: UInt32
+    public var modifiers: UInt32
+
+    public init(keyCode: UInt32, modifiers: UInt32) {
+        self.keyCode = keyCode
+        self.modifiers = modifiers
+    }
+}
+
 /// 应用偏好（UserDefaults 中以 JSON Data 存储）。新增字段必须 decodeIfPresent 提供默认值。
 public struct AppPreferences: Codable, Sendable, Equatable {
     public var clipboardFallbackEnabled: Bool = true
@@ -13,7 +24,11 @@ public struct AppPreferences: Codable, Sendable, Equatable {
     public var trialStartedAt: Date?
     public var hasCompletedFirstBackup: Bool = false
     public var appearance: String = "system"
-    public var translateSourceRatio: Double = 0.24
+    public var accentStyle: String = "indigo"          // "indigo" | "system"
+    public var fontScale: String = "standard"          // "small" | "standard" | "large"
+    public var defaultHomeSection: String = "auto"     // "auto" | "today" | "translate"
+    public var customHotKeys: [String: CustomHotKey] = [:]
+    public var translateSourceRatio: Double = 0.40
     public var panelPosition: String = "mouse"
     public var neuralVoice: String = "heart"
     public var autoTranslateDirection: Bool = true
@@ -41,7 +56,11 @@ public struct AppPreferences: Codable, Sendable, Equatable {
         trialStartedAt = try c.decodeIfPresent(Date.self, forKey: .trialStartedAt)
         hasCompletedFirstBackup = try c.decodeIfPresent(Bool.self, forKey: .hasCompletedFirstBackup) ?? false
         appearance = try c.decodeIfPresent(String.self, forKey: .appearance) ?? "system"
-        translateSourceRatio = try c.decodeIfPresent(Double.self, forKey: .translateSourceRatio) ?? 0.24
+        accentStyle = try c.decodeIfPresent(String.self, forKey: .accentStyle) ?? "indigo"
+        fontScale = try c.decodeIfPresent(String.self, forKey: .fontScale) ?? "standard"
+        defaultHomeSection = try c.decodeIfPresent(String.self, forKey: .defaultHomeSection) ?? "auto"
+        customHotKeys = try c.decodeIfPresent([String: CustomHotKey].self, forKey: .customHotKeys) ?? [:]
+        translateSourceRatio = try c.decodeIfPresent(Double.self, forKey: .translateSourceRatio) ?? 0.40
         panelPosition = try c.decodeIfPresent(String.self, forKey: .panelPosition) ?? "mouse"
         neuralVoice = try c.decodeIfPresent(String.self, forKey: .neuralVoice) ?? "heart"
         autoTranslateDirection = try c.decodeIfPresent(Bool.self, forKey: .autoTranslateDirection) ?? true
@@ -53,6 +72,14 @@ public struct AppPreferences: Codable, Sendable, Equatable {
         aiBaseURL = try c.decodeIfPresent(String.self, forKey: .aiBaseURL) ?? "https://api.openai.com/v1"
         aiModel = try c.decodeIfPresent(String.self, forKey: .aiModel) ?? "gpt-4o-mini"
         aiAnthropicVersion = try c.decodeIfPresent(String.self, forKey: .aiAnthropicVersion) ?? "2023-06-01"
+    }
+
+    public var fontScaleMultiplier: Double {
+        switch fontScale {
+        case "small": return 0.92
+        case "large": return 1.15
+        default: return 1.0
+        }
     }
 
     public var schedulerConfig: SchedulerConfig {
