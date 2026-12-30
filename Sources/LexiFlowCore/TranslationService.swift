@@ -26,6 +26,14 @@ public struct TranslationResult: Sendable, Equatable {
     public let cached: Bool
     /// Google 免费翻译返回的附加词典备选释义（如按词性分组的同义译文）
     public let alternatives: [String]
+    /// Google 返回的音标/拼音（dt=rm）
+    public let phonetic: String?
+    /// Google 返回的英文权威定义（dt=md）
+    public let googleDefinitions: [String]
+    /// Google 返回的同义词（dt=ss）
+    public let googleSynonyms: [String]
+    /// Google 返回的官方例句（dt=ex）
+    public let googleExamples: [String]
 
     public init(text: String,
                 sourceLang: String,
@@ -33,7 +41,11 @@ public struct TranslationResult: Sendable, Equatable {
                 engineID: String = "apple",
                 wasCleaned: Bool = false,
                 cached: Bool = false,
-                alternatives: [String] = []) {
+                alternatives: [String] = [],
+                phonetic: String? = nil,
+                googleDefinitions: [String] = [],
+                googleSynonyms: [String] = [],
+                googleExamples: [String] = []) {
         self.text = text
         self.sourceLang = sourceLang
         self.targetLang = targetLang
@@ -41,6 +53,10 @@ public struct TranslationResult: Sendable, Equatable {
         self.wasCleaned = wasCleaned
         self.cached = cached
         self.alternatives = alternatives
+        self.phonetic = phonetic
+        self.googleDefinitions = googleDefinitions
+        self.googleSynonyms = googleSynonyms
+        self.googleExamples = googleExamples
     }
 }
 
@@ -72,6 +88,10 @@ public enum GoogleFreeTranslationClient {
             URLQueryItem(name: "tl", value: tl),
             URLQueryItem(name: "dt", value: "t"),
             URLQueryItem(name: "dt", value: "bd"),
+            URLQueryItem(name: "dt", value: "md"),
+            URLQueryItem(name: "dt", value: "ss"),
+            URLQueryItem(name: "dt", value: "ex"),
+            URLQueryItem(name: "dt", value: "rm"),
             URLQueryItem(name: "q", value: trimmed)
         ]
         guard let url = components.url else {
@@ -99,9 +119,15 @@ public enum GoogleFreeTranslationClient {
         }
 
         var translatedParts: [String] = []
+        var phonetic: String? = nil
         for seg in segments {
-            if let arr = seg as? [Any], let piece = arr.first as? String, !piece.isEmpty {
+            guard let arr = seg as? [Any] else { continue }
+            if let piece = arr.first as? String, !piece.isEmpty {
                 translatedParts.append(piece)
+            } else if arr.count >= 4, let srcPhonetic = arr[3] as? String, !srcPhonetic.isEmpty {
+                phonetic = srcPhonetic
+            } else if arr.count >= 3, let tgtPhonetic = arr[2] as? String, !tgtPhonetic.isEmpty, phonetic == nil {
+                phonetic = tgtPhonetic
             }
         }
         let mainText = translatedParts.joined().trimmingCharacters(in: .whitespacesAndNewlines)
@@ -109,7 +135,7 @@ public enum GoogleFreeTranslationClient {
             throw LexiError.translationFailed(reason: "Google 翻译结果为空")
         }
 
-        // 解析可选词典备选数据（root[1]）
+        // 1. 词典备选释义（root[1]）
         var alternatives: [String] = []
         if root.count > 1, let dictGroups = root[1] as? [Any] {
             for group in dictGroups {
@@ -118,8 +144,59 @@ public enum GoogleFreeTranslationClient {
                       arr.count > 1,
                       let terms = arr[1] as? [String],
                       !terms.isEmpty else { continue }
-                let preview = terms.prefix(4).joined(separator: "、")
+                let preview = terms.prefix(6).joined(separator: "、")
                 alternatives.append("\(pos): \(preview)")
+            }
+        }
+
+        // 2. 同义词（root[11], dt=ss）
+        var googleSynonyms: [String] = []
+        var seenSyn = Set<String>()
+        if root.count > 11, let synGroups = root[11] as? [Any] {
+            for group in synGroups {
+                guard let arr = group as? [Any], arr.count > 1, let clusters = arr[1] as? [Any] else { continue }
+                for cluster in clusters {
+                    guard let cArr = cluster as? [Any], let words = cArr.first as? [String] else { continue }
+                    for w in words {
+                        let cleaned = w.trimmingCharacters(in: .whitespacesAndNewlines)
+                        if !cleaned.isEmpty, seenSyn.insert(cleaned.lowercased()).inserted {
+                            googleSynonyms.append(cleaned)
+                            if googleSynonyms.count >= 15 { break }
+                        }
+                    }
+                    if googleSynonyms.count >= 15 { break }
+                }
+                if googleSynonyms.count >= 15 { break }
+            }
+        }
+
+        // 3. 英文权威定义（root[12], dt=md）
+        var googleDefinitions: [String] = []
+        if root.count > 12, let defGroups = root[12] as? [Any] {
+            for group in defGroups {
+                guard let arr = group as? [Any],
+                      let pos = arr.first as? String,
+                      arr.count > 1,
+                      let defs = arr[1] as? [Any] else { continue }
+                for d in defs.prefix(3) {
+                    guard let dArr = d as? [Any], let gloss = dArr.first as? String, !gloss.isEmpty else { continue }
+                    googleDefinitions.append("[\(pos)] \(gloss)")
+                }
+            }
+        }
+
+        // 4. 官方例句（root[13], dt=ex）
+        var googleExamples: [String] = []
+        if root.count > 13, let exRoot = root[13] as? [Any], let exList = exRoot.first as? [Any] {
+            for item in exList.prefix(6) {
+                guard let arr = item as? [Any], let raw = arr.first as? String, !raw.isEmpty else { continue }
+                let clean = raw
+                    .replacingOccurrences(of: "<b>", with: "")
+                    .replacingOccurrences(of: "</b>", with: "")
+                    .trimmingCharacters(in: .whitespacesAndNewlines)
+                if !clean.isEmpty {
+                    googleExamples.append(clean)
+                }
             }
         }
 
@@ -130,7 +207,11 @@ public enum GoogleFreeTranslationClient {
             engineID: "google-free",
             wasCleaned: wasCleaned,
             cached: false,
-            alternatives: alternatives
+            alternatives: alternatives,
+            phonetic: phonetic,
+            googleDefinitions: googleDefinitions,
+            googleSynonyms: googleSynonyms,
+            googleExamples: googleExamples
         )
     }
 }

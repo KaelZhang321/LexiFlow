@@ -218,6 +218,7 @@ final class AppModel: ObservableObject {
     @Published var translateOutput = ""
     @Published var translateEngineID = ""
     @Published var translateAlternatives: [String] = []
+    @Published var translateResult: TranslationResult?
     @Published var cleanedText: CleanedText?
     @Published var isTranslating = false
     @Published var translateError: String?

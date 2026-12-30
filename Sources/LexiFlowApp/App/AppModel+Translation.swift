@@ -66,6 +66,7 @@ extension AppModel {
         translateOutput = ""
         translateEngineID = ""
         translateAlternatives = []
+        translateResult = nil
         translateError = nil
         cleanedText = nil
         translateLookup = nil
@@ -101,6 +102,7 @@ extension AppModel {
                 self.translateOutput = result.text
                 self.translateEngineID = result.engineID
                 self.translateAlternatives = result.alternatives
+                self.translateResult = result
                 if !PanelViewModel.isWordLike(text) {
                     self.sentenceAnalysis = SentenceAnalyzer.analyze(sentence: cleaned.text)
                 } else {
@@ -203,6 +205,7 @@ extension AppModel {
             translateOutput = ""
         translateEngineID = ""
         translateAlternatives = []
+        translateResult = nil
             cleanedText = nil
             translateError = nil
             translateLookup = nil
@@ -345,6 +348,7 @@ extension AppModel {
         translateOutput = ""
         translateEngineID = ""
         translateAlternatives = []
+        translateResult = nil
         translateError = nil
     }
 }

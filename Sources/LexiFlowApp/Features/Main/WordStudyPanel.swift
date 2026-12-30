@@ -83,8 +83,11 @@ struct WordStudyPanel<Footer: View>: View {
     private var isEnglishEntry: Bool { entry.language == "en" }
 
     private var allExamples: [WordExample] {
+        let googleEx: [WordExample] = (activeGoogleResult?.googleExamples ?? []).map { sentence in
+            WordExample(en: sentence, zh: "", source: "Google 免费翻译", category: "Google 官方例句")
+        }
         let extra = userExamples ?? appModel.translateUserExamples
-        return entry.examples + extra
+        return googleEx + entry.examples + extra
     }
 
     private var roots: [RootAffix] {
@@ -608,17 +611,25 @@ struct WordStudyPanel<Footer: View>: View {
                 }
             }
 
-            if appModel.translateEntry?.normalizedWord == entry.normalizedWord,
-               !appModel.translateOutput.isEmpty {
+            if let gResult = activeGoogleResult {
                 VStack(alignment: .leading, spacing: LFSpacing.xs) {
-                    sourceTag(appModel.translateEngineID == "google-free" ? "Google 免费翻译" : "Apple 本地翻译", accent: true)
-                    Text(appModel.translateOutput)
+                    sourceTag(gResult.engineID == "google-free" ? "Google 免费翻译" : "Apple 本地翻译", accent: true)
+                    Text(gResult.text)
                         .font(LFFont.bodyLarge(scale: scale))
                         .foregroundStyle(LFColor.textPrimary)
                         .textSelection(.enabled)
-                    if !appModel.translateAlternatives.isEmpty {
-                        ForEach(appModel.translateAlternatives, id: \.self) { alt in
+                    if !gResult.alternatives.isEmpty {
+                        ForEach(gResult.alternatives, id: \.self) { alt in
                             Text(alt)
+                                .font(LFFont.footnote(scale: scale))
+                                .foregroundStyle(LFColor.textSecondary)
+                                .textSelection(.enabled)
+                        }
+                    }
+                    if !gResult.googleDefinitions.isEmpty {
+                        Divider().overlay(LFColor.borderSubtle)
+                        ForEach(gResult.googleDefinitions.prefix(3), id: \.self) { def in
+                            Text(def)
                                 .font(LFFont.footnote(scale: scale))
                                 .foregroundStyle(LFColor.textSecondary)
                                 .textSelection(.enabled)
@@ -900,6 +911,27 @@ struct WordStudyPanel<Footer: View>: View {
         VStack(alignment: .leading, spacing: LFSpacing.md) {
             LFSectionHeader(title: "近义词与反义词") {
                 sourceTag("WordNet 3.1 · OEWN 2026")
+            }
+            if let gSyns = activeGoogleResult?.googleSynonyms, !gSyns.isEmpty {
+                VStack(alignment: .leading, spacing: LFSpacing.xs) {
+                    sourceTag("Google 免费翻译 · 同义词", accent: true)
+                    LazyVGrid(columns: [GridItem(.adaptive(minimum: 110), spacing: LFSpacing.xs, alignment: .leading)], alignment: .leading, spacing: LFSpacing.xs) {
+                        ForEach(gSyns, id: \.self) { syn in
+                            Button {
+                                selectRelated(syn)
+                            } label: {
+                                Text(syn)
+                                    .font(LFFont.footnote(scale: scale, weight: .medium))
+                                    .foregroundStyle(LFColor.textPrimary)
+                                    .padding(.horizontal, LFSpacing.sm)
+                                    .padding(.vertical, 4)
+                                    .background(LFColor.accentSoft)
+                                    .clipShape(Capsule())
+                            }
+                            .buttonStyle(.plain)
+                        }
+                    }
+                }
             }
             LFRelationGrid(
                 relations: entry.relations,
@@ -1310,6 +1342,14 @@ struct WordStudyPanel<Footer: View>: View {
             }
         }
         .help(filled == 3 ? "核心搭配" : (filled == 2 ? "常用搭配" : "进阶搭配"))
+    }
+
+    private var activeGoogleResult: TranslationResult? {
+        guard let res = appModel.translateResult,
+              appModel.translateInput.trimmed.normalizedWordKey == entry.normalizedWord else {
+            return nil
+        }
+        return res
     }
 
     private func sourceTag(_ text: String, accent: Bool = false) -> some View {
