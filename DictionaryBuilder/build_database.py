@@ -807,8 +807,7 @@ def build(
                 if word not in known_words:
                     continue
                 ety = record.get("etymology")
-                if ety and len(ety) > 140:
-                    ety = ety[:140] + "…"
+                # 完整保留词源文本，不做截断或省略号处理。
                 if ety and word not in etymology_words:
                     etymology_words.add(word)
                     kaikki_etymology_rows.append(

@@ -76,18 +76,18 @@ Builder: `DictionaryBuilder/` (Python 3.11+, build-time only, never shipped in a
 
 ### 3.3 当前构建统计（2026-12-30，builder 2.1.0）
 
-- `dictionary_entries` / `words`：54,780（英文；ECDICT rank≤40000 扩充 + 音标/关系增强）
-- `definitions`：153,700
-- `word_forms`：41,962
-- `word_relations`（WordNet 3.1 + OEWN 2026：synonym/antonym/hypernym/hyponym/similar/derived）：218,664
-- `example_sentences`：28,658；`examples`（Tatoeba + Kaikki）：108,745
-- `collocations`（Tatoeba 二元组）：29,837
-- `pronunciations`（CMUdict US + ipa-dict en_UK/en_US + ECDICT fallback）：75,861
-- `etymologies`（Kaikki）：33,141
+- `dictionary_entries` / `words`：46,505（英文；ECDICT rank≤32000 扩充 + 音标/关系增强）
+- `definitions`：133,735
+- `word_forms`：37,783
+- `word_relations`（WordNet 3.1 + OEWN 2026：synonym/antonym/hypernym/hyponym/similar/derived）：192,812
+- `example_sentences`：27,995；`examples`（Tatoeba + Kaikki）：110,316
+- `collocations`（Tatoeba 二元组）：29,177
+- `pronunciations`（CMUdict US + ipa-dict en_UK/en_US + ECDICT fallback）：65,821
+- `etymologies`（Kaikki，完整无截断）：34,979
 - `morphemes`：174（36 前缀 + 38 后缀 + 100 词根，人工整理）
 - `source_licenses`：11（8 bundled + 2 planned + 1 system）
 - `media_resources`：0（外部资源仅存官方链接元信息）
-- `dictionary_fts`：54,780
+- `dictionary_fts`：46,505
 - 单词配图：`Resources/word_images.json`（Unicode CLDR，4,326 词）
 - CC-CEDICT 独立扩展包：`Resources/packs/cc-cedict.jsonl.gz`（121,902 条中→英词条；CC BY-SA 4.0）
 - 校验：`validate_database` → `ok=True, issues=0`
