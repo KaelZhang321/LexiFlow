@@ -216,6 +216,8 @@ final class AppModel: ObservableObject {
     @Published var translatePair: LanguagePair = .enToZh
     @Published var translateInput = ""
     @Published var translateOutput = ""
+    @Published var translateEngineID = ""
+    @Published var translateAlternatives: [String] = []
     @Published var cleanedText: CleanedText?
     @Published var isTranslating = false
     @Published var translateError: String?

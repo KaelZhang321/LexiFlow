@@ -598,11 +598,37 @@ struct WordStudyPanel<Footer: View>: View {
     private var definitionsCard: some View {
         VStack(alignment: .leading, spacing: LFSpacing.md) {
             LFSectionHeader(title: "释义") {
-                if let src = entry.phoneticSource, !src.isEmpty {
-                    Text(src)
-                        .font(LFFont.caption(scale: scale, weight: .regular))
-                        .foregroundStyle(LFColor.textTertiary)
+                HStack(spacing: LFSpacing.xs) {
+                    sourceTag(entry.source.name.isEmpty ? "ECDICT 本地词典" : entry.source.name)
+                    if let src = entry.phoneticSource, !src.isEmpty {
+                        Text(src)
+                            .font(LFFont.caption(scale: scale, weight: .regular))
+                            .foregroundStyle(LFColor.textTertiary)
+                    }
                 }
+            }
+
+            if appModel.translateEntry?.normalizedWord == entry.normalizedWord,
+               !appModel.translateOutput.isEmpty {
+                VStack(alignment: .leading, spacing: LFSpacing.xs) {
+                    sourceTag(appModel.translateEngineID == "google-free" ? "Google 免费翻译" : "Apple 本地翻译", accent: true)
+                    Text(appModel.translateOutput)
+                        .font(LFFont.bodyLarge(scale: scale))
+                        .foregroundStyle(LFColor.textPrimary)
+                        .textSelection(.enabled)
+                    if !appModel.translateAlternatives.isEmpty {
+                        ForEach(appModel.translateAlternatives, id: \.self) { alt in
+                            Text(alt)
+                                .font(LFFont.footnote(scale: scale))
+                                .foregroundStyle(LFColor.textSecondary)
+                                .textSelection(.enabled)
+                        }
+                    }
+                }
+                .padding(LFSpacing.md)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(LFColor.fill)
+                .clipShape(RoundedRectangle(cornerRadius: LFRadius.md, style: .continuous))
             }
             if !groups.isEmpty {
                 DefinitionListView(groups: groups, maxSensesPerGroup: 8)
@@ -860,7 +886,9 @@ struct WordStudyPanel<Footer: View>: View {
 
     private var rootsCard: some View {
         VStack(alignment: .leading, spacing: LFSpacing.md) {
-            LFSectionHeader(title: "词根词缀")
+            LFSectionHeader(title: "词根词缀") {
+                sourceTag("LexiFlow 词根库")
+            }
             LFRootFormula(roots: roots)
         }
         .lfCard(padding: LFSpacing.xl, cornerRadius: LFRadius.lg, elevation: .e0)
@@ -870,7 +898,9 @@ struct WordStudyPanel<Footer: View>: View {
 
     private var relationsCard: some View {
         VStack(alignment: .leading, spacing: LFSpacing.md) {
-            LFSectionHeader(title: "近义词与反义词")
+            LFSectionHeader(title: "近义词与反义词") {
+                sourceTag("WordNet 3.1 · OEWN 2026")
+            }
             LFRelationGrid(
                 relations: entry.relations,
                 glosses: glossesMap,
@@ -908,7 +938,9 @@ struct WordStudyPanel<Footer: View>: View {
             LFSectionHeader(
                 title: "高频词语搭配",
                 count: allItems.isEmpty ? entry.collocations.count : allItems.count
-            )
+            ) {
+                sourceTag("Tatoeba · Kaikki 语料")
+            }
             if !allItems.isEmpty {
                 if slots.count > 2 {
                     ScrollView(.horizontal, showsIndicators: false) {
@@ -1069,7 +1101,9 @@ struct WordStudyPanel<Footer: View>: View {
 
     private var formsCard: some View {
         VStack(alignment: .leading, spacing: LFSpacing.md) {
-            LFSectionHeader(title: "词形变化")
+            LFSectionHeader(title: "词形变化") {
+                sourceTag("ECDICT 词形库")
+            }
             VStack(alignment: .leading, spacing: LFSpacing.sm) {
                 ForEach(Array(formItems.enumerated()), id: \.offset) { _, item in
                     HStack(alignment: .firstTextBaseline, spacing: LFSpacing.sm) {
@@ -1098,7 +1132,9 @@ struct WordStudyPanel<Footer: View>: View {
 
     private var etymologyMemoryCard: some View {
         VStack(alignment: .leading, spacing: LFSpacing.md) {
-            LFSectionHeader(title: "历史词源与记忆")
+            LFSectionHeader(title: "历史词源与记忆") {
+                sourceTag("Wiktionary · Kaikki")
+            }
 
             if let etymology = entry.etymology, !etymology.isEmpty {
                 VStack(alignment: .leading, spacing: 6) {
@@ -1274,6 +1310,16 @@ struct WordStudyPanel<Footer: View>: View {
             }
         }
         .help(filled == 3 ? "核心搭配" : (filled == 2 ? "常用搭配" : "进阶搭配"))
+    }
+
+    private func sourceTag(_ text: String, accent: Bool = false) -> some View {
+        Text("出自：\(text)")
+            .font(LFFont.caption(scale: scale, weight: .medium))
+            .foregroundStyle(accent ? LFColor.accent : LFColor.textTertiary)
+            .padding(.horizontal, LFSpacing.xs)
+            .padding(.vertical, 2)
+            .background(accent ? LFColor.accentSoft : LFColor.fill)
+            .clipShape(RoundedRectangle(cornerRadius: LFRadius.xs, style: .continuous))
     }
 }
 

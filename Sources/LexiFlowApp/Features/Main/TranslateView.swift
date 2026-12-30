@@ -577,6 +577,16 @@ struct TranslateView: View {
                 bilingualAlignedCard
             } else {
                 VStack(alignment: .leading, spacing: LFSpacing.md) {
+                    HStack {
+                        Text(appModel.translateEngineID == "google-free" ? "Google 免费翻译" : (appModel.translateEngineID == "apple" ? "Apple 本地离线翻译" : "译文"))
+                            .font(LFFont.caption(scale: scale, weight: .semibold))
+                            .foregroundStyle(LFColor.accent)
+                            .padding(.horizontal, LFSpacing.xs)
+                            .padding(.vertical, 2)
+                            .background(LFColor.accentSoft)
+                            .clipShape(RoundedRectangle(cornerRadius: LFRadius.xs, style: .continuous))
+                        Spacer()
+                    }
                     if appModel.translatePair == .zhToEn {
                         LFInteractiveWordWrap(sentence: appModel.translateOutput, serif: true, fontSize: 15)
                             .environmentObject(appModel)
@@ -587,6 +597,17 @@ struct TranslateView: View {
                             .lfBodyLargeLineSpacing()
                             .textSelection(.enabled)
                             .frame(maxWidth: .infinity, alignment: .leading)
+                    }
+                    if !appModel.translateAlternatives.isEmpty {
+                        Divider().overlay(LFColor.borderSubtle)
+                        VStack(alignment: .leading, spacing: 4) {
+                            ForEach(appModel.translateAlternatives, id: \.self) { alt in
+                                Text(alt)
+                                    .font(LFFont.footnote(scale: scale))
+                                    .foregroundStyle(LFColor.textSecondary)
+                                    .textSelection(.enabled)
+                            }
+                        }
                     }
                 }
                 .lfCard(padding: LFSpacing.xl, cornerRadius: LFRadius.lg, elevation: .e0)

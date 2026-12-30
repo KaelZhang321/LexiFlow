@@ -64,6 +64,8 @@ extension AppModel {
         translateLookupToken += 1
         let lookupToken = translateLookupToken
         translateOutput = ""
+        translateEngineID = ""
+        translateAlternatives = []
         translateError = nil
         cleanedText = nil
         translateLookup = nil
@@ -97,6 +99,8 @@ extension AppModel {
                 )
                 if Task.isCancelled { return }
                 self.translateOutput = result.text
+                self.translateEngineID = result.engineID
+                self.translateAlternatives = result.alternatives
                 if !PanelViewModel.isWordLike(text) {
                     self.sentenceAnalysis = SentenceAnalyzer.analyze(sentence: cleaned.text)
                 } else {
@@ -197,6 +201,8 @@ extension AppModel {
             translateDocumentName = extracted.fileName
             translateInput = truncated ? String(extracted.text.prefix(limit)) : extracted.text
             translateOutput = ""
+        translateEngineID = ""
+        translateAlternatives = []
             cleanedText = nil
             translateError = nil
             translateLookup = nil
@@ -337,6 +343,8 @@ extension AppModel {
         translateInput = cleaned.original
         cleanedText = nil
         translateOutput = ""
+        translateEngineID = ""
+        translateAlternatives = []
         translateError = nil
     }
 }
