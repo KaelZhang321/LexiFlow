@@ -18,8 +18,8 @@ public actor DictionaryStore {
         self.connection = conn
         entryCache.countLimit = 500
         outcomeCache.countLimit = 300
-        self.hasExamplesTable = ((try? conn.scalarInt("SELECT COUNT(*) FROM sqlite_master WHERE type='table' AND name='example_sentences'")) ?? 0) > 0
-        self.hasCollocationsTable = ((try? conn.scalarInt("SELECT COUNT(*) FROM sqlite_master WHERE type='table' AND name='collocations'")) ?? 0) > 0
+        self.hasExamplesTable = ((try? conn.scalarInt("SELECT COUNT(*) AS v FROM sqlite_master WHERE type='table' AND name='example_sentences'")) ?? 0) > 0
+        self.hasCollocationsTable = ((try? conn.scalarInt("SELECT COUNT(*) AS v FROM sqlite_master WHERE type='table' AND name='collocations'")) ?? 0) > 0
         let collocationColumns = (try? conn.query("PRAGMA table_info(collocations)"))?.compactMap { $0.string("name") } ?? []
         self.hasCollocationMeta = collocationColumns.contains("pos_group") && collocationColumns.contains("translation_zh")
         let (map, list) = try Self.loadSources(from: conn)

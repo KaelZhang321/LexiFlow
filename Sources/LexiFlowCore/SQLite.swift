@@ -135,7 +135,9 @@ public final class SQLiteConnection {
     }
 
     public func scalarInt(_ sql: String, bind: [SQLValue] = []) throws -> Int {
-        try query(sql, bind: bind).first?.int("v") ?? 0
+        guard let row = try query(sql, bind: bind).first else { return 0 }
+        if let v = row.int("v") { return v }
+        return row.allKeys.first.flatMap { row.int($0) } ?? 0
     }
 
     public func transaction(_ body: () throws -> Void) throws {
