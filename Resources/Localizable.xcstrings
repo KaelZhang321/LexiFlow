@@ -7800,6 +7800,856 @@
           }
         }
       }
+    },
+    "请输入 API Key": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "请输入 API Key"
+          }
+        }
+      }
+    },
+    "API Key 已保存到本机钥匙串": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "API Key 已保存到本机钥匙串"
+          }
+        }
+      }
+    },
+    "保存 API Key 失败": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "保存 API Key 失败"
+          }
+        }
+      }
+    },
+    "已清除本机保存的 API Key": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已清除本机保存的 API Key"
+          }
+        }
+      }
+    },
+    "请先保存有效的 API Key（Ollama 可不填）": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "请先保存有效的 API Key（Ollama 可不填）"
+          }
+        }
+      }
+    },
+    "正在测试连接…": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在测试连接…"
+          }
+        }
+      }
+    },
+    "AI 连接测试成功": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AI 连接测试成功"
+          }
+        }
+      }
+    },
+    "AI 连接测试失败": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AI 连接测试失败"
+          }
+        }
+      }
+    },
+    "AI 助手未启用，请先在 设置 → AI 助手 中开启并配置。": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AI 助手未启用，请先在 设置 → AI 助手 中开启并配置。"
+          }
+        }
+      }
+    },
+    "尚未配置 API Key，请先在 设置 → AI 助手 中保存密钥。": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "尚未配置 API Key，请先在 设置 → AI 助手 中保存密钥。"
+          }
+        }
+      }
+    },
+    "请输入要处理的内容。": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "请输入要处理的内容。"
+          }
+        }
+      }
+    },
+    "确认发送到外部 AI 服务？": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "确认发送到外部 AI 服务？"
+          }
+        }
+      }
+    },
+    "确认发送": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "确认发送"
+          }
+        }
+      }
+    },
+    "AI 助手": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AI 助手"
+          }
+        }
+      }
+    },
+    "独立候选内容，不覆盖原文与译文；发送前需确认，结果仅供学习参考，不代表词典释义。": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "独立候选内容，不覆盖原文与译文；发送前需确认，结果仅供学习参考，不代表词典释义。"
+          }
+        }
+      }
+    },
+    "关闭": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "关闭"
+          }
+        }
+      }
+    },
+    "尚未保存 API Key；请先在设置中完成 AI 配置。": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "尚未保存 API Key；请先在设置中完成 AI 配置。"
+          }
+        }
+      }
+    },
+    "AI 助手尚未启用，请先在设置中开启并配置提供商与模型。": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AI 助手尚未启用，请先在设置中开启并配置提供商与模型。"
+          }
+        }
+      }
+    },
+    "打开 AI 设置": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "打开 AI 设置"
+          }
+        }
+      }
+    },
+    "任务": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "任务"
+          }
+        }
+      }
+    },
+    "AI 任务": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AI 任务"
+          }
+        }
+      }
+    },
+    "输入": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "输入"
+          }
+        }
+      }
+    },
+    "上下文 / 参考内容（可选）": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "上下文 / 参考内容（可选）"
+          }
+        }
+      }
+    },
+    "生成中…": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "生成中…"
+          }
+        }
+      }
+    },
+    "生成": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "生成"
+          }
+        }
+      }
+    },
+    "停止": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "停止"
+          }
+        }
+      }
+    },
+    "重新生成": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "重新生成"
+          }
+        }
+      }
+    },
+    "清除": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "清除"
+          }
+        }
+      }
+    },
+    "请求前会再次确认发送内容": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "请求前会再次确认发送内容"
+          }
+        }
+      }
+    },
+    "AI 生成内容": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AI 生成内容"
+          }
+        }
+      }
+    },
+    "仅供参考，不代表词典释义": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "仅供参考，不代表词典释义"
+          }
+        }
+      }
+    },
+    "本地缓存": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "本地缓存"
+          }
+        }
+      }
+    },
+    "已复制 AI 结果": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已复制 AI 结果"
+          }
+        }
+      }
+    },
+    "复制结果": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "复制结果"
+          }
+        }
+      }
+    },
+    "正在等待 AI 响应…": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在等待 AI 响应…"
+          }
+        }
+      }
+    },
+    "生成的解释会显示在这里，并明确标注为 AI 生成。": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "生成的解释会显示在这里，并明确标注为 AI 生成。"
+          }
+        }
+      }
+    },
+    "AI 助手（BYOK）": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AI 助手（BYOK）"
+          }
+        }
+      }
+    },
+    "自带密钥调用外部模型；发送前确认、结果标注 AI 生成，失败不影响本地功能": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "自带密钥调用外部模型；发送前确认、结果标注 AI 生成，失败不影响本地功能"
+          }
+        }
+      }
+    },
+    "已启用": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已启用"
+          }
+        }
+      }
+    },
+    "未启用": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未启用"
+          }
+        }
+      }
+    },
+    "启用 AI 助手": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "启用 AI 助手"
+          }
+        }
+      }
+    },
+    "服务商": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "服务商"
+          }
+        }
+      }
+    },
+    "AI 服务地址": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AI 服务地址"
+          }
+        }
+      }
+    },
+    "模型": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "模型"
+          }
+        }
+      }
+    },
+    "AI 模型": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AI 模型"
+          }
+        }
+      }
+    },
+    "输入 API Key（仅保存到本机钥匙串）": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "输入 API Key（仅保存到本机钥匙串）"
+          }
+        }
+      }
+    },
+    "保存密钥": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "保存密钥"
+          }
+        }
+      }
+    },
+    "API Key 已保存在 macOS 钥匙串，不写入偏好、日志或备份": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "API Key 已保存在 macOS 钥匙串，不写入偏好、日志或备份"
+          }
+        }
+      }
+    },
+    "API Key 未保存（Ollama 本地服务可留空）": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "API Key 未保存（Ollama 本地服务可留空）"
+          }
+        }
+      }
+    },
+    "测试连接": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "测试连接"
+          }
+        }
+      }
+    },
+    "连接成功": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "连接成功"
+          }
+        }
+      }
+    },
+    "隐私说明：AI 助手默认关闭。仅在你点击生成并在确认弹窗中允许后，输入与上下文才会发送到所选服务商（Ollama 可指向本机）；AI 结果独立显示在 AI 助手面板，不覆盖原文、译文或词典释义，并明确标注为 AI 生成。": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "隐私说明：AI 助手默认关闭。仅在你点击生成并在确认弹窗中允许后，输入与上下文才会发送到所选服务商（Ollama 可指向本机）；AI 结果独立显示在 AI 助手面板，不覆盖原文、译文或词典释义，并明确标注为 AI 生成。"
+          }
+        }
+      }
+    },
+    "文本仅在本机处理；词典、例句、发音与微课均在本地生成，不收集任何内容。AI 助手为可选外部能力，仅在你确认后发送。": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "文本仅在本机处理；词典、例句、发音与微课均在本地生成，不收集任何内容。AI 助手为可选外部能力，仅在你确认后发送。"
+          }
+        }
+      }
+    },
+    "AI 讲解": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AI 讲解"
+          }
+        }
+      }
+    },
+    "词根词缀：": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "词根词缀："
+          }
+        }
+      }
+    },
+    "例句：": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "例句："
+          }
+        }
+      }
+    },
+    "AI 造句": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AI 造句"
+          }
+        }
+      }
+    },
+    "OpenAI 兼容": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "OpenAI 兼容"
+          }
+        }
+      }
+    },
+    "Ollama（本地）": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ollama（本地）"
+          }
+        }
+      }
+    },
+    "AI 单词讲解": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AI 单词讲解"
+          }
+        }
+      }
+    },
+    "AI 语境解释": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AI 语境解释"
+          }
+        }
+      }
+    },
+    "AI 润色": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AI 润色"
+          }
+        }
+      }
+    },
+    "AI 语法解析": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AI 语法解析"
+          }
+        }
+      }
+    },
+    "AI 近义词辨析": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AI 近义词辨析"
+          }
+        }
+      }
+    },
+    "AI 错词分析": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AI 错词分析"
+          }
+        }
+      }
+    },
+    "AI 生成阅读": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AI 生成阅读"
+          }
+        }
+      }
+    },
+    "输入英语单词或短语，例如 abandon": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "输入英语单词或短语，例如 abandon"
+          }
+        }
+      }
+    },
+    "输入要解释的句子或段落（可在下方补充上下文）": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "输入要解释的句子或段落（可在下方补充上下文）"
+          }
+        }
+      }
+    },
+    "输入需要润色的英文或中文表达": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "输入需要润色的英文或中文表达"
+          }
+        }
+      }
+    },
+    "输入需要语法解析的英文句子": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "输入需要语法解析的英文句子"
+          }
+        }
+      }
+    },
+    "输入近期错词 / 复习记录（每行一个词或一条记录）": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "输入近期错词 / 复习记录（每行一个词或一条记录）"
+          }
+        }
+      }
+    },
+    "输入阅读主题或关键词，例如 AI and education": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "输入阅读主题或关键词，例如 AI and education"
+          }
+        }
+      }
+    },
+    "你是 LexiFlow 的英语学习助手。请使用简体中文解释，必要时保留英文原词；输出结构清晰的 Markdown，避免冗长寒暄。不要编造词典来源或引用；不确定时明确说明。": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "你是 LexiFlow 的英语学习助手。请使用简体中文解释，必要时保留英文原词；输出结构清晰的 Markdown，避免冗长寒暄。不要编造词典来源或引用；不确定时明确说明。"
+          }
+        }
+      }
+    },
+    "\n任务：讲解给定单词。必须包含：1) 核心释义与常见词性；2) 词根词缀与构词记忆；3) 近义词与反义词（各列 3-5 个并区分用法）；4) 常见搭配；5) 两个地道双语例句；6) 易错点或记忆技巧。": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "\n任务：讲解给定单词。必须包含：1) 核心释义与常见词性；2) 词根词缀与构词记忆；3) 近义词与反义词（各列 3-5 个并区分用法）；4) 常见搭配；5) 两个地道双语例句；6) 易错点或记忆技巧。"
+          }
+        }
+      }
+    },
+    "\n任务：结合给定上下文解释输入内容的含义，分析语法结构、关键搭配与地道用法，并给出一个可迁移例句。": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "\n任务：结合给定上下文解释输入内容的含义，分析语法结构、关键搭配与地道用法，并给出一个可迁移例句。"
+          }
+        }
+      }
+    },
+    "\n任务：润色输入表达。先给出“润色版”，再列出关键修改及理由，最后给出更地道/正式的替代表达。保持原意，不添加原文没有的信息。": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "\n任务：润色输入表达。先给出“润色版”，再列出关键修改及理由，最后给出更地道/正式的替代表达。保持原意，不添加原文没有的信息。"
+          }
+        }
+      }
+    },
+    "\n任务：解析句子的语法：主干、句子成分、时态语态、从句/非谓语、关键搭配；最后用一句话说明如何仿写。": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "\n任务：解析句子的语法：主干、句子成分、时态语态、从句/非谓语、关键搭配；最后用一句话说明如何仿写。"
+          }
+        }
+      }
+    },
+    "\n任务：围绕输入单词或结构，写出 3 个由易到难、语境不同的英文例句，每句附中文翻译，并标注一个可替换表达。": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "\n任务：围绕输入单词或结构，写出 3 个由易到难、语境不同的英文例句，每句附中文翻译，并标注一个可替换表达。"
+          }
+        }
+      }
+    },
+    "\n任务：对输入单词及其常见近义词做辨析：列出每个词的核心含义、语气强弱、典型搭配、一个例句，并给出选择建议。": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "\n任务：对输入单词及其常见近义词做辨析：列出每个词的核心含义、语气强弱、典型搭配、一个例句，并给出选择建议。"
+          }
+        }
+      }
+    },
+    "\n任务：根据提供的复习/错词记录，归纳 3-5 个最可能的学习薄弱点，分析错误模式，并给出接下来 7 天的可执行复习计划。": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "\n任务：根据提供的复习/错词记录，归纳 3-5 个最可能的学习薄弱点，分析错误模式，并给出接下来 7 天的可执行复习计划。"
+          }
+        }
+      }
+    },
+    "\n任务：围绕主题生成一篇约 180-240 词的英文短文（CEFR B1-B2），随后列出 6 个带中文释义的重点词汇、2 个理解题（附答案），并说明可以重点学习的 2 个句型。": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "\n任务：围绕主题生成一篇约 180-240 词的英文短文（CEFR B1-B2），随后列出 6 个带中文释义的重点词汇、2 个理解题（附答案），并说明可以重点学习的 2 个句型。"
+          }
+        }
+      }
+    },
+    "尚未配置 API Key，请先在设置 → AI 助手中保存密钥。": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "尚未配置 API Key，请先在设置 → AI 助手中保存密钥。"
+          }
+        }
+      }
+    },
+    "AI 服务地址无效，请在设置中检查 Base URL。": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AI 服务地址无效，请在设置中检查 Base URL。"
+          }
+        }
+      }
+    },
+    "AI 服务返回了无法识别的响应。": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AI 服务返回了无法识别的响应。"
+          }
+        }
+      }
+    },
+    "AI 服务返回了空内容。": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AI 服务返回了空内容。"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

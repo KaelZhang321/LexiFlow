@@ -20,6 +20,12 @@ public struct AppPreferences: Codable, Sendable, Equatable {
     public var autoCollectAfterLookup: Bool = false
     public var doubleClickLookupEnabled: Bool = false
     public var doubleClickExcludedBundleIDs: [String] = []
+    // AI BYOK（自带密钥）设置；密钥不在此处保存，仅保存非敏感配置。
+    public var aiEnabled: Bool = false
+    public var aiProvider: String = "openai"
+    public var aiBaseURL: String = "https://api.openai.com/v1"
+    public var aiModel: String = "gpt-4o-mini"
+    public var aiAnthropicVersion: String = "2023-06-01"
 
     public init() {}
 
@@ -42,6 +48,11 @@ public struct AppPreferences: Codable, Sendable, Equatable {
         autoCollectAfterLookup = try c.decodeIfPresent(Bool.self, forKey: .autoCollectAfterLookup) ?? false
         doubleClickLookupEnabled = try c.decodeIfPresent(Bool.self, forKey: .doubleClickLookupEnabled) ?? false
         doubleClickExcludedBundleIDs = try c.decodeIfPresent([String].self, forKey: .doubleClickExcludedBundleIDs) ?? []
+        aiEnabled = try c.decodeIfPresent(Bool.self, forKey: .aiEnabled) ?? false
+        aiProvider = try c.decodeIfPresent(String.self, forKey: .aiProvider) ?? "openai"
+        aiBaseURL = try c.decodeIfPresent(String.self, forKey: .aiBaseURL) ?? "https://api.openai.com/v1"
+        aiModel = try c.decodeIfPresent(String.self, forKey: .aiModel) ?? "gpt-4o-mini"
+        aiAnthropicVersion = try c.decodeIfPresent(String.self, forKey: .aiAnthropicVersion) ?? "2023-06-01"
     }
 
     public var schedulerConfig: SchedulerConfig {

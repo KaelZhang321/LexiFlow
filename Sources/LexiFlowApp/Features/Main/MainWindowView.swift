@@ -37,6 +37,10 @@ struct MainWindowView: View {
                 .environmentObject(appModel)
                 .frame(minWidth: 760, idealWidth: 820, minHeight: 620, idealHeight: 680)
         }
+        .sheet(isPresented: $appModel.showAIAssistant) {
+            AIAssistantView()
+                .environmentObject(appModel)
+        }
         .sheet(isPresented: $appModel.showLessonPlayer) {
             if let entry = appModel.translateEntry {
                 WordLessonVideoView(entry: entry)

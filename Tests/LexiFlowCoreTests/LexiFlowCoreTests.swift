@@ -664,4 +664,69 @@ final class LexiFlowCoreTests: XCTestCase {
         XCTAssertEqual(cleared, 1)
     }
 
+    // MARK: AI BYOK
+
+    func testAIProviderAndTaskCatalog() {
+        XCTAssertEqual(AIProviderKind.allCases.count, 3)
+        XCTAssertTrue(AIProviderKind.openAICompatible.requiresAPIKey)
+        XCTAssertFalse(AIProviderKind.ollama.requiresAPIKey)
+        XCTAssertEqual(AITaskType.allCases.count, 8)
+        let message = AITaskType.wordExplanation.userMessage(input: "abandon", context: "四级词汇")
+        XCTAssertTrue(message.contains("abandon"))
+        XCTAssertTrue(message.contains("四级词汇"))
+        XCTAssertTrue(AITaskType.wordExplanation.systemPrompt.contains("词根词缀"))
+        XCTAssertTrue(AITaskType.wordExplanation.systemPrompt.contains("近义词"))
+    }
+
+    func testAIClientCacheKeyDeterministic() {
+        let a = AIClient.cacheKey(task: .explainContext, provider: .openAICompatible,
+                                  baseURL: "https://api.openai.com/v1", model: "gpt-4o-mini",
+                                  input: "Hello world", context: "ctx")
+        let b = AIClient.cacheKey(task: .explainContext, provider: .openAICompatible,
+                                  baseURL: "https://api.openai.com/v1", model: "gpt-4o-mini",
+                                  input: "  Hello world  ", context: "ctx")
+        let c = AIClient.cacheKey(task: .explainContext, provider: .openAICompatible,
+                                  baseURL: "https://api.openai.com/v1", model: "gpt-4o",
+                                  input: "Hello world", context: "ctx")
+        XCTAssertEqual(a, b)
+        XCTAssertNotEqual(a, c)
+        XCTAssertEqual(a.count, 64)
+    }
+
+    func testPreferencesAIFieldsRoundTrip() {
+        XCTAssertFalse(AppPreferences().aiEnabled)
+        XCTAssertEqual(AppPreferences().aiProvider, "openai")
+        var prefs = AppPreferences()
+        prefs.aiEnabled = true
+        prefs.aiProvider = "anthropic"
+        prefs.aiBaseURL = "https://api.anthropic.com"
+        prefs.aiModel = "claude-3-5-haiku-latest"
+        let decoded = PreferencesCodec.decode(PreferencesCodec.encode(prefs))
+        XCTAssertTrue(decoded.aiEnabled)
+        XCTAssertEqual(decoded.aiProvider, "anthropic")
+        XCTAssertEqual(decoded.aiBaseURL, "https://api.anthropic.com")
+        XCTAssertEqual(decoded.aiModel, "claude-3-5-haiku-latest")
+        let legacy = PreferencesCodec.decode(Data("{\"clipboardFallbackEnabled\":false}".utf8))
+        XCTAssertFalse(legacy.aiEnabled)
+        XCTAssertEqual(legacy.aiProvider, "openai")
+    }
+
+    func testUserStoreAICacheRoundTrip() async throws {
+        let dir = try makeTempDir()
+        let store = try UserStore(path: dir.appendingPathComponent("user.sqlite").path)
+        let key = AIClient.cacheKey(task: .wordExplanation, provider: .openAICompatible,
+                                    baseURL: "https://api.openai.com/v1", model: "gpt-4o-mini",
+                                    input: "abandon", context: "")
+        let saved = try await store.saveAIResult(cacheKey: key, taskType: "wordExplanation",
+                                                 model: "gpt-4o-mini", sourceHash: "hash",
+                                                 resultMarkdown: "AI 讲解结果")
+        XCTAssertTrue(saved)
+        let cached = try await store.aiCachedResult(cacheKey: key)
+        XCTAssertEqual(cached, "AI 讲解结果")
+        let cleared = try await store.clearAICache()
+        XCTAssertEqual(cleared, 1)
+        let after = try await store.aiCachedResult(cacheKey: key)
+        XCTAssertNil(after)
+    }
+
 }

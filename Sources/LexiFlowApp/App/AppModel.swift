@@ -73,6 +73,21 @@ final class AppModel: ObservableObject {
     private let licenseKeychain = KeychainStore(service: "com.lexiflow.app.license")
     private var bootstrapped = false
 
+    // MARK: AI BYOK
+    @Published var showAIAssistant = false
+    @Published var aiTask: AITaskType = .explainContext
+    @Published var aiInput = ""
+    @Published var aiContext = ""
+    @Published var aiOutput = ""
+    @Published var aiIsStreaming = false
+    @Published var aiError: String?
+    @Published var aiLastUsedCache = false
+    @Published var aiTestStatus: String?
+    @Published var aiKeyStored = false
+    @Published var aiKeyInput = ""
+    let aiKeychain = KeychainStore(service: "com.lexiflow.app.ai")
+    var aiTaskHandle: Task<Void, Never>?
+
     // MARK: Vocabulary
     @Published var vocab: [VocabItem] = []
     @Published var vocabSearch = ""
@@ -127,6 +142,7 @@ final class AppModel: ObservableObject {
         } else {
             prefs = AppPreferences()
         }
+        aiKeyStored = !((aiKeychain.read() ?? "").trimmed.isEmpty)
         activationObserver = NotificationCenter.default.addObserver(
             forName: NSApplication.didBecomeActiveNotification,
             object: nil,

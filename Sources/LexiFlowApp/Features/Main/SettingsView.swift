@@ -17,6 +17,7 @@ struct SettingsView: View {
                 learningSection
                 voiceSection
                 floatingPanelSection
+                aiSection
                 dataSection
                 licenseSection
                 aboutSection
@@ -462,6 +463,133 @@ struct SettingsView: View {
     }
 
     // MARK: Data
+
+    private var aiSection: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            HStack {
+                SectionTitle(title: "AI 助手（BYOK）", subtitle: "自带密钥调用外部模型；发送前确认、结果标注 AI 生成，失败不影响本地功能")
+                Spacer()
+                MetaChip(text: appModel.prefs.aiEnabled ? "已启用" : "未启用",
+                         tint: appModel.prefs.aiEnabled ? Theme.success : Theme.textSecondary)
+            }
+
+            HStack(spacing: 10) {
+                Text("启用 AI 助手")
+                    .font(.system(size: 13))
+                    .foregroundStyle(Theme.textPrimary)
+                Spacer()
+                Toggle("", isOn: Binding(
+                    get: { appModel.prefs.aiEnabled },
+                    set: { value in appModel.updatePrefs { $0.aiEnabled = value } }
+                ))
+                .labelsHidden()
+                .accessibilityLabel("启用 AI 助手")
+            }
+
+            HStack(spacing: 10) {
+                Text("服务商")
+                    .font(.system(size: 13))
+                    .foregroundStyle(Theme.textPrimary)
+                Spacer()
+                Picker("服务商", selection: Binding(
+                    get: { appModel.aiProviderKind },
+                    set: { provider in appModel.setAIProvider(provider) }
+                )) {
+                    ForEach(AIProviderKind.allCases) { provider in
+                        Text(provider.title).tag(provider)
+                    }
+                }
+                .labelsHidden()
+                .frame(width: 240)
+            }
+
+            aiTextFieldRow(title: "Base URL",
+                           placeholder: appModel.aiProviderKind.defaultBaseURL,
+                           text: Binding(
+                            get: { appModel.prefs.aiBaseURL },
+                            set: { value in appModel.updatePrefs { $0.aiBaseURL = value } }
+                           ),
+                           accessibility: "AI 服务地址")
+
+            aiTextFieldRow(title: "模型",
+                           placeholder: appModel.aiProviderKind.defaultModel,
+                           text: Binding(
+                            get: { appModel.prefs.aiModel },
+                            set: { value in appModel.updatePrefs { $0.aiModel = value } }
+                           ),
+                           accessibility: "AI 模型")
+
+            HStack(spacing: 8) {
+                SecureField("输入 API Key（仅保存到本机钥匙串）", text: $appModel.aiKeyInput)
+                    .textFieldStyle(.plain)
+                    .font(.system(size: 12.5, design: .monospaced))
+                    .padding(.horizontal, 9)
+                    .padding(.vertical, 7)
+                    .background(Theme.fill)
+                    .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+                    .accessibilityLabel("AI API Key")
+                Button("保存密钥") {
+                    appModel.saveAIKey()
+                }
+                .buttonStyle(PrimaryButtonStyle())
+                Button("清除") {
+                    appModel.clearAIKey()
+                }
+                .buttonStyle(GhostButtonStyle())
+                .disabled(!appModel.aiKeyStored)
+            }
+
+            HStack(spacing: 8) {
+                Image(systemName: appModel.aiKeyStored ? "checkmark.seal.fill" : "key")
+                    .font(.system(size: 11.5))
+                    .foregroundStyle(appModel.aiKeyStored ? Theme.success : Theme.textTertiary)
+                Text(appModel.aiKeyStored
+                     ? "API Key 已保存在 macOS 钥匙串，不写入偏好、日志或备份"
+                     : "API Key 未保存（Ollama 本地服务可留空）")
+                    .font(.system(size: 11.5))
+                    .foregroundStyle(Theme.textSecondary)
+                Spacer()
+                Button {
+                    Task { await appModel.testAIConnection() }
+                } label: {
+                    Label("测试连接", systemImage: "antenna.radiowaves.left.and.right")
+                }
+                .buttonStyle(SecondaryButtonStyle())
+            }
+
+            if let status = appModel.aiTestStatus, !status.isEmpty {
+                Text(status)
+                    .font(.system(size: 11.5))
+                    .foregroundStyle(status.hasPrefix("连接成功") ? Theme.success : Theme.textSecondary)
+                    .textSelection(.enabled)
+            }
+
+            Text("隐私说明：AI 助手默认关闭。仅在你点击生成并在确认弹窗中允许后，输入与上下文才会发送到所选服务商（Ollama 可指向本机）；AI 结果独立显示在 AI 助手面板，不覆盖原文、译文或词典释义，并明确标注为 AI 生成。")
+                .font(.system(size: 11.5))
+                .foregroundStyle(Theme.textTertiary)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .cardBackground()
+    }
+
+    private func aiTextFieldRow(title: String, placeholder: String, text: Binding<String>, accessibility: String) -> some View {
+        HStack(spacing: 10) {
+            Text(title)
+                .font(.system(size: 13))
+                .foregroundStyle(Theme.textPrimary)
+            Spacer()
+            TextField(placeholder, text: text)
+                .textFieldStyle(.plain)
+                .font(.system(size: 12.5, design: .monospaced))
+                .padding(.horizontal, 9)
+                .padding(.vertical, 7)
+                .frame(width: 420)
+                .background(Theme.fill)
+                .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+                .accessibilityLabel(accessibility)
+        }
+    }
 
     private var dataSection: some View {
         VStack(alignment: .leading, spacing: 12) {

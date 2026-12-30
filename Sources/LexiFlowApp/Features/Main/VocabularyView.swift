@@ -484,6 +484,30 @@ struct VocabularyView: View {
 
     private func actionsSection(_ item: VocabItem) -> some View {
         HStack(spacing: 10) {
+            Button {
+                var parts: [String] = []
+                if let zh = appModel.selectedEntry?.definitionZH, !zh.isEmpty { parts.append("词典释义：\(zh)") }
+                if let en = appModel.selectedEntry?.definitionEN, !en.isEmpty { parts.append("英文释义：\(String(en.prefix(400)))") }
+                for context in appModel.selectedContexts.prefix(3) {
+                    parts.append("语境：\(context.sentence)" + (context.sentenceTranslation.map { "（\($0)）" } ?? ""))
+                }
+                appModel.presentAIAssistant(task: .wordExplanation, input: item.word, context: parts.joined(separator: "\n"))
+            } label: {
+                Label("AI 讲解", systemImage: "sparkles")
+            }
+            .buttonStyle(SecondaryButtonStyle())
+
+            Button {
+                var parts: [String] = []
+                for context in appModel.selectedContexts.prefix(3) {
+                    parts.append("语境：\(context.sentence)" + (context.sentenceTranslation.map { "（\($0)）" } ?? ""))
+                }
+                appModel.presentAIAssistant(task: .sentenceMaking, input: item.word, context: parts.joined(separator: "\n"))
+            } label: {
+                Label("AI 造句", systemImage: "square.and.pencil")
+            }
+            .buttonStyle(SecondaryButtonStyle())
+
             Button(item.isArchived ? "取消归档" : "归档") {
                 Task { await appModel.archiveSelected(!item.isArchived) }
             }

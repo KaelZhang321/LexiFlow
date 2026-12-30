@@ -41,6 +41,17 @@ struct KeychainStore {
         return status == errSecSuccess
     }
 
+    @discardableResult
+    func delete(account: String = "default") -> Bool {
+        let query: [String: Any] = [
+            kSecClass as String: kSecClassGenericPassword,
+            kSecAttrService as String: service,
+            kSecAttrAccount as String: account
+        ]
+        let status = SecItemDelete(query as CFDictionary)
+        return status == errSecSuccess || status == errSecItemNotFound
+    }
+
 }
 
 enum AppPaths {

@@ -499,6 +499,20 @@ struct LearningView: View {
     @ViewBuilder
     private func revealedContent(_ card: DueCard) -> some View {
         VStack(alignment: .leading, spacing: 10) {
+            HStack {
+                Spacer()
+                Button {
+                    var parts: [String] = []
+                    if let preview = card.definitionPreview, !preview.isEmpty { parts.append("释义：\(preview)") }
+                    if let context = card.contexts.first {
+                        parts.append("语境：\(context.sentence)" + (context.sentenceTranslation.map { "（\($0)）" } ?? ""))
+                    }
+                    appModel.presentAIAssistant(task: .wordExplanation, input: card.word, context: parts.joined(separator: "\n"))
+                } label: {
+                    Label("AI 讲解", systemImage: "sparkles")
+                }
+                .buttonStyle(GhostButtonStyle())
+            }
             if let preview = card.definitionPreview, !preview.isEmpty {
                 let groups = DictionaryDefinitionFormatter.parseChinese(preview)
                 if !groups.isEmpty {

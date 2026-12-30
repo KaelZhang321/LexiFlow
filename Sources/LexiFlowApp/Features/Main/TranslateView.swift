@@ -305,6 +305,18 @@ struct TranslateView: View {
                     .font(.system(size: 11))
                     .foregroundStyle(Theme.textTertiary)
                 Spacer()
+                Button {
+                    let isWord = PanelViewModel.isWordLike(appModel.translateInput)
+                    let context = isWord
+                        ? (appModel.translateEntry?.definitionZH ?? "")
+                        : appModel.translateOutput
+                    appModel.presentAIAssistant(task: isWord ? .wordExplanation : .explainContext,
+                                                input: appModel.translateInput,
+                                                context: context)
+                } label: {
+                    Label("AI 助手", systemImage: "sparkles")
+                }
+                .buttonStyle(GhostButtonStyle())
                 if !appModel.translateOutput.isEmpty {
                     if !PanelViewModel.isWordLike(appModel.translateInput) {
                         Button {
@@ -657,10 +669,10 @@ struct TranslateView: View {
             Image(systemName: "lock.shield")
                 .font(.system(size: 11.5))
                 .foregroundStyle(Theme.textSecondary)
-            Text("文本仅在本机处理；词根词缀、例句与语法来自本地数据，发音由系统语音合成，微课离线生成，不收集任何内容。")
+            Text("文本仅在本机处理；词典、例句、发音与微课均在本地生成，不收集任何内容。AI 助手为可选外部能力，仅在你确认后发送。")
                 .font(.system(size: 11.5))
                 .foregroundStyle(Theme.textSecondary)
-                .lineLimit(1)
+                .lineLimit(2)
             Spacer()
         }
     }

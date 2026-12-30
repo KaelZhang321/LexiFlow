@@ -840,6 +840,35 @@ public actor UserStore {
         return Int(before)
     }
 
+    // MARK: AI cache
+
+    public func aiCachedResult(cacheKey: String) throws -> String? {
+        try connection.query(
+            "SELECT result_markdown FROM ai_cache WHERE cache_key = ? LIMIT 1",
+            bind: [.text(cacheKey)]
+        ).first?.string("result_markdown")
+    }
+
+    @discardableResult
+    public func saveAIResult(cacheKey: String, taskType: String, model: String,
+                             sourceHash: String, resultMarkdown: String,
+                             now: Date = Date()) throws -> Bool {
+        try connection.run("""
+            INSERT OR REPLACE INTO ai_cache (id, cache_key, task_type, model, source_hash, result_markdown, created_at)
+            VALUES (?, ?, ?, ?, ?, ?, ?)
+            """, bind: [
+                .text(UUID().uuidString), .text(cacheKey), .text(taskType), .text(model),
+                .text(sourceHash), .text(resultMarkdown), .integer(Int64(now.timeIntervalSince1970))
+            ])
+        return true
+    }
+
+    public func clearAICache() throws -> Int {
+        let before = try connection.scalarInt("SELECT COUNT(*) AS v FROM ai_cache")
+        try connection.run("DELETE FROM ai_cache")
+        return Int(before)
+    }
+
     public func recentLookupQueries(limit: Int = 8) throws -> [String] {
         try connection.query(
             "SELECT query FROM lookup_logs WHERE length(query) <= 40 GROUP BY lower(query) ORDER BY MAX(created_at) DESC LIMIT ?",

@@ -40,6 +40,26 @@ struct WordStudyPanel: View {
         GrammarAdvisor.notes(for: entry)
     }
 
+    private var aiContext: String {
+        var parts: [String] = []
+        if let zh = entry.definitionZH, !zh.isEmpty { parts.append("词典释义：\(zh)") }
+        if let en = entry.definitionEN, !en.isEmpty { parts.append("英文释义：\(String(en.prefix(400)))") }
+        if !roots.isEmpty {
+            parts.append("词根词缀：" + roots.map { "\($0.kind.label) \($0.text)（\($0.meaning)）" }.joined(separator: "；"))
+        }
+        if !synonyms.isEmpty { parts.append("近义词：\(synonyms.prefix(6).joined(separator: ", "))") }
+        if !antonyms.isEmpty { parts.append("反义词：\(antonyms.prefix(6).joined(separator: ", "))") }
+        if !entry.collocations.isEmpty { parts.append("常见搭配：\(entry.collocations.prefix(5).joined(separator: ", "))") }
+        let examples = entry.examples.prefix(3).map { ex in
+            ex.zh.isEmpty ? ex.en : "\(ex.en)（\(ex.zh)）"
+        }
+        if !examples.isEmpty { parts.append("例句：" + examples.joined(separator: " | ")) }
+        if let etymology = entry.etymology, !etymology.isEmpty {
+            parts.append("词源：\(String(etymology.prefix(300)))")
+        }
+        return parts.joined(separator: "\n")
+    }
+
     private var isCollected: Bool {
         appModel.translateCollected || (appModel.translateLookupInfo?.existsInVocab ?? false)
     }
@@ -139,6 +159,13 @@ struct WordStudyPanel: View {
                     Label("搜索讲解视频", systemImage: "safari")
                 }
                 .buttonStyle(GhostButtonStyle())
+
+                Button {
+                    appModel.presentAIAssistant(task: .wordExplanation, input: entry.word, context: aiContext)
+                } label: {
+                    Label("AI 讲解", systemImage: "sparkles")
+                }
+                .buttonStyle(SecondaryButtonStyle())
 
                 Spacer(minLength: 0)
 
