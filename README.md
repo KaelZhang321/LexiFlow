@@ -61,7 +61,7 @@ LexiFlow 不只是“翻译 + 背单词”。它把真实阅读中遇到的内�
 | --- | --- | --- | --- |
 | [ECDICT](https://github.com/skywind3000/ECDICT) | 英汉释义、音标、词频、词形、考试标签 | MIT | 已内置（rank≤32000 扩充），46,505 英文词条 |
 | [CC-CEDICT](https://www.mdbg.net/chinese/dictionary?page=cc-cedict) | 中→英反向查询（拼音 + 英文释义） | CC BY-SA 4.0 | 独立压缩扩展包 `Resources/packs/cc-cedict.jsonl.gz`（121,902 条，避免主库超出 Git 限制） |
-| [Tatoeba](https://tatoeba.org/) | 中英双语例句、搭配语料 | CC BY 2.0 FR | 已内置，27,995 例句 + 18,000 条 POS 分组双语搭配 |
+| [Tatoeba](https://tatoeba.org/) | 中英双语例句、搭配语料 | CC BY 2.0 FR | 已内置，27,995 例句 + 21,664 条 POS 分组双语搭配 |
 | [Princeton WordNet 3.1](https://wordnet.princeton.edu/) | 同义词、反义词、语义关系 | WordNet License | 已内置，~84k 关系 |
 | [Open English WordNet 2026](https://github.com/globalwordnet/english-wordnet) | 现代同义/反义关系与英文释义补充 | CC BY 4.0 | 已内置，~76k 关系 |
 | [CMU Pronouncing Dictionary](https://github.com/cmusphinx/cmudict) | 美式音素、IPA、音节 | BSD-2-Clause | 已内置 |
@@ -70,7 +70,7 @@ LexiFlow 不只是“翻译 + 背单词”。它把真实阅读中遇到的内�
 | macOS AVSpeechSynthesizer | 美式/英式朗读兜底（非真人录音） | 系统框架 | 系统内置 |
 | FreeDict、Common Voice | 多语种双语补充、语音语料 | 逐源独立许可 | 数据结构与注册已就绪，规划导入 |
 
-当前数据统计：**46,505** 词条 · **133,735** 结构化释义 · **192,812** 语义关系（同义/反义/上下位/相似/派生）· **110,316** 双语/词典例句 · **18,000** POS 分组双语搭配 · **65,821** 发音记录 · **34,979** 完整词源（无截断）· **174** 词根词缀 · **11** 条来源许可登记 · CC-CEDICT 扩展包 **121,902** 条中→英词条。
+当前数据统计：**46,505** 词条 · **133,735** 结构化释义 · **192,812** 语义关系（同义/反义/上下位/相似/派生）· **110,316** 双语/词典例句 · **21,664** POS 分组双语搭配（覆盖 9,331 词） · **65,821** 发音记录 · **34,979** 完整词源（无截断）· **174** 词根词缀 · **11** 条来源许可登记 · CC-CEDICT 扩展包 **121,902** 条中→英词条。
 
 > 词库构建由独立的 Python ETL（`DictionaryBuilder/`）完成，不进入 App 运行时；许可审计与质量校验是构建门禁。详见 [数据规范](docs/LexiFlow-Open-Dictionary-Data-Specification.md) 与 [THIRD_PARTY_NOTICES.md](Resources/THIRD_PARTY_NOTICES.md)。
 

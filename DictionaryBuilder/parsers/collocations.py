@@ -410,7 +410,7 @@ def build_collocations(
         top_word = rank_map.get(target, 10**9) <= 3000
         for (group, _canonical), variant_counter in patterns[target].items():
             total_count = sum(variant_counter.values())
-            min_count = 1 if (group == "V." and top_word) else 2
+            min_count = 1 if top_word else 2
             if total_count < min_count:
                 continue
             phrase = max(

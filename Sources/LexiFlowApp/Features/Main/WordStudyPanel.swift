@@ -156,7 +156,7 @@ struct WordStudyPanel<Footer: View>: View {
         case .examples: return !allExamples.isEmpty
         case .roots: return !roots.isEmpty
         case .relations: return !entry.relations.isEmpty
-        case .collocations: return !entry.collocationItems.isEmpty || !entry.collocations.isEmpty
+        case .collocations: return isEnglishEntry || !entry.collocationItems.isEmpty || !entry.collocations.isEmpty
         case .forms: return !formItems.isEmpty
         case .etymology: return isEnglishEntry || !(entry.etymology ?? "").isEmpty
         case .grammar: return !grammarNotes.isEmpty
@@ -937,6 +937,10 @@ struct WordStudyPanel<Footer: View>: View {
                         }
                     }
                 }
+            } else if entry.collocations.isEmpty {
+                Text("暂无语料搭配数据，可在右侧 AI 助手中生成该词的常用搭配。")
+                    .font(LFFont.callout(scale: scale))
+                    .foregroundStyle(LFColor.textTertiary)
             } else {
                 LazyVGrid(
                     columns: [GridItem(.adaptive(minimum: 150), spacing: LFSpacing.sm, alignment: .leading)],

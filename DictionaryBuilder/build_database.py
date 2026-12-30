@@ -867,7 +867,7 @@ def build(
                 parts = raw.rstrip("\n").split("\t")
                 if parts and parts[0].strip():
                     sentences.append(parts[0].strip())
-    collocation_rows = build_collocations(entries, forms, sentences, max_rows=18000)
+    collocation_rows = build_collocations(entries, forms, sentences, max_rows=26000)
     conn.executemany(
         "INSERT OR IGNORE INTO collocations(entry_word, phrase, frequency, source, pos_group, translation_zh) "
         "VALUES (?, ?, ?, ?, ?, ?)",
