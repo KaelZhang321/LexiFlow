@@ -173,4 +173,65 @@ extension AppModel {
         }
     }
 
+
+    func translateExampleText(_ text: String) async -> String? {
+        let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { return nil }
+        do {
+            let result = try await translationService.translate(text: trimmed, source: "en", target: "zh-Hans", wasCleaned: false)
+            return result.text
+        } catch {
+            return nil
+        }
+    }
+    func setDailyReminder(enabled: Bool) async {
+        let granted = await reminderService.scheduleDailyReminder(enabled: enabled, dueCount: stats.dueReview)
+        updatePrefs { $0.dailyReminderEnabled = enabled && granted }
+        if enabled && !granted {
+            showToast("未获得通知权限，请在系统设置中允许 LexiFlow 通知")
+        } else {
+            showToast(enabled ? "已开启每日 20:00 复习提醒" : "已关闭每日复习提醒")
+        }
+    }
+
+    func importExternalExamples() async {
+        guard let userStore else { return }
+        let panel = NSOpenPanel()
+        panel.allowsMultipleSelection = false
+        panel.canChooseDirectories = false
+        panel.allowsOtherFileTypes = true
+        panel.allowedContentTypes = [
+            .commaSeparatedText,
+            .tabSeparatedText,
+            .plainText,
+            UTType(filenameExtension: "apkg") ?? .data
+        ]
+        panel.message = "选择 Anki 牌组（.apkg）或 CSV / TSV 例句文件"
+        guard panel.runModal() == .OK, let url = panel.url else { return }
+        do {
+            let parsed = try await Task.detached(priority: .userInitiated) {
+                try ExternalExampleParser.parseFile(url: url)
+            }.value
+            let inserted = try await userStore.saveExternalExamples(parsed.seeds, packName: parsed.name, now: Date())
+            showToast(inserted > 0 ? "已导入 \(inserted) 条例句（\(parsed.name)）" : "没有新的例句（可能已存在）")
+            let word = translateInput.trimmed
+            if !word.isEmpty {
+                translateUserExamples = (try? await userStore.userExamples(for: word.normalizedWordKey)) ?? []
+            }
+        } catch {
+            showToast("导入失败：\(error.localizedDescription)")
+        }
+    }
+
+    func clearExternalExamples() async {
+        guard let userStore else { return }
+        do {
+            let count = try await userStore.clearExternalExamples()
+            translateUserExamples = []
+            showToast("已清空 \(count) 条导入例句")
+        } catch {
+            showToast("清空导入例句失败")
+        }
+    }
+
 }

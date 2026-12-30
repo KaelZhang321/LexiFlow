@@ -252,3 +252,14 @@ KAELTALK_CODESIGN_IDENTITY="kaelShot Local Signing" ./Scripts/build-preview-dmg.
 - 集成 snapper（KaelTalk）的本地 Kokoro 神经语音（FluidAudio / CoreML / ANE）：英文单词、例句与朗读默认使用 Kokoro `af_heart` 自然女声（24kHz WAV），替换原 `AVSpeechSynthesizer` 的机械音；中文/日韩文本或模型不可用时回退 macOS 系统语音，并优先选择最高质量系统 voice。
 - 语音模型优先复用 `~/Library/Application Support/Nexus/Assets/Kokoro-v1.0` 已有资产；设置 → 语音播报显示状态，可试听、下载/取消、重新检测。
 - 新增 `SpeechLanguageRouter`/`NeuralSpeechVoice` 单元测试，共 42 tests；构建脚本改用 SwiftPM Release + 手动组装 `.app`（`Scripts/build-preview-dmg.sh`）以兼容 FluidAudio 包。
+
+## v1.7.0 P0/P1 功能优化
+
+- **P0 词源接入**：`DictionaryStore` 读取 `etymologies` 表（33,141 条 Wiktionary/Kaikki 词源），单词详情“词源与记忆”展示历史词源并标注来源与 CC BY-SA 4.0 / GFDL，不再是“未收录”占位。
+- **P0 词典新表与 FTS5**：英文单词/释义检索优先使用 `dictionary_fts`（FTS5，失败/中文回退 LIKE）；音标读取 `pronunciations`（CMUdict 美式音标 + ECDICT 通用音标）并显示来源；词根词缀合并 `morphemes` 表（174 条）与本地规则。
+- **P0 例句体验**：例句新增词性筛选；无中文翻译的 Kaikki 例句支持“翻译此句（设备端）”（Apple Translation 本地翻译，标注机器翻译）。
+- **P0 外部词库导入**：设置 → 数据与备份支持导入 Anki `.apkg` 与 CSV/TSV 例句包（`ExternalExampleParser` + `user_examples` 表，本地保存并标注来源，需自行确认授权许可），可一键清空导入例句。
+- **P0 学习提醒**：设置 → 浮窗与提醒可开启每日 20:00 系统通知提醒（UserNotifications，本地调度，不依赖账号/网络）。
+- **P0 浮窗增强**：浮窗默认紧凑高度上限 420pt；支持固定图钉（固定后失焦不关闭）；浮窗位置支持跟随鼠标 / 屏幕右上角 / 上次位置；收藏后可“去复习 / 查看生词本 / 撤销收藏”（仅对本次新建词条）。
+- **P1（部分）**：语音播报支持 Heart 自然女声 / Michael 自然男声切换。
+- **尚未完成（P1/P2）**：句子逐句对照、段落双语对照、文档双栏阅读与点击查词、生词本批量/排序/标签撤销与收藏句子管理、设置分类 Tab 与快捷键录制、英文界面本地化、统计细化/口语录音、AI BYOK、OEWN/FreeDict/CC-CEDICT/Common Voice/真人音频导入、应用内备份恢复/CloudKit/Sparkle 公证、性能基准与 UI 自动化测试。

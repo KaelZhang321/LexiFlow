@@ -66,6 +66,7 @@ final class AppModel: ObservableObject {
     private(set) var dictionaryStore: DictionaryStore?
     let translationService = AppleTranslationService()
     let modelAssets = ModelAssetManager()
+    let reminderService = ReminderService()
     private var cancellables = Set<AnyCancellable>()
     let speech = SpeechService()
     let selectionCapture = SelectionCaptureService()
@@ -106,6 +107,7 @@ final class AppModel: ObservableObject {
     @Published var showLessonPlayer = false
     @Published var sentenceAnalysis: SentenceAnalysis?
     @Published var translateRelationGlosses: [String: String] = [:]
+    @Published var translateUserExamples: [WordExample] = []
     @Published var translateBackStack: [TranslateNavigationSnapshot] = []
     @Published var translateDocumentName: String?
     @Published var translationHistory: [TranslationHistoryItem] = []
@@ -138,6 +140,7 @@ final class AppModel: ObservableObject {
     func bootstrap() async {
         guard !bootstrapped else { return }
         bootstrapped = true
+        speech.preferredVoice = NeuralSpeechVoice(rawValue: prefs.neuralVoice) ?? .heart
         modelAssets.objectWillChange
             .sink { [weak self] _ in
                 self?.objectWillChange.send()
@@ -186,6 +189,7 @@ final class AppModel: ObservableObject {
         transform(&next)
         prefs = next
         persistPrefs()
+        speech.preferredVoice = NeuralSpeechVoice(rawValue: next.neuralVoice) ?? .heart
         notifyPrefsChanged()
         refreshTrialState()
         showOnboarding = !next.onboardingCompleted

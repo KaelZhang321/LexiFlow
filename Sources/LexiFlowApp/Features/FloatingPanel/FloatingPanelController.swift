@@ -91,7 +91,7 @@ final class FloatingPanelController: NSObject, NSWindowDelegate {
 
     func show(capture: CaptureResult?) {
         viewModel.show(capture: capture)
-        refreshLayout(forcePosition: !userMoved)
+        refreshLayout(forcePosition: true)
         panel.alphaValue = 0
         panel.orderFrontRegardless()
         NSAnimationContext.runAnimationGroup { context in
@@ -106,7 +106,7 @@ final class FloatingPanelController: NSObject, NSWindowDelegate {
 
     func showManual() {
         viewModel.showManual()
-        refreshLayout(forcePosition: !userMoved)
+        refreshLayout(forcePosition: true)
         panel.alphaValue = 1
         panel.orderFrontRegardless()
         panel.makeKey()
@@ -120,7 +120,7 @@ final class FloatingPanelController: NSObject, NSWindowDelegate {
     private func refreshLayout(forcePosition: Bool = false) {
         guard panel.isVisible || forcePosition else { return }
         let fitting = hosting.sizeThatFits(in: NSSize(width: Theme.panelWidth, height: 2000))
-        let height = min(max(fitting.height, 90), Theme.panelMaxHeight)
+        let height = min(max(fitting.height, 90), min(Theme.panelMaxHeight, 420))
         var frame = panel.frame
         let top = frame.maxY
         frame.size = NSSize(width: Theme.panelWidth, height: height)
@@ -136,12 +136,20 @@ final class FloatingPanelController: NSObject, NSWindowDelegate {
     }
 
     private func targetOrigin(for size: NSSize) -> NSPoint {
-        if userMoved, let saved = savedOrigin(), let screen = screenContaining(point: saved) {
-            return clampedOrigin(saved, size: size, visibleFrame: screen.visibleFrame)
+        let mode = AppModel.shared.prefs.panelPosition
+        if mode == "last", let saved = savedOrigin() {
+            let center = NSPoint(x: saved.x + size.width / 2, y: saved.y + size.height / 2)
+            if let screen = screenContaining(point: center) {
+                return clampedOrigin(saved, size: size, visibleFrame: screen.visibleFrame)
+            }
+        }
+        let screen = screenContaining(point: NSEvent.mouseLocation) ?? NSScreen.main ?? NSScreen.screens.first
+        let visible = screen?.visibleFrame ?? NSRect(x: 0, y: 0, width: 1440, height: 900)
+        if mode == "corner" {
+            let origin = NSPoint(x: visible.maxX - size.width - 16, y: visible.maxY - size.height - 16)
+            return clampedOrigin(origin, size: size, visibleFrame: visible)
         }
         let mouse = NSEvent.mouseLocation
-        let screen = screenContaining(point: mouse) ?? NSScreen.main ?? NSScreen.screens.first
-        let visible = screen?.visibleFrame ?? NSRect(x: 0, y: 0, width: 1440, height: 900)
         var origin = NSPoint(x: mouse.x + 12, y: mouse.y - size.height - 12)
         if origin.x + size.width > visible.maxX - 8 {
             origin.x = mouse.x - size.width - 12
@@ -199,7 +207,7 @@ final class FloatingPanelController: NSObject, NSWindowDelegate {
     }
 
     func windowDidResignKey(_ notification: Notification) {
-        guard panel.isVisible, viewModel.isManual else { return }
+        guard panel.isVisible, !viewModel.isPinned else { return }
         hide()
     }
 }

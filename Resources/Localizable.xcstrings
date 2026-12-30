@@ -7280,6 +7280,456 @@
           }
         }
       }
+    },
+    "未获得通知权限，请在系统设置中允许 LexiFlow 通知": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未获得通知权限，请在系统设置中允许 LexiFlow 通知"
+          }
+        }
+      }
+    },
+    "已开启每日 20:00 复习提醒": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已开启每日 20:00 复习提醒"
+          }
+        }
+      }
+    },
+    "已关闭每日复习提醒": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已关闭每日复习提醒"
+          }
+        }
+      }
+    },
+    "选择 Anki 牌组（.apkg）或 CSV / TSV 例句文件": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "选择 Anki 牌组（.apkg）或 CSV / TSV 例句文件"
+          }
+        }
+      }
+    },
+    "没有新的例句（可能已存在）": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "没有新的例句（可能已存在）"
+          }
+        }
+      }
+    },
+    "清空导入例句失败": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "清空导入例句失败"
+          }
+        }
+      }
+    },
+    "已撤销收藏": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已撤销收藏"
+          }
+        }
+      }
+    },
+    "撤销收藏失败": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "撤销收藏失败"
+          }
+        }
+      }
+    },
+    "取消固定浮窗": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "取消固定浮窗"
+          }
+        }
+      }
+    },
+    "固定浮窗": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "固定浮窗"
+          }
+        }
+      }
+    },
+    "去复习": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "去复习"
+          }
+        }
+      }
+    },
+    "查看生词本": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "查看生词本"
+          }
+        }
+      }
+    },
+    "撤销收藏": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "撤销收藏"
+          }
+        }
+      }
+    },
+    "神经声音": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "神经声音"
+          }
+        }
+      }
+    },
+    "浮窗与提醒": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "浮窗与提醒"
+          }
+        }
+      }
+    },
+    "划词浮窗位置、固定与每日复习提醒": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "划词浮窗位置、固定与每日复习提醒"
+          }
+        }
+      }
+    },
+    "浮窗位置": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "浮窗位置"
+          }
+        }
+      }
+    },
+    "跟随鼠标": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "跟随鼠标"
+          }
+        }
+      }
+    },
+    "屏幕右上角": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "屏幕右上角"
+          }
+        }
+      }
+    },
+    "上次位置": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "上次位置"
+          }
+        }
+      }
+    },
+    "每日复习提醒": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "每日复习提醒"
+          }
+        }
+      }
+    },
+    "每天 20:00 通过系统通知提醒复习；可在系统设置中管理通知权限": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "每天 20:00 通过系统通知提醒复习；可在系统设置中管理通知权限"
+          }
+        }
+      }
+    },
+    "导入外部例句…": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "导入外部例句…"
+          }
+        }
+      }
+    },
+    "清空导入例句": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "清空导入例句"
+          }
+        }
+      }
+    },
+    "CSV 包含词条、标签、备注、查询次数与全部语境；备份文件为一致性 SQLite 快照，不含许可证、钥匙串与设置。外部例句支持 Anki .apkg 与 CSV/TSV，仅保存在本地并标注来源，请自行确认导入内容的授权许可。": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "CSV 包含词条、标签、备注、查询次数与全部语境；备份文件为一致性 SQLite 快照，不含许可证、钥匙串与设置。外部例句支持 Anki .apkg 与 CSV/TSV，仅保存在本地并标注来源，请自行确认导入内容的授权许可。"
+          }
+        }
+      }
+    },
+    "历史词源": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "历史词源"
+          }
+        }
+      }
+    },
+    "词性：全部": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "词性：全部"
+          }
+        }
+      }
+    },
+    "翻译中…": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "翻译中…"
+          }
+        }
+      }
+    },
+    "翻译此句（设备端）": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "翻译此句（设备端）"
+          }
+        }
+      }
+    },
+    "翻译此例句": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "翻译此例句"
+          }
+        }
+      }
+    },
+    "用户导入（请确认来源许可）": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "用户导入（请确认来源许可）"
+          }
+        }
+      }
+    },
+    "用户导入": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "用户导入"
+          }
+        }
+      }
+    },
+    "外部导入": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "外部导入"
+          }
+        }
+      }
+    },
+    "LexiFlow 今日复习": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "LexiFlow 今日复习"
+          }
+        }
+      }
+    },
+    "今天的单词都复习完了，也可以回顾最近收藏的语境。": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "今天的单词都复习完了，也可以回顾最近收藏的语境。"
+          }
+        }
+      }
+    },
+    "CMUdict 美式音标": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "CMUdict 美式音标"
+          }
+        }
+      }
+    },
+    "ECDICT 通用音标": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ECDICT 通用音标"
+          }
+        }
+      }
+    },
+    "音标来源：": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "音标来源："
+          }
+        }
+      }
+    },
+    "不支持的文件类型；请选择 .apkg、CSV 或 TSV 文件": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "不支持的文件类型；请选择 .apkg、CSV 或 TSV 文件"
+          }
+        }
+      }
+    },
+    "文件中没有可导入的例句": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "文件中没有可导入的例句"
+          }
+        }
+      }
+    },
+    "无法解压 Anki 牌组": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法解压 Anki 牌组"
+          }
+        }
+      }
+    },
+    "Anki 牌组中未找到 collection.anki2": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Anki 牌组中未找到 collection.anki2"
+          }
+        }
+      }
+    },
+    "词": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "词"
+          }
+        }
+      }
+    },
+    "例句翻译": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "例句翻译"
+          }
+        }
+      }
+    },
+    "中文": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "中文"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

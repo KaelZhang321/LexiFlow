@@ -34,10 +34,13 @@ final class PanelViewModel: ObservableObject {
     @Published var isTranslating = false
     @Published var isSentenceMode = false
     @Published var isCollecting = false
+    @Published var isPinned = false
+    @Published var lastCollectedIsNew = false
     @Published var manualFocusToken = 0
 
     private unowned let appModel: AppModel
     private var currentSource: CaptureResult?
+    private var lastCollectedVocabID: String?
     private var generation = 0
 
     init(appModel: AppModel) {
@@ -303,6 +306,8 @@ final class PanelViewModel: ObservableObject {
                 let outcome = try await userStore.collect(request)
                 isCollected = true
                 lookupCount = outcome.lookupCount
+                lastCollectedVocabID = outcome.vocabID
+                lastCollectedIsNew = outcome.isNew
                 if outcome.isNew {
                     statusMessage = outcome.contextAdded ? "已按原形 \(displayWord) 收藏并保存语境" : "已按原形 \(displayWord) 收藏"
                 } else if outcome.contextAdded {
@@ -319,6 +324,35 @@ final class PanelViewModel: ObservableObject {
                 statusMessage = "收藏失败：\(error.localizedDescription)"
             }
         }
+    }
+
+    func undoCollect() {
+        guard lastCollectedIsNew, let id = lastCollectedVocabID, let userStore = appModel.userStore else { return }
+        Task {
+            do {
+                try await userStore.deleteVocab(vocabID: id, now: Date())
+                isCollected = false
+                lastCollectedIsNew = false
+                lastCollectedVocabID = nil
+                statusMessage = "已撤销收藏"
+                await appModel.refreshVocab()
+                await appModel.refreshStats()
+                await appModel.refreshRecentLookups()
+            } catch {
+                statusMessage = "撤销收藏失败"
+            }
+        }
+    }
+
+    func openVocabulary() {
+        NotificationCenter.default.post(name: .lexiflowClosePanel, object: nil)
+        appModel.openMainWindow(section: .vocabulary)
+    }
+
+    func openReview() {
+        NotificationCenter.default.post(name: .lexiflowClosePanel, object: nil)
+        appModel.openMainWindow(section: .learning)
+        Task { await appModel.beginReview() }
     }
 
     func openInMainWindow() {

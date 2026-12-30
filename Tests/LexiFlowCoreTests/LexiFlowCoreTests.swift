@@ -577,7 +577,7 @@ final class LexiFlowCoreTests: XCTestCase {
         XCTAssertEqual(choiceOutcome.mode, .choice)
         XCTAssertEqual(choiceOutcome.rating, .good)
         let versionRow = try conn.query("PRAGMA user_version").first
-        XCTAssertEqual(versionRow?.int("user_version"), 3)
+        XCTAssertEqual(versionRow?.int("user_version"), 4)
     }
 
     func testTranslationHistoryRoundTrip() async throws {
@@ -636,6 +636,32 @@ final class LexiFlowCoreTests: XCTestCase {
         XCTAssertEqual(NeuralSpeechVoice.heart.rawValue, "af_heart")
         XCTAssertEqual(NeuralSpeechVoice.michael.rawValue, "am_michael")
         XCTAssertEqual(NeuralSpeechVoice.allCases.count, 2)
+    }
+
+    // MARK: External examples
+
+    func testExternalExampleParserCSV() throws {
+        let dir = try makeTempDir()
+        let url = dir.appendingPathComponent("examples.csv")
+        let csv = "Word,Meaning,Example,Translation\nabandon,放弃,He decided to abandon the plan.,他决定放弃这个计划。\n"
+        try csv.write(to: url, atomically: true, encoding: .utf8)
+        let parsed = try ExternalExampleParser.parseFile(url: url)
+        XCTAssertEqual(parsed.seeds.count, 1)
+        XCTAssertEqual(parsed.seeds.first?.word, "abandon")
+        XCTAssertEqual(parsed.seeds.first?.translation, "他决定放弃这个计划。")
+    }
+
+    func testUserStoreExternalExamplesRoundTrip() async throws {
+        let dir = try makeTempDir()
+        let store = try UserStore(path: dir.appendingPathComponent("user.sqlite").path)
+        let seeds = [ExternalExampleSeed(word: "run", sentence: "I run every morning.", translation: "我每天早上跑步。", source: "测试包")]
+        let inserted = try await store.saveExternalExamples(seeds, packName: "测试包", now: Date())
+        XCTAssertEqual(inserted, 1)
+        let examples = try await store.userExamples(for: "run")
+        XCTAssertEqual(examples.first?.en, "I run every morning.")
+        XCTAssertEqual(examples.first?.category, "外部导入")
+        let cleared = try await store.clearExternalExamples()
+        XCTAssertEqual(cleared, 1)
     }
 
 }

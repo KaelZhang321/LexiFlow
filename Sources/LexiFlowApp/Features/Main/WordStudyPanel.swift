@@ -9,6 +9,9 @@ struct WordStudyPanel: View {
     @State private var selectedExampleCategory = "全部"
     @State private var showAllExamples = false
     @State private var expandedExampleID: String?
+    @State private var selectedExamplePOS = "全部"
+    @State private var exampleTranslations: [String: String] = [:]
+    @State private var translatingExampleIDs = Set<String>()
 
     private var groups: [DefinitionGroup] {
         DictionaryDefinitionFormatter.parseChinese(entry.definitionZH ?? "")
@@ -18,8 +21,19 @@ struct WordStudyPanel: View {
         DictionaryDefinitionFormatter.parseEnglish(entry.definitionEN ?? "")
     }
 
+    private var allExamples: [WordExample] {
+        entry.examples + appModel.translateUserExamples
+    }
+
     private var roots: [RootAffix] {
-        WordRootAnalyzer.analyze(word: entry.word)
+        var result = entry.dictionaryRoots
+        for item in WordRootAnalyzer.analyze(word: entry.word) {
+            if item.kind == .note, !result.isEmpty { continue }
+            if !result.contains(where: { $0.kind == item.kind && $0.text.lowercased() == item.text.lowercased() }) {
+                result.append(item)
+            }
+        }
+        return result
     }
 
     private var grammarNotes: [GrammarNote] {
@@ -103,6 +117,12 @@ struct WordStudyPanel: View {
                 .buttonStyle(isCollected ? AnyButtonStyle(SecondaryButtonStyle()) : AnyButtonStyle(PrimaryButtonStyle()))
                 .disabled(isCollected)
                 .accessibilityLabel(isCollected ? "已收藏到生词本" : "收藏到生词本")
+            }
+
+            if let phoneticSource = entry.phoneticSource, !phoneticSource.isEmpty {
+                Text(phoneticSource)
+                    .font(.system(size: 10.5))
+                    .foregroundStyle(Theme.textTertiary)
             }
 
             HStack(spacing: 8) {
@@ -347,6 +367,23 @@ struct WordStudyPanel: View {
     private var etymologyMemoryCard: some View {
         studyCard(title: "词源与记忆", systemImage: "brain.head.profile") {
             VStack(alignment: .leading, spacing: 10) {
+                if let etymology = entry.etymology, !etymology.isEmpty {
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text("历史词源")
+                            .font(.system(size: 11.5, weight: .semibold))
+                            .foregroundStyle(Theme.textSecondary)
+                        Text(etymology)
+                            .font(.system(size: 13))
+                            .foregroundStyle(Theme.textPrimary)
+                            .fixedSize(horizontal: false, vertical: true)
+                            .textSelection(.enabled)
+                        if let source = entry.etymologySource, !source.isEmpty {
+                            Text("词源来源：\(source)（Wiktionary / Kaikki · CC BY-SA 4.0 / GFDL）")
+                                .font(.system(size: 10.5))
+                                .foregroundStyle(Theme.textTertiary)
+                        }
+                    }
+                }
                 VStack(alignment: .leading, spacing: 4) {
                     Text("构词记忆")
                         .font(.system(size: 11.5, weight: .semibold))
@@ -357,7 +394,7 @@ struct WordStudyPanel: View {
                         .fixedSize(horizontal: false, vertical: true)
                         .textSelection(.enabled)
                 }
-                if !entry.examples.isEmpty, let example = entry.examples.first {
+                if !allExamples.isEmpty, let example = allExamples.first {
                     VStack(alignment: .leading, spacing: 4) {
                         Text("语境记忆")
                             .font(.system(size: 11.5, weight: .semibold))
@@ -399,7 +436,7 @@ struct WordStudyPanel: View {
     }
 
     private var memoryTip: String {
-        if let firstExample = entry.examples.first, !firstExample.en.isEmpty {
+        if let firstExample = allExamples.first, !firstExample.en.isEmpty {
             return "把 \(entry.word) 和真实语境绑定：先回忆原句，再回忆词义。复习时尝试用 \(entry.word) 自己造一个句子。"
         }
         if let note = roots.first(where: { $0.kind == .note }) {
@@ -410,21 +447,35 @@ struct WordStudyPanel: View {
 
     private var exampleCategories: [String] {
         var seen: [String] = []
-        for example in entry.examples {
+        for example in allExamples {
             let category = exampleCategoryLabel(example)
             if !seen.contains(category) { seen.append(category) }
         }
         return seen
     }
 
+    private var examplePOSOptions: [String] {
+        var seen: [String] = []
+        for example in allExamples {
+            if let pos = example.pos, !pos.isEmpty, !seen.contains(pos) { seen.append(pos) }
+        }
+        return seen
+    }
+
     private var filteredExamples: [WordExample] {
-        guard selectedExampleCategory != "全部" else { return entry.examples }
-        return entry.examples.filter { exampleCategoryLabel($0) == selectedExampleCategory }
+        var list = allExamples
+        if selectedExampleCategory != "全部" {
+            list = list.filter { exampleCategoryLabel($0) == selectedExampleCategory }
+        }
+        if selectedExamplePOS != "全部" {
+            list = list.filter { ($0.pos ?? "") == selectedExamplePOS }
+        }
+        return list
     }
 
     private var examplesCard: some View {
         studyCard(title: "例句", systemImage: "quote.bubble") {
-            if entry.examples.isEmpty {
+            if allExamples.isEmpty {
                 Text("当前开放例句源（Tatoeba / Wiktionary）暂未覆盖该词；可先在词典释义、词根词缀与语境中积累。")
                     .font(.system(size: 12.5))
                     .foregroundStyle(Theme.textTertiary)
@@ -437,6 +488,28 @@ struct WordStudyPanel: View {
                                 exampleCategoryChip("全部")
                                 ForEach(exampleCategories, id: \.self) { category in
                                     exampleCategoryChip(category)
+                                }
+                            }
+                        }
+                    }
+                    if examplePOSOptions.count > 1 {
+                        ScrollView(.horizontal, showsIndicators: false) {
+                            HStack(spacing: 6) {
+                                ForEach(["全部"] + examplePOSOptions, id: \.self) { pos in
+                                    Button {
+                                        selectedExamplePOS = pos
+                                        showAllExamples = false
+                                    } label: {
+                                        Text(pos == "全部" ? "词性：全部" : pos)
+                                            .font(.system(size: 11.5, weight: .medium))
+                                            .foregroundStyle(selectedExamplePOS == pos ? Theme.accent : Theme.textSecondary)
+                                            .padding(.horizontal, 9)
+                                            .padding(.vertical, 4)
+                                            .background(selectedExamplePOS == pos ? Theme.accentSoft : Theme.fill)
+                                            .clipShape(Capsule())
+                                    }
+                                    .buttonStyle(.plain)
+                                    .accessibilityLabel("按词性筛选例句：\(pos)")
                                 }
                             }
                         }
@@ -474,6 +547,22 @@ struct WordStudyPanel: View {
                                     .foregroundStyle(Theme.textSecondary)
                                     .fixedSize(horizontal: false, vertical: true)
                                     .textSelection(.enabled)
+                            } else if let translated = exampleTranslations[example.id] {
+                                Text("机器翻译：\(translated)")
+                                    .font(.system(size: 12.5))
+                                    .foregroundStyle(Theme.textSecondary)
+                                    .fixedSize(horizontal: false, vertical: true)
+                                    .textSelection(.enabled)
+                            } else {
+                                Button {
+                                    translateExample(example)
+                                } label: {
+                                    Label(translatingExampleIDs.contains(example.id) ? "翻译中…" : "翻译此句（设备端）", systemImage: "character.book.closed")
+                                        .font(.system(size: 11.5, weight: .medium))
+                                }
+                                .buttonStyle(GhostButtonStyle())
+                                .disabled(translatingExampleIDs.contains(example.id))
+                                .accessibilityLabel("翻译此例句")
                             }
                             if expandedExampleID == example.id {
                                 exampleGrammarView(example)
@@ -533,12 +622,23 @@ struct WordStudyPanel: View {
         }
     }
 
+    private func translateExample(_ example: WordExample) {
+        guard !translatingExampleIDs.contains(example.id) else { return }
+        translatingExampleIDs.insert(example.id)
+        Task { @MainActor in
+            defer { translatingExampleIDs.remove(example.id) }
+            if let translated = await appModel.translateExampleText(example.en), !translated.isEmpty {
+                exampleTranslations[example.id] = translated
+            }
+        }
+    }
+
     private func exampleCategoryChip(_ category: String) -> some View {
         Button {
             selectedExampleCategory = category
             showAllExamples = false
         } label: {
-            Text(category == "全部" ? "全部 \(entry.examples.count)" : category)
+            Text(category == "全部" ? "全部 \(allExamples.count)" : category)
                 .font(.system(size: 11.5, weight: .medium))
                 .foregroundStyle(selectedExampleCategory == category ? Theme.accent : Theme.textSecondary)
                 .padding(.horizontal, 9)

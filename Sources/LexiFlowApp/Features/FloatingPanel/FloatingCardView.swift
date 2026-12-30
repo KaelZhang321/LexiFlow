@@ -48,6 +48,18 @@ struct FloatingCardView: View {
             }
             Spacer(minLength: 4)
             Button {
+                vm.isPinned.toggle()
+            } label: {
+                Image(systemName: vm.isPinned ? "pin.fill" : "pin")
+                    .font(.system(size: 11, weight: .medium))
+                    .frame(width: 22, height: 22)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .foregroundStyle(vm.isPinned ? Theme.accent : Theme.textSecondary)
+            .accessibilityLabel(vm.isPinned ? "取消固定浮窗" : "固定浮窗")
+
+            Button {
                 NotificationCenter.default.post(name: .lexiflowResetPanelPosition, object: nil)
             } label: {
                 Image(systemName: "arrow.counterclockwise")
@@ -264,6 +276,29 @@ struct FloatingCardView: View {
                     .font(.system(size: 11.5))
                     .foregroundStyle(Theme.accent)
                     .lineLimit(2)
+            }
+            if vm.isCollected {
+                HStack(spacing: 6) {
+                    Button {
+                        vm.openReview()
+                    } label: {
+                        Label("去复习", systemImage: "graduationcap")
+                    }
+                    .buttonStyle(GhostButtonStyle())
+                    Button {
+                        vm.openVocabulary()
+                    } label: {
+                        Label("查看生词本", systemImage: "book")
+                    }
+                    .buttonStyle(GhostButtonStyle())
+                    if vm.lastCollectedIsNew {
+                        Button("撤销收藏") {
+                            vm.undoCollect()
+                        }
+                        .buttonStyle(GhostButtonStyle())
+                    }
+                    Spacer(minLength: 0)
+                }
             }
         }
     }

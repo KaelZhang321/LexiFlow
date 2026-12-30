@@ -111,14 +111,33 @@ public actor DictionaryStore {
         return outcome
     }
 
-    /// 前缀搜索 + 释义子串搜索（词典中心用）。
+    /// 前缀搜索 + 释义子串搜索（词典中心用）：英文优先 FTS5，中文/回退走 LIKE。
     public func search(_ rawQuery: String, limit: Int = 40) async -> [WordEntry] {
         let q = rawQuery.trimmed
         guard !q.isEmpty else { return [] }
         let normalized = q.normalizedWordKey
         let escaped = escapeLike(normalized)
-        let rows: [SQLiteRow]
-        if let exactThenPrefix = try? connection.query("""
+        if normalized.range(of: "^[a-z0-9 ]+$", options: .regularExpression) != nil {
+            let tokens = normalized.split(separator: " ").map(String.init).filter { !$0.isEmpty }
+            if !tokens.isEmpty {
+                let ftsQuery = tokens.map { "\($0)*" }.joined(separator: " AND ")
+                if let ftsRows = try? connection.query("""
+                    SELECT e.* FROM dictionary_entries e
+                    JOIN dictionary_fts f ON f.rowid = e.id
+                    WHERE dictionary_fts MATCH ?
+                    ORDER BY CASE WHEN e.normalized_word = ? THEN 0
+                                  WHEN e.normalized_word LIKE ? ESCAPE '\\' THEN 1
+                                  ELSE 2 END,
+                             CASE WHEN e.bnc_rank IS NULL THEN 1 ELSE 0 END, e.bnc_rank, e.frq_rank
+                    LIMIT ?
+                    """, bind: [.text(ftsQuery), .text(normalized), .text(escaped + "%"), .integer(Int64(limit))]),
+                   !ftsRows.isEmpty {
+                    let mapped = ftsRows.compactMap { mapEntry($0) }
+                    if !mapped.isEmpty { return mapped }
+                }
+            }
+        }
+        let rows = (try? connection.query("""
             SELECT * FROM dictionary_entries
             WHERE normalized_word LIKE ? ESCAPE '\\' OR definition_zh LIKE ? ESCAPE '\\'
             ORDER BY CASE WHEN normalized_word = ? THEN 0
@@ -126,11 +145,7 @@ public actor DictionaryStore {
                           ELSE 2 END,
                      CASE WHEN bnc_rank IS NULL THEN 1 ELSE 0 END, bnc_rank, frq_rank
             LIMIT ?
-            """, bind: [.text(escaped + "%"), .text("%" + escaped + "%"), .text(normalized), .text(escaped + "%"), .integer(Int64(limit))]) {
-            rows = exactThenPrefix
-        } else {
-            rows = []
-        }
+            """, bind: [.text(escaped + "%"), .text("%" + escaped + "%"), .text(normalized), .text(escaped + "%"), .integer(Int64(limit))])) ?? []
         return rows.compactMap { mapEntry($0) }
     }
 
@@ -179,12 +194,14 @@ public actor DictionaryStore {
             .map { String($0).trimmed }
             .filter { !$0.isEmpty }
         let entryID = row.int("id") ?? 0
+        let phonetic = pronunciationInfo(for: normalized, legacyUS: row.string("phonetic_us"), legacyUK: row.string("phonetic_uk"))
+        let etymology = etymologyInfo(for: normalized)
         return WordEntry(
             id: "\(source.packID):\(normalized)",
             word: word,
             normalizedWord: normalized,
-            phoneticUS: row.string("phonetic_us"),
-            phoneticUK: row.string("phonetic_uk"),
+            phoneticUS: phonetic.us,
+            phoneticUK: phonetic.uk,
             definitionZH: row.string("definition_zh"),
             definitionEN: row.string("definition_en"),
             examTags: tags,
@@ -196,8 +213,85 @@ public actor DictionaryStore {
             relations: relations(forEntryID: entryID),
             exchangeRaw: row.string("exchange_raw"),
             examples: examples(for: normalized),
-            collocations: collocations(for: normalized)
+            collocations: collocations(for: normalized),
+            etymology: etymology?.text,
+            etymologySource: etymology?.source,
+            phoneticSource: phonetic.source,
+            dictionaryRoots: morphemeHints(for: normalized)
         )
+    }
+
+    private struct EtymologyInfo {
+        let text: String
+        let source: String
+    }
+
+    private func etymologyInfo(for normalized: String) -> EtymologyInfo? {
+        guard let rows = try? connection.query(
+            "SELECT etymology, source_name FROM etymologies WHERE normalized_word = ? LIMIT 1",
+            bind: [.text(normalized)]
+        ), let row = rows.first, let text = row.string("etymology"), !text.isEmpty else { return nil }
+        return EtymologyInfo(text: text.trimmed, source: row.string("source_name") ?? "Wiktionary (Kaikki)")
+    }
+
+    private struct PhoneticInfo {
+        let us: String?
+        let uk: String?
+        let source: String?
+    }
+
+    private func pronunciationInfo(for normalized: String, legacyUS: String?, legacyUK: String?) -> PhoneticInfo {
+        guard let rows = try? connection.query(
+            "SELECT accent, ipa, source_name FROM pronunciations WHERE normalized_word = ? ORDER BY CASE accent WHEN 'us' THEN 0 WHEN 'uk' THEN 1 ELSE 2 END",
+            bind: [.text(normalized)]
+        ), !rows.isEmpty else {
+            return PhoneticInfo(us: legacyUS, uk: legacyUK, source: nil)
+        }
+        let usRow = rows.first(where: { $0.string("accent") == "us" })
+        let ukRow = rows.first(where: { $0.string("accent") == "uk" })
+        let genericRow = rows.first(where: { $0.string("accent") == "generic" })
+        let usIPA = usRow?.string("ipa")
+        let ukIPA = ukRow?.string("ipa")
+        let genericIPA = genericRow?.string("ipa")
+        let resolvedUS = (usIPA?.isEmpty == false ? usIPA : nil) ?? legacyUS ?? genericIPA
+        let resolvedUK = (ukIPA?.isEmpty == false ? ukIPA : nil) ?? legacyUK
+        var labels: [String] = []
+        if usRow != nil { labels.append("CMUdict 美式音标") }
+        if genericRow != nil { labels.append("ECDICT 通用音标") }
+        let source = labels.isEmpty ? nil : "音标来源：" + labels.joined(separator: " + ")
+        return PhoneticInfo(us: resolvedUS, uk: resolvedUK, source: source)
+    }
+
+    private func morphemeHints(for normalized: String) -> [RootAffix] {
+        guard normalized.count >= 3,
+              let rows = try? connection.query("SELECT affix, type, meaning, chinese FROM morphemes LIMIT 200") else { return [] }
+        var hints: [RootAffix] = []
+        for row in rows {
+            guard let affix = row.string("affix"), let type = row.string("type"),
+                  let meaning = row.string("meaning"), !meaning.isEmpty else { continue }
+            let raw = affix.trimmingCharacters(in: CharacterSet(charactersIn: "-")).lowercased()
+            guard raw.count >= 2, normalized.contains(raw), normalized.count > raw.count + 1 else { continue }
+            let kind: RootAffix.Kind
+            switch type {
+            case "prefix": kind = .prefix
+            case "suffix": kind = .suffix
+            case "root": kind = .root
+            default: kind = .note
+            }
+            let chinese = row.string("chinese") ?? ""
+            let displayMeaning = chinese.isEmpty ? meaning : "\(chinese)（\(meaning)）"
+            let text: String
+            switch kind {
+            case .prefix: text = "\(raw)-"
+            case .suffix: text = "-\(raw)"
+            default: text = raw
+            }
+            if !hints.contains(where: { $0.kind == kind && $0.text == text }) {
+                hints.append(RootAffix(kind: kind, text: text, meaning: displayMeaning))
+            }
+            if hints.count >= 6 { break }
+        }
+        return hints
     }
 
     private func relations(forEntryID entryID: Int) -> [WordRelation] {

@@ -10,6 +10,7 @@ public final class SpeechService {
     private var audioPlayer: AVAudioPlayer?
     private var neuralTask: Task<Void, Never>?
     private var generation = 0
+    public var preferredVoice: NeuralSpeechVoice = .heart
 
     public init() {}
 
@@ -48,7 +49,7 @@ public final class SpeechService {
             return
         }
 
-        let voice: NeuralSpeechVoice = .heart
+        let voice = preferredVoice
         neuralTask = Task { [weak self] in
             guard let self else { return }
             do {

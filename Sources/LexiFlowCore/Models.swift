@@ -107,6 +107,10 @@ public struct WordEntry: Sendable, Equatable, Identifiable {
     public var exchangeRaw: String?
     public var examples: [WordExample]
     public var collocations: [String]
+    public var etymology: String?
+    public var etymologySource: String?
+    public var phoneticSource: String?
+    public var dictionaryRoots: [RootAffix]
 
     public init(id: String, word: String, normalizedWord: String,
                 phoneticUS: String? = nil, phoneticUK: String? = nil,
@@ -115,7 +119,9 @@ public struct WordEntry: Sendable, Equatable, Identifiable {
                 oxford3000: Bool = false, bncRank: Int? = nil, frqRank: Int? = nil,
                 source: DictionarySourceInfo, relations: [WordRelation] = [],
                 exchangeRaw: String? = nil, examples: [WordExample] = [],
-                collocations: [String] = []) {
+                collocations: [String] = [], etymology: String? = nil,
+                etymologySource: String? = nil, phoneticSource: String? = nil,
+                dictionaryRoots: [RootAffix] = []) {
         self.id = id
         self.word = word
         self.normalizedWord = normalizedWord
@@ -133,6 +139,10 @@ public struct WordEntry: Sendable, Equatable, Identifiable {
         self.exchangeRaw = exchangeRaw
         self.examples = examples
         self.collocations = collocations
+        self.etymology = etymology
+        self.etymologySource = etymologySource
+        self.phoneticSource = phoneticSource
+        self.dictionaryRoots = dictionaryRoots
     }
 }
 

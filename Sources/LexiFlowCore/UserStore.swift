@@ -95,7 +95,7 @@ public actor UserStore {
     private let connection: SQLiteConnection
     public let path: String
 
-    private static let schemaVersion = 3
+    private static let schemaVersion = 4
 
     public init(path: String) throws {
         self.path = path
@@ -152,6 +152,7 @@ public actor UserStore {
         if version == 0 {
             try conn.transaction {
                 for statement in schemaStatements { try conn.execute(statement) }
+                try conn.execute(Self.userExamplesSchema)
                 try conn.execute("PRAGMA user_version = \(schemaVersion)")
             }
             return
@@ -185,7 +186,28 @@ public actor UserStore {
             }
             try conn.execute("PRAGMA foreign_keys=ON")
         }
+        if version < 4 {
+            try conn.transaction {
+                try conn.execute(Self.userExamplesSchema)
+                try conn.execute("PRAGMA user_version = 4")
+            }
+        }
     }
+
+    private static let userExamplesSchema = """
+    CREATE TABLE IF NOT EXISTS user_examples (
+        id TEXT PRIMARY KEY,
+        word TEXT NOT NULL,
+        normalized_word TEXT NOT NULL,
+        sentence TEXT NOT NULL,
+        translation TEXT,
+        source TEXT NOT NULL,
+        license TEXT,
+        created_at INTEGER NOT NULL,
+        UNIQUE(normalized_word, sentence)
+    );
+    CREATE INDEX IF NOT EXISTS idx_user_examples_word ON user_examples(normalized_word);
+    """
 
     private static func checkIntegrity(_ conn: SQLiteConnection) throws {
         let rows = try conn.query("PRAGMA quick_check")
@@ -779,6 +801,43 @@ public actor UserStore {
                 SELECT cache_key FROM translation_cache ORDER BY last_used_at DESC LIMIT 200
             )
             """)
+    }
+
+    public func saveExternalExamples(_ seeds: [ExternalExampleSeed], packName: String, now: Date = Date()) throws -> Int {
+        guard !seeds.isEmpty else { return 0 }
+        let before = try connection.scalarInt("SELECT COUNT(*) AS v FROM user_examples")
+        try connection.transaction {
+            for seed in seeds {
+                let id = UUID().uuidString
+                try connection.run("""
+                    INSERT OR IGNORE INTO user_examples (id, word, normalized_word, sentence, translation, source, license, created_at)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+                    """, bind: [
+                        .text(id), .text(seed.word), .text(seed.normalizedWord), .text(seed.sentence),
+                        seed.translation.map { .text($0) } ?? .null, .text(packName),
+                        .text("用户导入（请确认来源许可）"), .integer(Int64(now.timeIntervalSince1970))
+                    ])
+            }
+        }
+        let after = try connection.scalarInt("SELECT COUNT(*) AS v FROM user_examples")
+        return Int(after - before)
+    }
+
+    public func userExamples(for normalizedWord: String, limit: Int = 8) throws -> [WordExample] {
+        let rows = try connection.query(
+            "SELECT sentence, translation, source FROM user_examples WHERE normalized_word = ? ORDER BY created_at DESC LIMIT ?",
+            bind: [.text(normalizedWord), .integer(Int64(limit))]
+        )
+        return rows.compactMap { row in
+            guard let en = row.string("sentence") else { return nil }
+            return WordExample(en: en, zh: row.string("translation") ?? "", source: row.string("source") ?? "用户导入", category: "外部导入")
+        }
+    }
+
+    public func clearExternalExamples() throws -> Int {
+        let before = try connection.scalarInt("SELECT COUNT(*) AS v FROM user_examples")
+        try connection.run("DELETE FROM user_examples")
+        return Int(before)
     }
 
     public func recentLookupQueries(limit: Int = 8) throws -> [String] {

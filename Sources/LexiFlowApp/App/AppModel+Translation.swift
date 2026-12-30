@@ -20,6 +20,15 @@ extension AppModel {
             translateRelationGlosses = glosses
         } else {
             translateRelationGlosses = [:]
+        translateUserExamples = []
+        }
+        if let userStore {
+            let normalizedWord = outcome.entry?.normalizedWord ?? (outcome.resolution.lemma ?? outcome.resolution.originalQuery).normalizedWordKey
+            let userExamples = (try? await userStore.userExamples(for: normalizedWord)) ?? []
+            guard !Task.isCancelled, token == translateLookupToken else { return }
+            translateUserExamples = userExamples
+        } else {
+            translateUserExamples = []
         }
         guard let userStore else { return }
         let normalized = outcome.entry?.normalizedWord
@@ -61,6 +70,7 @@ extension AppModel {
         translateLookupInfo = nil
         translateCollected = false
         translateRelationGlosses = [:]
+        translateUserExamples = []
         translateEnrichmentLoading = false
         sentenceAnalysis = nil
         isTranslating = true
@@ -146,6 +156,7 @@ extension AppModel {
         translateLookupInfo = nil
         translateCollected = false
         translateRelationGlosses = [:]
+        translateUserExamples = []
         translateDocumentName = nil
         isTranslating = false
         translateTask = nil
@@ -192,6 +203,7 @@ extension AppModel {
             translateLookupInfo = nil
             translateCollected = false
             translateRelationGlosses = [:]
+        translateUserExamples = []
             showToast(truncated ? "已导入 \(extracted.fileName)（仅取前 \(limit) 字符）" : "已导入 \(extracted.fileName)")
             translateCurrent()
         } catch {

@@ -16,6 +16,7 @@ struct SettingsView: View {
                 autoCollectSection
                 learningSection
                 voiceSection
+                floatingPanelSection
                 dataSection
                 licenseSection
                 aboutSection
@@ -187,6 +188,22 @@ struct SettingsView: View {
                 }
                 Spacer(minLength: 0)
             }
+            HStack(spacing: 10) {
+                Text("神经声音")
+                    .font(.system(size: 13))
+                    .foregroundStyle(Theme.textPrimary)
+                Spacer()
+                Picker("神经声音", selection: Binding(
+                    get: { appModel.prefs.neuralVoice },
+                    set: { value in appModel.updatePrefs { $0.neuralVoice = value } }
+                )) {
+                    Text("Heart · 自然女声").tag("heart")
+                    Text("Michael · 自然男声").tag("michael")
+                }
+                .labelsHidden()
+                .pickerStyle(.segmented)
+                .frame(width: 280)
+            }
             HStack(spacing: 8) {
                 if voicePackReady {
                     Button {
@@ -233,6 +250,49 @@ struct SettingsView: View {
         case .downloading, .verifying: return true
         default: return false
         }
+    }
+
+    private var floatingPanelSection: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            SectionTitle(title: "浮窗与提醒", subtitle: "划词浮窗位置、固定与每日复习提醒")
+            HStack(spacing: 10) {
+                Text("浮窗位置")
+                    .font(.system(size: 13))
+                    .foregroundStyle(Theme.textPrimary)
+                Spacer()
+                Picker("浮窗位置", selection: Binding(
+                    get: { appModel.prefs.panelPosition },
+                    set: { value in appModel.updatePrefs { $0.panelPosition = value } }
+                )) {
+                    Text("跟随鼠标").tag("mouse")
+                    Text("屏幕右上角").tag("corner")
+                    Text("上次位置").tag("last")
+                }
+                .labelsHidden()
+                .pickerStyle(.segmented)
+                .frame(width: 280)
+            }
+            Divider().overlay(Theme.separator)
+            HStack(spacing: 10) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("每日复习提醒")
+                        .font(.system(size: 13))
+                        .foregroundStyle(Theme.textPrimary)
+                    Text("每天 20:00 通过系统通知提醒复习；可在系统设置中管理通知权限")
+                        .font(.system(size: 11.5))
+                        .foregroundStyle(Theme.textSecondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                Spacer()
+                Toggle("", isOn: Binding(
+                    get: { appModel.prefs.dailyReminderEnabled },
+                    set: { value in Task { await appModel.setDailyReminder(enabled: value) } }
+                ))
+                .labelsHidden()
+                .toggleStyle(.switch)
+            }
+        }
+        .cardBackground()
     }
 
     private var selectionSection: some View {
@@ -428,9 +488,23 @@ struct SettingsView: View {
                 }
                 .buttonStyle(SecondaryButtonStyle())
 
+                Button {
+                    Task { await appModel.importExternalExamples() }
+                } label: {
+                    Label("导入外部例句…", systemImage: "square.and.arrow.down.on.square")
+                }
+                .buttonStyle(SecondaryButtonStyle())
+
+                Button {
+                    Task { await appModel.clearExternalExamples() }
+                } label: {
+                    Label("清空导入例句", systemImage: "trash")
+                }
+                .buttonStyle(GhostButtonStyle())
+
                 Spacer()
             }
-            Text("CSV 包含词条、标签、备注、查询次数与全部语境；备份文件为一致性 SQLite 快照，不含许可证、钥匙串与设置。")
+            Text("CSV 包含词条、标签、备注、查询次数与全部语境；备份文件为一致性 SQLite 快照，不含许可证、钥匙串与设置。外部例句支持 Anki .apkg 与 CSV/TSV，仅保存在本地并标注来源，请自行确认导入内容的授权许可。")
                 .font(.system(size: 11.5))
                 .foregroundStyle(Theme.textTertiary)
                 .fixedSize(horizontal: false, vertical: true)
