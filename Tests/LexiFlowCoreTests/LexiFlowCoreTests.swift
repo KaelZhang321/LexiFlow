@@ -672,7 +672,7 @@ final class LexiFlowCoreTests: XCTestCase {
         XCTAssertTrue(AIProviderKind.embedded.isOnDeviceOffline)
         XCTAssertTrue(AIProviderKind.openAICompatible.requiresAPIKey)
         XCTAssertFalse(AIProviderKind.ollama.requiresAPIKey)
-        XCTAssertEqual(AITaskType.allCases.count, 8)
+        XCTAssertEqual(AITaskType.allCases.count, 9)
         let message = AITaskType.wordExplanation.userMessage(input: "abandon", context: "四级词汇")
         XCTAssertTrue(message.contains("abandon"))
         XCTAssertTrue(message.contains("四级词汇"))

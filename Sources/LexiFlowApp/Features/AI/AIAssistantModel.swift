@@ -17,6 +17,7 @@ final class AIAssistantModel: ObservableObject {
     @Published var lastDurationMs: Int?
     @Published var awaitingConfirmation = false
     @Published var skipConfirmationThisSession = false
+    @Published private(set) var sessionToken = UUID()
 
     // 配置测试与模型发现（仅设置页观察）
     @Published var testStatus: String?
@@ -89,6 +90,7 @@ final class AIAssistantModel: ObservableObject {
 
     func prepare(task: AITaskType, input: String, context: String = "") {
         cancel()
+        sessionToken = UUID()
         self.task = task
         self.input = input
         self.context = context
@@ -127,6 +129,21 @@ final class AIAssistantModel: ObservableObject {
     func confirmRun(prefs: AppPreferences, userStore: UserStore?, useCache: Bool = true) {
         awaitingConfirmation = false
         run(prefs: prefs, userStore: userStore, useCache: useCache)
+    }
+
+    /// 基于当前结果进行简短追问：把上一轮结果作为上下文，不覆盖旧内容直到新生成开始。
+    func askFollowUp(_ question: String, prefs: AppPreferences, userStore: UserStore?) {
+        let q = question.trimmed
+        guard !q.isEmpty else { return }
+        streamTask?.cancel()
+        task = .followUp
+        input = q
+        context = output.trimmed
+        error = nil
+        lastUsedCache = false
+        lastDurationMs = nil
+        awaitingConfirmation = false
+        requestRun(prefs: prefs, userStore: userStore, useCache: true)
     }
 
     func unloadEmbeddedModel(notify: ((String) -> Void)? = nil) async {

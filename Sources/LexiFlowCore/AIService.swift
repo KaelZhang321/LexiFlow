@@ -65,6 +65,7 @@ public enum AITaskType: String, CaseIterable, Codable, Sendable, Identifiable {
     case synonymDiscrimination
     case weakWordAnalysis
     case readingGeneration
+    case followUp
 
     public var id: String { rawValue }
 
@@ -78,6 +79,7 @@ public enum AITaskType: String, CaseIterable, Codable, Sendable, Identifiable {
         case .synonymDiscrimination: return "AI 近义词辨析"
         case .weakWordAnalysis: return "AI 错词分析"
         case .readingGeneration: return "AI 生成阅读"
+        case .followUp: return "AI 追问"
         }
     }
 
@@ -91,6 +93,7 @@ public enum AITaskType: String, CaseIterable, Codable, Sendable, Identifiable {
         case .synonymDiscrimination: return "近义辨析"
         case .weakWordAnalysis: return "错词诊断"
         case .readingGeneration: return "主题阅读"
+        case .followUp: return "追问"
         }
     }
 
@@ -104,6 +107,7 @@ public enum AITaskType: String, CaseIterable, Codable, Sendable, Identifiable {
         case .synonymDiscrimination: return "arrow.triangle.branch"
         case .weakWordAnalysis: return "chart.line.downtrend.xyaxis"
         case .readingGeneration: return "book.pages"
+        case .followUp: return "questionmark.bubble"
         }
     }
 
@@ -121,6 +125,8 @@ public enum AITaskType: String, CaseIterable, Codable, Sendable, Identifiable {
             return "输入近期错词或易混词（每行一个）"
         case .readingGeneration:
             return "输入阅读主题或关键词，例如 AI and education"
+        case .followUp:
+            return "继续提问…"
         }
     }
 
@@ -153,6 +159,8 @@ public enum AITaskType: String, CaseIterable, Codable, Sendable, Identifiable {
             return base + "\n归纳这些易错词的 3 个共性薄弱点（词形混淆/熟词僻义/搭配错误等），并给出 7 天可执行复习建议。"
         case .readingGeneration:
             return base + "\n围绕主题写一篇 180–230 词的英文短文（B1–B2），随后列出 6 个带中文释义的重点词、2 道理解题（附简答）与 2 个可模仿句型。"
+        case .followUp:
+            return base + "\n请基于下方给出的上文结果，简洁直接回答用户的追问；涉及英语词汇或例句时给出清晰要点与必要示例。"
         }
     }
 

@@ -11,7 +11,7 @@ struct AIAssistantView: View {
 
     var isSheetFallback: Bool = false
 
-    @State private var showContextEditor = false
+    @State private var followUpText = ""
     @State private var expandConfirmPreview = false
     @State private var forceRegenerate = false
     @State private var copied = false
@@ -37,10 +37,6 @@ struct AIAssistantView: View {
                     if !isConfigured {
                         configurationNotice
                     }
-                    taskRow
-                    inputEditor
-                    contextSection
-                    actionRow
                     if ai.awaitingConfirmation {
                         inlineConfirmCard
                             .transition(.opacity.combined(with: .move(edge: .top)))
@@ -54,6 +50,11 @@ struct AIAssistantView: View {
                 }
                 .padding(LFSpacing.lg)
             }
+
+            Divider().overlay(LFColor.borderSubtle)
+            followUpBar
+                .padding(.horizontal, LFSpacing.lg)
+                .padding(.vertical, LFSpacing.md)
         }
         .frame(
             minWidth: isSheetFallback ? 520 : 320,
@@ -63,11 +64,8 @@ struct AIAssistantView: View {
             maxHeight: .infinity
         )
         .background(LFColor.bgWindow)
-        .onAppear {
-            showContextEditor = !ai.context.trimmed.isEmpty
-        }
-        .onChange(of: ai.context) { _, newValue in
-            if !newValue.trimmed.isEmpty { showContextEditor = true }
+        .onChange(of: ai.sessionToken) { _, _ in
+            followUpText = ""
         }
         .task(id: ai.isStreaming) {
             guard ai.isStreaming, !reduceMotion else {
@@ -123,135 +121,56 @@ struct AIAssistantView: View {
         return "尚未在设置中配置 API Key，请前往设置 → AI 助手填写密钥。"
     }
 
-    // MARK: - Task & Input
+    // MARK: - Bottom Follow-up Input
 
-    private var taskRow: some View {
+    private var followUpBar: some View {
         HStack(spacing: LFSpacing.sm) {
-            Picker("AI 任务", selection: $ai.task) {
-                ForEach(AITaskType.allCases) { task in
-                    Label(task.shortTitle, systemImage: task.systemImage).tag(task)
-                }
-            }
-            .labelsHidden()
-            Spacer(minLength: 4)
-            Text(ai.activeModelName(from: appModel.prefs))
-                .font(LFFont.caption(scale: scale, weight: .medium))
-                .foregroundStyle(LFColor.textTertiary)
-                .lineLimit(1)
-        }
-    }
+            TextField("继续提问…", text: $followUpText)
+                .textFieldStyle(.plain)
+                .font(LFFont.callout(scale: scale))
+                .foregroundStyle(LFColor.textPrimary)
+                .onSubmit { sendFollowUp() }
+                .padding(.horizontal, 12)
+                .frame(height: 38)
+                .background(LFColor.surface)
+                .clipShape(RoundedRectangle(cornerRadius: LFRadius.md, style: .continuous))
+                .overlay(
+                    RoundedRectangle(cornerRadius: LFRadius.md, style: .continuous)
+                        .stroke(LFColor.borderDefault, lineWidth: 1)
+                )
+                .disabled(!isConfigured)
 
-    private var inputEditor: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            HStack {
-                LFOverline(title: "输入")
-                Spacer()
-                if canPullActiveContext {
-                    Button {
-                        pullActiveContext()
-                    } label: {
-                        Label("填入当前词/句", systemImage: "arrow.down.doc")
-                    }
-                    .buttonStyle(LFButtonStyle(variant: .ghost, size: .small))
-                }
-            }
-            ZStack(alignment: .topLeading) {
-                if ai.input.isEmpty {
-                    Text(ai.task.inputPlaceholder)
-                        .font(LFFont.callout(scale: scale))
-                        .foregroundStyle(LFColor.textDisabled)
-                        .padding(.horizontal, 10)
-                        .padding(.vertical, 9)
-                        .allowsHitTesting(false)
-                }
-                TextEditor(text: $ai.input)
-                    .font(LFFont.callout(scale: scale))
-                    .foregroundStyle(LFColor.textPrimary)
-                    .scrollContentBackground(.hidden)
-                    .padding(6)
-                    .frame(minHeight: 72, maxHeight: 112)
-            }
-            .background(LFColor.surface)
-            .clipShape(RoundedRectangle(cornerRadius: LFRadius.md, style: .continuous))
-            .overlay(
-                RoundedRectangle(cornerRadius: LFRadius.md, style: .continuous)
-                    .stroke(LFColor.borderDefault, lineWidth: 1)
-            )
-        }
-    }
-
-    private var contextSection: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            Button {
-                withAnimation(LFMotion.resolve(LFMotion.base, reduceMotion: reduceMotion)) {
-                    showContextEditor.toggle()
-                }
-            } label: {
-                HStack(spacing: 5) {
-                    Image(systemName: "chevron.right")
-                        .font(.system(size: 10, weight: .semibold))
-                        .rotationEffect(.degrees(showContextEditor ? 90 : 0))
-                    Text("上下文 / 参考内容（可选）")
-                        .font(LFFont.footnote(scale: scale, weight: .medium))
-                    Spacer()
-                }
-                .foregroundStyle(LFColor.textSecondary)
-                .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-
-            if showContextEditor {
-                TextEditor(text: $ai.context)
-                    .font(LFFont.footnote(scale: scale))
-                    .foregroundStyle(LFColor.textPrimary)
-                    .scrollContentBackground(.hidden)
-                    .padding(6)
-                    .frame(minHeight: 54, maxHeight: 86)
-                    .background(LFColor.surface)
-                    .clipShape(RoundedRectangle(cornerRadius: LFRadius.md, style: .continuous))
-                    .overlay(
-                        RoundedRectangle(cornerRadius: LFRadius.md, style: .continuous)
-                            .stroke(LFColor.borderSubtle, lineWidth: 1)
-                    )
-                    .transition(.opacity)
-            }
-        }
-    }
-
-    private var actionRow: some View {
-        HStack(spacing: LFSpacing.sm) {
             if ai.isStreaming {
-                Button {
+                LFIconButton(
+                    systemImage: "stop.fill",
+                    tooltip: "停止生成",
+                    tint: LFColor.danger,
+                    size: 36,
+                    iconSize: 13
+                ) {
                     ai.cancel()
-                } label: {
-                    Label("停止生成", systemImage: "stop.fill")
                 }
-                .buttonStyle(LFButtonStyle(variant: .danger, size: .regular, fullWidth: true))
             } else {
-                Button {
-                    requestGeneration(regenerate: false)
-                } label: {
-                    HStack(spacing: 6) {
-                        Image(systemName: "sparkles")
-                        Text("生成")
-                        LFKeycap(text: "⌘↩", onAccent: true)
-                    }
+                LFIconButton(
+                    systemImage: "arrow.up",
+                    tooltip: "发送追问",
+                    tint: followUpText.trimmed.isEmpty || !isConfigured ? LFColor.textDisabled : LFColor.ai,
+                    size: 36,
+                    iconSize: 13
+                ) {
+                    sendFollowUp()
                 }
-                .buttonStyle(LFButtonStyle(variant: .primary, size: .regular, fullWidth: true))
-                .disabled(ai.input.trimmed.isEmpty || (!isConfigured && !ai.isStreaming))
-                .keyboardShortcut(.return, modifiers: .command)
+                .disabled(followUpText.trimmed.isEmpty || !isConfigured)
             }
+        }
+    }
 
-            if !ai.isStreaming && !ai.output.isEmpty {
-                LFIconButton(systemImage: "arrow.clockwise", tooltip: "跳过缓存重新生成", iconSize: 13) {
-                    requestGeneration(regenerate: true)
-                }
-            }
-            if !ai.output.isEmpty || ai.error != nil {
-                LFIconButton(systemImage: "trash", tooltip: "清除结果", iconSize: 13) {
-                    ai.clearOutput()
-                }
-            }
+    private func sendFollowUp() {
+        let question = followUpText.trimmed
+        guard !question.isEmpty, isConfigured, !ai.isStreaming else { return }
+        followUpText = ""
+        withAnimation(LFMotion.resolve(LFMotion.base, reduceMotion: reduceMotion)) {
+            ai.askFollowUp(question, prefs: appModel.prefs, userStore: appModel.userStore)
         }
     }
 
@@ -363,6 +282,16 @@ struct AIAssistantView: View {
                     }
                     .buttonStyle(LFButtonStyle(variant: .ghost, size: .small))
                 }
+                if !ai.isStreaming && !ai.output.isEmpty {
+                    LFIconButton(systemImage: "arrow.clockwise", tooltip: "跳过缓存重新生成", iconSize: 13) {
+                        requestGeneration(regenerate: true)
+                    }
+                }
+                if !ai.output.isEmpty || ai.error != nil {
+                    LFIconButton(systemImage: "trash", tooltip: "清除结果", iconSize: 13) {
+                        ai.clearOutput()
+                    }
+                }
             }
 
             Group {
@@ -374,7 +303,7 @@ struct AIAssistantView: View {
                     }
                     .padding(.vertical, LFSpacing.sm)
                 } else if ai.output.isEmpty {
-                    Text("AI 生成结果会独立展示在这里，不覆盖原文、译文或词典释义。")
+                    Text("结果将在这里显示，可在下方输入问题继续提问。")
                         .font(LFFont.footnote(scale: scale))
                         .foregroundStyle(LFColor.textTertiary)
                         .padding(.vertical, LFSpacing.md)
@@ -434,38 +363,6 @@ struct AIAssistantView: View {
     }
 
     // MARK: - Helpers
-
-    private var canPullActiveContext: Bool {
-        !appModel.translateInput.trimmed.isEmpty || appModel.selectedVocab != nil || appModel.dictionarySelectedEntry != nil
-    }
-
-    private func pullActiveContext() {
-        switch appModel.section {
-        case .vocabulary:
-            if let v = appModel.selectedVocab {
-                ai.task = .wordExplanation
-                ai.input = v.word
-                ai.context = appModel.selectedEntry?.definitionZH ?? ""
-                return
-            }
-        case .dictionary:
-            if let e = appModel.dictionarySelectedEntry {
-                ai.task = .wordExplanation
-                ai.input = e.word
-                ai.context = e.definitionZH ?? ""
-                return
-            }
-        default:
-            break
-        }
-        let text = appModel.translateInput.trimmed
-        if !text.isEmpty {
-            let isWord = PanelViewModel.isWordLike(text)
-            ai.task = isWord ? .wordExplanation : .explainContext
-            ai.input = text
-            ai.context = isWord ? (appModel.translateEntry?.definitionZH ?? "") : appModel.translateOutput
-        }
-    }
 
     private func requestGeneration(regenerate: Bool) {
         forceRegenerate = regenerate
