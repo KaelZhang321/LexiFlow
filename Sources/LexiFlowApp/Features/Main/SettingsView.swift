@@ -6,30 +6,65 @@ struct SettingsView: View {
     @State private var accessibilityMessage: String?
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 16) {
-                SectionTitle(title: "偏好设置", subtitle: "全部设置与数据保存在本机；无账号、无遥测、无云端同步")
+        VStack(spacing: 0) {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 16) {
+                    SectionTitle(title: "偏好设置", subtitle: "全部设置与数据保存在本机；无账号、无遥测、无云端同步")
 
-                appearanceSection
-                selectionSection
-                doubleClickSection
-                autoCollectSection
-                learningSection
-                voiceSection
-                floatingPanelSection
-                aiSection
-                dataSection
-                licenseSection
-                aboutSection
+                    appearanceSection
+                    selectionSection
+                    doubleClickSection
+                    autoCollectSection
+                    learningSection
+                    voiceSection
+                    floatingPanelSection
+                    aiSection
+                    dataSection
+                    licenseSection
+                    aboutSection
+                }
+                .padding(24)
+                .frame(maxWidth: 760, alignment: .leading)
+                .frame(maxWidth: .infinity, alignment: .leading)
             }
-            .padding(24)
-            .frame(maxWidth: 760, alignment: .leading)
-            .frame(maxWidth: .infinity, alignment: .leading)
+            Divider().overlay(Theme.separator)
+            settingsFooter
         }
         .onAppear {
             appModel.refreshAccessibilityStatus()
             Task { await appModel.refreshTranslationAvailability() }
         }
+    }
+
+    private var settingsFooter: some View {
+        HStack(spacing: 10) {
+            Image(systemName: "checkmark.circle")
+                .font(.system(size: 12))
+                .foregroundStyle(Theme.success)
+            Text("设置修改已即时保存到本机")
+                .font(.system(size: 11.5))
+                .foregroundStyle(Theme.textSecondary)
+            Spacer()
+            Button("关闭") {
+                appModel.showSettings = false
+            }
+            .buttonStyle(SecondaryButtonStyle())
+
+            Button("保存并关闭") {
+                saveAndClose()
+            }
+            .buttonStyle(PrimaryButtonStyle())
+            .keyboardShortcut(.defaultAction)
+        }
+        .padding(.horizontal, 24)
+        .padding(.vertical, 12)
+        .background(.bar)
+    }
+
+    private func saveAndClose() {
+        appModel.updatePrefs { _ in }
+        appModel.showToast("设置已保存")
+        appModel.showSettings = false
     }
 
     // MARK: Selection & permissions
@@ -511,13 +546,14 @@ struct SettingsView: View {
                            ),
                            accessibility: "AI 服务地址")
 
-            aiTextFieldRow(title: "模型",
-                           placeholder: appModel.aiProviderKind.defaultModel,
-                           text: Binding(
-                            get: { appModel.prefs.aiModel },
-                            set: { value in appModel.updatePrefs { $0.aiModel = value } }
-                           ),
-                           accessibility: "AI 模型")
+            if appModel.aiProviderKind == .ollama {
+                localModelRow
+            } else {
+                aiTextFieldRow(title: "模型",
+                               placeholder: appModel.aiProviderKind.defaultModel,
+                               text: aiModelBinding,
+                               accessibility: "AI 模型")
+            }
 
             HStack(spacing: 8) {
                 SecureField("输入 API Key（仅保存到本机钥匙串）", text: $appModel.aiKeyInput)
@@ -571,6 +607,62 @@ struct SettingsView: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .cardBackground()
+    }
+
+    private var aiModelBinding: Binding<String> {
+        Binding(
+            get: { appModel.prefs.aiModel },
+            set: { value in appModel.updatePrefs { $0.aiModel = value } }
+        )
+    }
+
+    private var localModelRow: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack(spacing: 10) {
+                Text("本地模型")
+                    .font(.system(size: 13))
+                    .foregroundStyle(Theme.textPrimary)
+                Spacer()
+                Button {
+                    Task { await appModel.discoverLocalModels() }
+                } label: {
+                    Label("发现本地模型", systemImage: "magnifyingglass")
+                }
+                .buttonStyle(SecondaryButtonStyle())
+
+                if appModel.aiLocalModels.isEmpty {
+                    TextField(appModel.aiProviderKind.defaultModel, text: aiModelBinding)
+                        .textFieldStyle(.plain)
+                        .font(.system(size: 12.5, design: .monospaced))
+                        .padding(.horizontal, 9)
+                        .padding(.vertical, 7)
+                        .frame(width: 220)
+                        .background(Theme.fill)
+                        .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+                        .accessibilityLabel("本地模型名称")
+                } else {
+                    Picker("本地模型", selection: aiModelBinding) {
+                        if !appModel.prefs.aiModel.isEmpty && !appModel.aiLocalModels.contains(appModel.prefs.aiModel) {
+                            Text(appModel.prefs.aiModel).tag(appModel.prefs.aiModel)
+                        }
+                        ForEach(appModel.aiLocalModels, id: \.self) { model in
+                            Text(model).tag(model)
+                        }
+                    }
+                    .labelsHidden()
+                    .frame(width: 240)
+                }
+            }
+            if let status = appModel.aiModelDiscoveryStatus, !status.isEmpty {
+                Text(status)
+                    .font(.system(size: 11.5))
+                    .foregroundStyle(status.hasPrefix("发现失败") ? Theme.warning : Theme.textSecondary)
+                    .textSelection(.enabled)
+            }
+            Text("点击“发现本地模型”会请求 Ollama 的 /api/tags 接口列出已安装模型；发现后可从下拉框选择。")
+                .font(.system(size: 11))
+                .foregroundStyle(Theme.textTertiary)
+        }
     }
 
     private func aiTextFieldRow(title: String, placeholder: String, text: Binding<String>, accessibility: String) -> some View {

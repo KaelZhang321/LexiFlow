@@ -121,6 +121,19 @@ public enum AITaskType: String, CaseIterable, Codable, Sendable, Identifiable {
     }
 }
 
+public struct OllamaModelInfo: Sendable, Equatable, Identifiable {
+    public var id: String { name }
+    public var name: String
+    public var modifiedAt: String?
+    public var sizeBytes: Int64?
+
+    public init(name: String, modifiedAt: String? = nil, sizeBytes: Int64? = nil) {
+        self.name = name
+        self.modifiedAt = modifiedAt
+        self.sizeBytes = sizeBytes
+    }
+}
+
 public struct AIConfig: Sendable, Equatable {
     public var provider: AIProviderKind
     public var baseURL: String
@@ -323,6 +336,48 @@ public struct AIClient: Sendable {
         let trimmed = result.trimmed
         if trimmed.isEmpty { throw AIError.emptyResponse }
         return trimmed
+    }
+
+    /// 发现 Ollama 本地模型（GET {baseURL}/api/tags）。
+    public func listLocalModels() async throws -> [OllamaModelInfo] {
+        let trimmedBase = config.baseURL.trimmed
+        let rawBase = trimmedBase.hasSuffix("/") ? String(trimmedBase.dropLast()) : trimmedBase
+        guard !rawBase.isEmpty, let base = URL(string: rawBase) else {
+            throw AIError.invalidBaseURL
+        }
+        let endpoint = base.appendingPathComponent("api/tags")
+        var request = URLRequest(url: endpoint)
+        request.httpMethod = "GET"
+        request.timeoutInterval = 15
+        let key = config.apiKey.trimmed
+        if !key.isEmpty {
+            request.setValue("Bearer \(key)", forHTTPHeaderField: "Authorization")
+        }
+        let (data, response) = try await URLSession.shared.data(for: request)
+        guard let http = response as? HTTPURLResponse else { throw AIError.invalidResponse }
+        guard (200..<300).contains(http.statusCode) else {
+            let text = String(data: data, encoding: .utf8) ?? ""
+            throw AIError.httpStatus(http.statusCode, Self.errorDetail(from: text))
+        }
+        return Self.parseOllamaModels(data: data)
+    }
+
+    /// 解析 Ollama /api/tags 响应；独立出来便于单元测试。
+    public static func parseOllamaModels(data: Data) -> [OllamaModelInfo] {
+        guard let object = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+              let models = object["models"] as? [[String: Any]] else { return [] }
+        var seen: Set<String> = []
+        var result: [OllamaModelInfo] = []
+        for model in models {
+            let name = (model["name"] as? String ?? model["model"] as? String ?? "").trimmed
+            guard !name.isEmpty, !seen.contains(name) else { continue }
+            seen.insert(name)
+            let size = (model["size"] as? NSNumber)?.int64Value
+            result.append(OllamaModelInfo(name: name,
+                                          modifiedAt: model["modified_at"] as? String,
+                                          sizeBytes: size))
+        }
+        return result.sorted { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending }
     }
 
     /// 设置页“测试连接”：发送极小的请求验证地址、密钥与模型。

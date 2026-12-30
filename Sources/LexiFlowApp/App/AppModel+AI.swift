@@ -34,6 +34,39 @@ extension AppModel {
             $0.aiModel = provider.defaultModel
         }
         aiTestStatus = nil
+        aiModelDiscoveryStatus = nil
+        if provider == .ollama {
+            Task { await discoverLocalModels() }
+        } else {
+            aiLocalModels = []
+        }
+    }
+
+    /// 面向本地 Ollama 服务发现已安装模型，并刷新模型下拉列表。
+    func discoverLocalModels() async {
+        let baseURL = prefs.aiBaseURL.trimmed.isEmpty
+            ? AIProviderKind.ollama.defaultBaseURL
+            : prefs.aiBaseURL.trimmed
+        let key = (aiKeychain.read() ?? "").trimmed
+        let config = AIConfig(provider: .ollama, baseURL: baseURL,
+                              model: prefs.aiModel, apiKey: key)
+        aiModelDiscoveryStatus = "正在发现本地模型…"
+        do {
+            let models = try await AIClient(config: config).listLocalModels()
+            let names = models.map(\.name)
+            aiLocalModels = names
+            if names.isEmpty {
+                aiModelDiscoveryStatus = "未发现本地模型，请先执行 ollama pull <模型名>"
+            } else {
+                aiModelDiscoveryStatus = "已发现 \(names.count) 个本地模型"
+                if !names.contains(prefs.aiModel) {
+                    updatePrefs { $0.aiModel = names[0] }
+                }
+            }
+        } catch {
+            aiLocalModels = []
+            aiModelDiscoveryStatus = "发现失败：\(error.localizedDescription)"
+        }
     }
 
     func saveAIKey() {

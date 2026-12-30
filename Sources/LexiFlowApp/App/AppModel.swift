@@ -85,6 +85,8 @@ final class AppModel: ObservableObject {
     @Published var aiTestStatus: String?
     @Published var aiKeyStored = false
     @Published var aiKeyInput = ""
+    @Published var aiLocalModels: [String] = []
+    @Published var aiModelDiscoveryStatus: String?
     let aiKeychain = KeychainStore(service: "com.lexiflow.app.ai")
     var aiTaskHandle: Task<Void, Never>?
 

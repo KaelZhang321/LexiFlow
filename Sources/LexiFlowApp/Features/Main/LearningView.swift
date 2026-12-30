@@ -25,7 +25,7 @@ struct LearningView: View {
                 }
             }
             .padding(24)
-            .frame(maxWidth: 860, alignment: .leading)
+            .frame(maxWidth: 1080, alignment: .leading)
             .frame(maxWidth: .infinity, alignment: .leading)
         }
         .onAppear {
@@ -47,7 +47,7 @@ struct LearningView: View {
 
     private var overview: some View {
         VStack(alignment: .leading, spacing: 16) {
-            LazyVGrid(columns: [GridItem(.adaptive(minimum: 160), spacing: 12)], spacing: 12) {
+            LazyVGrid(columns: [GridItem(.adaptive(minimum: 180), spacing: 12)], spacing: 12) {
                 StatCard(title: "今日待复习", value: "\(appModel.stats.dueReview)", systemImage: "clock.arrow.circlepath", tint: Theme.accent)
                 StatCard(title: "可学新词", value: "\(appModel.stats.newAvailable)", systemImage: "sparkles", tint: Theme.success)
                 StatCard(title: "今日已复习", value: "\(appModel.stats.todayReviews)", systemImage: "checkmark.circle", tint: Theme.warning)

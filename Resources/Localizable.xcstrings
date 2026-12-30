@@ -8660,6 +8660,106 @@
           }
         }
       }
+    },
+    "正在发现本地模型…": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在发现本地模型…"
+          }
+        }
+      }
+    },
+    "未发现本地模型，请先执行 ollama pull <模型名>": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未发现本地模型，请先执行 ollama pull <模型名>"
+          }
+        }
+      }
+    },
+    "设置修改已即时保存到本机": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "设置修改已即时保存到本机"
+          }
+        }
+      }
+    },
+    "保存并关闭": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "保存并关闭"
+          }
+        }
+      }
+    },
+    "设置已保存": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "设置已保存"
+          }
+        }
+      }
+    },
+    "本地模型": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "本地模型"
+          }
+        }
+      }
+    },
+    "发现本地模型": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "发现本地模型"
+          }
+        }
+      }
+    },
+    "本地模型名称": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "本地模型名称"
+          }
+        }
+      }
+    },
+    "发现失败": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "发现失败"
+          }
+        }
+      }
+    },
+    "点击“发现本地模型”会请求 Ollama 的 /api/tags 接口列出已安装模型；发现后可从下拉框选择。": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "点击“发现本地模型”会请求 Ollama 的 /api/tags 接口列出已安装模型；发现后可从下拉框选择。"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

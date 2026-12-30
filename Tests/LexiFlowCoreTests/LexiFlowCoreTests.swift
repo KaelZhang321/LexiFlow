@@ -729,4 +729,14 @@ final class LexiFlowCoreTests: XCTestCase {
         XCTAssertNil(after)
     }
 
+    func testOllamaLocalModelParsing() {
+        let json = """
+        {"models":[{"name":"qwen2.5:7b","modified_at":"2026-01-01T00:00:00Z","size":123456},{"name":"llama3.2:latest","size":7890},{"model":"qwen2.5:7b"}]}
+        """
+        let models = AIClient.parseOllamaModels(data: Data(json.utf8))
+        XCTAssertEqual(models.map(\.name), ["llama3.2:latest", "qwen2.5:7b"])
+        XCTAssertEqual(models.first?.sizeBytes, 7890)
+        XCTAssertTrue(AIClient.parseOllamaModels(data: Data("{}".utf8)).isEmpty)
+    }
+
 }
