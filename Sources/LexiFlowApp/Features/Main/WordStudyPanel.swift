@@ -290,50 +290,17 @@ struct WordStudyPanel<Footer: View>: View {
                         moreMenu
                     }
 
-                    // 音标 + 美/英发音 + 微课入口
-                    HStack(spacing: LFSpacing.sm) {
-                        if let phonetic = entry.phoneticUS ?? entry.phoneticUK, !phonetic.isEmpty {
-                            Text("/\(phonetic)/")
-                                .font(LFFont.phonetic(scale: scale))
-                                .foregroundStyle(LFColor.textSecondary)
-                                .textSelection(.enabled)
+                    // 音标 + 美/英发音 + 微课入口（窄窗自动折行，零挤压）
+                    ViewThatFits(in: .horizontal) {
+                        HStack(spacing: LFSpacing.sm) {
+                            phoneticAndSpeechControls
+                            Spacer(minLength: 4)
+                            lessonAndAIControls
                         }
-                        if isEnglishEntry {
-                            pronunciationChip(label: "US", accent: "us")
-                            pronunciationChip(label: "UK", accent: "uk")
-                        } else {
-                            Button {
-                                appModel.speech.speak(text: entry.word, language: "zh-CN", accent: "us")
-                            } label: {
-                                Label("朗读", systemImage: "speaker.wave.2.fill")
-                            }
-                            .buttonStyle(LFButtonStyle(variant: .secondary, size: .small))
-                            .help("朗读中文词条")
+                        VStack(alignment: .leading, spacing: LFSpacing.xs) {
+                            HStack(spacing: LFSpacing.sm) { phoneticAndSpeechControls }
+                            HStack(spacing: LFSpacing.sm) { lessonAndAIControls }
                         }
-
-                        Spacer(minLength: 4)
-
-                        if isEnglishEntry {
-                            Button {
-                                appModel.openLessonPlayer()
-                            } label: {
-                                Label("微课", systemImage: "play.fill")
-                            }
-                            .buttonStyle(LFButtonStyle(variant: .secondary, size: .small))
-                            .help("播放五幕离线单词微课")
-                        }
-
-                        Button {
-                            appModel.presentAIAssistant(
-                                task: isEnglishEntry ? .wordExplanation : .explainContext,
-                                input: entry.word,
-                                context: aiContext
-                            )
-                        } label: {
-                            Label("AI 讲解", systemImage: "sparkles")
-                        }
-                        .buttonStyle(LFButtonStyle(variant: .ghost, size: .small))
-                        .help("在右侧打开 AI 讲解")
                     }
                 }
                 if isEnglishEntry {
@@ -737,7 +704,7 @@ struct WordStudyPanel<Footer: View>: View {
                             }
                         }
                     }
-                    .frame(maxWidth: 420)
+                    .frame(maxWidth: 260)
                 }
             }
 
@@ -1355,10 +1322,59 @@ struct WordStudyPanel<Footer: View>: View {
         return attr
     }
 
+    @ViewBuilder
+    private var phoneticAndSpeechControls: some View {
+        if let phonetic = entry.phoneticUS ?? entry.phoneticUK, !phonetic.isEmpty {
+            Text("/\(phonetic)/")
+                .font(LFFont.phonetic(scale: scale))
+                .foregroundStyle(LFColor.textSecondary)
+                .lineLimit(1)
+                .textSelection(.enabled)
+        }
+        if isEnglishEntry {
+            pronunciationChip(label: "US", accent: "us")
+            pronunciationChip(label: "UK", accent: "uk")
+        } else {
+            Button {
+                appModel.speech.speak(text: entry.word, language: "zh-CN", accent: "us")
+            } label: {
+                Label("朗读", systemImage: "speaker.wave.2.fill")
+            }
+            .buttonStyle(LFButtonStyle(variant: .secondary, size: .small))
+            .help("朗读中文词条")
+        }
+    }
+
+    @ViewBuilder
+    private var lessonAndAIControls: some View {
+        if isEnglishEntry {
+            Button {
+                appModel.openLessonPlayer()
+            } label: {
+                Label("微课", systemImage: "play.fill")
+            }
+            .buttonStyle(LFButtonStyle(variant: .secondary, size: .small))
+            .help("播放五幕离线单词微课")
+        }
+        Button {
+            appModel.presentAIAssistant(
+                task: isEnglishEntry ? .wordExplanation : .explainContext,
+                input: entry.word,
+                context: aiContext
+            )
+        } label: {
+            Label("AI 讲解", systemImage: "sparkles")
+        }
+        .buttonStyle(LFButtonStyle(variant: .ghost, size: .small))
+        .help("在右侧打开 AI 讲解")
+    }
+
     private func sourceTag(_ text: String, accent: Bool = false) -> some View {
         Text("出自：\(text)")
             .font(LFFont.caption(scale: scale, weight: .medium))
             .foregroundStyle(accent ? LFColor.accent : LFColor.textTertiary)
+            .lineLimit(1)
+            .fixedSize(horizontal: true, vertical: false)
             .padding(.horizontal, LFSpacing.xs)
             .padding(.vertical, 2)
             .background(accent ? LFColor.accentSoft : LFColor.fill)
