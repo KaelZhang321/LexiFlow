@@ -13,12 +13,14 @@ public actor DictionaryStore {
     // 只读词典在进程内不会变化，用 NSCache 缓存热点词条与完整查询结果，避免重复 SQL + 系统词典 IPC。
     private let entryCache = NSCache<NSString, EntryBox>()
     private let outcomeCache = NSCache<NSString, OutcomeBox>()
+    private let glossCache = NSCache<NSString, NSString>()
 
     public init(path: String) throws {
         let conn = try SQLiteConnection(path: path, readonly: true)
         self.connection = conn
         entryCache.countLimit = 500
         outcomeCache.countLimit = 300
+        glossCache.countLimit = 2000
         self.hasExamplesTable = ((try? conn.scalarInt("SELECT COUNT(*) AS v FROM sqlite_master WHERE type='table' AND name='example_sentences'")) ?? 0) > 0
         self.hasCollocationsTable = ((try? conn.scalarInt("SELECT COUNT(*) AS v FROM sqlite_master WHERE type='table' AND name='collocations'")) ?? 0) > 0
         let collocationColumns = (try? conn.query("PRAGMA table_info(collocations)"))?.compactMap { $0.string("name") } ?? []
@@ -525,17 +527,34 @@ public actor DictionaryStore {
     public func glosses(for words: [String]) -> [String: String] {
         let normalized = Array(Set(words.map { $0.normalizedWordKey })).filter { !$0.isEmpty }
         guard !normalized.isEmpty else { return [:] }
-        let placeholders = Array(repeating: "?", count: normalized.count).joined(separator: ",")
-        let sql = "SELECT normalized_word, definition_zh FROM dictionary_entries WHERE normalized_word IN (\(placeholders)) ORDER BY source_id"
-        guard let rows = try? connection.query(sql, bind: normalized.map { .text($0) }) else { return [:] }
         var result: [String: String] = [:]
+        var missing: [String] = []
+        for word in normalized {
+            if let cached = glossCache.object(forKey: word as NSString) {
+                let s = cached as String
+                if !s.isEmpty { result[word] = s }
+            } else {
+                missing.append(word)
+            }
+        }
+        guard !missing.isEmpty else { return result }
+        let placeholders = Array(repeating: "?", count: missing.count).joined(separator: ",")
+        let sql = "SELECT normalized_word, definition_zh FROM dictionary_entries WHERE normalized_word IN (\(placeholders)) ORDER BY source_id"
+        guard let rows = try? connection.query(sql, bind: missing.map { .text($0) }) else { return result }
+        var fetched: [String: String] = [:]
         for row in rows {
-            guard let word = row.string("normalized_word"), result[word] == nil,
+            guard let word = row.string("normalized_word"), fetched[word] == nil,
                   let zh = row.string("definition_zh"), !zh.isEmpty else { continue }
             let groups = DictionaryDefinitionFormatter.parseChinese(zh)
             let sense = (groups.first?.senses.first ?? zh.replacingOccurrences(of: "\n", with: "；")).trimmed
             guard !sense.isEmpty else { continue }
-            result[word] = sense.count > 18 ? String(sense.prefix(18)) + "…" : sense
+            let compact = sense.count > 18 ? String(sense.prefix(18)) + "…" : sense
+            fetched[word] = compact
+            result[word] = compact
+            glossCache.setObject(compact as NSString, forKey: word as NSString)
+        }
+        for word in missing where fetched[word] == nil {
+            glossCache.setObject("" as NSString, forKey: word as NSString)
         }
         return result
     }

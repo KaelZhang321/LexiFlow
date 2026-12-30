@@ -634,8 +634,10 @@ struct TranslateView: View {
                 }
             } else if let err = appModel.aggregatedError {
                 VStack(alignment: .leading, spacing: LFSpacing.sm) {
-                    LFInlineError(message: err, isWarning: true, actionTitle: "切换本机离线词典") {
-                        appModel.selectWordDetailTab(local: true)
+                    LFInlineError(message: err, isWarning: true, actionTitle: "重试") {
+                        let word = appModel.translateInput.trimmed
+                        guard !word.isEmpty else { return }
+                        Task { await appModel.loadAggregatedWord(for: word, token: appModel.translateLookupToken, forceRefresh: true) }
                     }
                 }
             }

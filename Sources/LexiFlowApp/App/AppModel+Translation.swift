@@ -81,7 +81,6 @@ extension AppModel {
         isLoadingAggregated = false
         let preferredMode = TranslationEngineMode.fromStored(prefs.translationEngine)
         activeResultTab = preferredMode
-        useLocalWordTab = (preferredMode == .local)
         translateError = nil
         cleanedText = nil
         translateLookup = nil
@@ -109,9 +108,7 @@ extension AppModel {
             self.cleanedText = cleaned
             if isSingleWord {
                 self.sentenceAnalysis = nil
-                if !self.useLocalWordTab {
-                    await self.loadAggregatedWord(for: cleaned.text, token: lookupToken, forceRefresh: false)
-                }
+                await self.loadAggregatedWord(for: cleaned.text, token: lookupToken, forceRefresh: false)
             } else {
                 if !PanelViewModel.isWordLike(text) {
                     self.sentenceAnalysis = SentenceAnalyzer.analyze(sentence: cleaned.text)
@@ -163,19 +160,6 @@ extension AppModel {
         } catch {
             guard token == translateLookupToken else { return }
             aggregatedError = error.localizedDescription
-            // 网络不行时自动回退到本机离线词典
-            if translateEntry != nil {
-                useLocalWordTab = true
-            }
-        }
-    }
-
-    func selectWordDetailTab(local: Bool) {
-        useLocalWordTab = local
-        if !local, aggregatedWord == nil, !isLoadingAggregated {
-            let word = (cleanedText?.text ?? translateInput).trimmed
-            guard !word.isEmpty else { return }
-            Task { await loadAggregatedWord(for: word, token: translateLookupToken, forceRefresh: false) }
         }
     }
 

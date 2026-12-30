@@ -10,6 +10,7 @@ struct WordStudyPanel<Footer: View>: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     let entry: WordEntry
+    private let snapshot: WordStudySnapshot
     var relationGlosses: [String: String]? = nil
     /// nil 时回退到翻译页当前词的用户例句；显式传 [] 表示不加载额外例句。
     var userExamples: [WordExample]? = nil
@@ -26,6 +27,7 @@ struct WordStudyPanel<Footer: View>: View {
          showsHeaderCard: Bool = true,
          @ViewBuilder footer: @escaping () -> Footer) {
         self.entry = entry
+        self.snapshot = WordStudySnapshot.build(for: entry)
         self.relationGlosses = relationGlosses
         self.userExamples = userExamples
         self.onSelectWord = onSelectWord
@@ -71,14 +73,8 @@ struct WordStudyPanel<Footer: View>: View {
         relationGlosses ?? appModel.translateRelationGlosses
     }
 
-    private var groups: [DefinitionGroup] {
-        DictionaryDefinitionFormatter.parseChinese(entry.definitionZH ?? "")
-    }
-
-    private var englishGroups: [DefinitionGroup] {
-        DictionaryDefinitionFormatter.parseEnglish(entry.definitionEN ?? "")
-    }
-
+    private var groups: [DefinitionGroup] { snapshot.groups }
+    private var englishGroups: [DefinitionGroup] { snapshot.englishGroups }
     private var isEnglishEntry: Bool { entry.language == "en" }
 
     private var aggregated: AggregatedWordDetail? {
@@ -100,13 +96,8 @@ struct WordStudyPanel<Footer: View>: View {
         return onlineEx + entry.examples + extra
     }
 
-    private var roots: [RootAffix] {
-        LFRootFormula.merged(dictionaryRoots: entry.dictionaryRoots, word: entry.word)
-    }
-
-    private var grammarNotes: [GrammarNote] {
-        GrammarAdvisor.notes(for: entry)
-    }
+    private var roots: [RootAffix] { snapshot.roots }
+    private var grammarNotes: [GrammarNote] { snapshot.grammarNotes }
 
     private var synonyms: [String] {
         entry.relations.filter { $0.type == .synonym }.map(\.word)
@@ -116,19 +107,7 @@ struct WordStudyPanel<Footer: View>: View {
         entry.relations.filter { $0.type == .antonym }.map(\.word)
     }
 
-    private var formItems: [(label: String, value: String)] {
-        let labels: [String: String] = [
-            "p": "过去式", "d": "过去分词", "i": "现在分词", "3": "第三人称单数",
-            "s": "复数", "r": "比较级", "t": "最高级", "0": "原形"
-        ]
-        return (entry.exchangeRaw ?? "")
-            .split(separator: "/")
-            .compactMap { part -> (String, String)? in
-                let pieces = part.split(separator: ":", maxSplits: 1).map(String.init)
-                guard pieces.count == 2, let label = labels[pieces[0]], !pieces[1].isEmpty else { return nil }
-                return (label, pieces[1])
-            }
-    }
+    private var formItems: [(label: String, value: String)] { snapshot.formItems }
 
     private var isCollected: Bool {
         if let localCollected { return localCollected }

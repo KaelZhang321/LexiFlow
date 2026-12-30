@@ -54,6 +54,8 @@ public final class NeuralSpeechSynthesisService: @unchecked Sendable {
     private let engine: NativeKokoroEngine
     private let assetDirectory: URL
     private let outputDirectory: URL
+    private let idleLock = NSLock()
+    private var idleUnloadTask: Task<Void, Never>?
 
     public nonisolated var availability: NeuralSpeechAvailability {
         let manifestURL = assetDirectory.appendingPathComponent("nexus-installation.json")
@@ -74,7 +76,22 @@ public final class NeuralSpeechSynthesisService: @unchecked Sendable {
     }
 
     public func unload() async {
+        idleLock.withLock {
+            idleUnloadTask?.cancel()
+            idleUnloadTask = nil
+        }
         await engine.unload()
+    }
+
+    private func scheduleIdleUnload() {
+        idleLock.withLock {
+            idleUnloadTask?.cancel()
+            idleUnloadTask = Task { [weak self] in
+                try? await Task.sleep(nanoseconds: 300_000_000_000) // 5 分钟空闲自动卸载 CoreML 语音模型
+                guard !Task.isCancelled, let self else { return }
+                await self.engine.unload()
+            }
+        }
     }
 
     public func synthesize(text: String, voice: NeuralSpeechVoice, speed: Double) async throws -> NeuralSpeechAudio {
@@ -88,6 +105,7 @@ public final class NeuralSpeechSynthesisService: @unchecked Sendable {
         }
         let outputURL = outputDirectory.appendingPathComponent("\(UUID().uuidString).wav")
         try FileManager.default.createDirectory(at: outputDirectory, withIntermediateDirectories: true)
+        scheduleIdleUnload()
         do {
             let wav = try await engine.synthesize(text: cleaned, voice: voice, speed: speed)
             try Task.checkCancellation()
