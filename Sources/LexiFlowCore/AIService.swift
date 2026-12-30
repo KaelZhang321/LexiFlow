@@ -66,6 +66,7 @@ public enum AITaskType: String, CaseIterable, Codable, Sendable, Identifiable {
     case weakWordAnalysis
     case readingGeneration
     case followUp
+    case learningSummary
 
     public var id: String { rawValue }
 
@@ -80,6 +81,7 @@ public enum AITaskType: String, CaseIterable, Codable, Sendable, Identifiable {
         case .weakWordAnalysis: return "AI 错词分析"
         case .readingGeneration: return "AI 生成阅读"
         case .followUp: return "AI 追问"
+        case .learningSummary: return "AI 学习总结"
         }
     }
 
@@ -94,6 +96,7 @@ public enum AITaskType: String, CaseIterable, Codable, Sendable, Identifiable {
         case .weakWordAnalysis: return "错词诊断"
         case .readingGeneration: return "主题阅读"
         case .followUp: return "追问"
+        case .learningSummary: return "学习总结"
         }
     }
 
@@ -108,6 +111,7 @@ public enum AITaskType: String, CaseIterable, Codable, Sendable, Identifiable {
         case .weakWordAnalysis: return "chart.line.downtrend.xyaxis"
         case .readingGeneration: return "book.pages"
         case .followUp: return "questionmark.bubble"
+        case .learningSummary: return "chart.bar.doc.horizontal"
         }
     }
 
@@ -127,6 +131,8 @@ public enum AITaskType: String, CaseIterable, Codable, Sendable, Identifiable {
             return "输入阅读主题或关键词，例如 AI and education"
         case .followUp:
             return "继续提问…"
+        case .learningSummary:
+            return "学习数据概览"
         }
     }
 
@@ -217,6 +223,14 @@ public enum AITaskType: String, CaseIterable, Codable, Sendable, Identifiable {
             - 若要求更多例句、改写或区别，用 2–4 条要点给出（例句附中文）
             控制在 180 字以内，直接给答案，不寒暄。
             """
+        case .learningSummary:
+            return base + """
+
+            下面是用户今天的学习数据。请以学习教练身份输出一段自然连贯的中文总结（纯段落，不要标题、列表、加粗或开场客套），100–180 字：
+            1. 先用 1–2 句客观概括当前学习状况，点出数据中最突出的 2–3 个信号（如连续天数、今日完成/待复习、保留率、易错词）。
+            2. 再给出 2–3 条具体可执行的改善建议（优先复习哪些词、新词与复习配比、语境或测验安排、节奏保持）。
+            只依据给定数据，不编造数据中没有的信息；数据很少时如实说明并给出起步建议。
+            """
         }
     }
 
@@ -270,6 +284,12 @@ public enum AITaskType: String, CaseIterable, Codable, Sendable, Identifiable {
             var message = "用户追问：\(trimmedInput)"
             if !trimmedContext.isEmpty {
                 message += "\n\n上文 AI 结果（背景参考，不要复述）：\n\(trimmedContext)"
+            }
+            return message
+        case .learningSummary:
+            var message = "学习数据：\n\(trimmedInput)"
+            if !trimmedContext.isEmpty {
+                message += "\n\n补充信息：\n\(trimmedContext)"
             }
             return message
         }

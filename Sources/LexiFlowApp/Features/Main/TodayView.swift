@@ -6,6 +6,7 @@ struct TodayView: View {
     @Environment(\.lfFontScale) private var scale
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var hoveredVocabID: String?
+    @StateObject private var summaryModel = TodayAISummaryModel()
 
     private var greeting: String {
         let hour = Calendar.current.component(.hour, from: Date())
@@ -46,6 +47,7 @@ struct TodayView: View {
                 header
                 heroTaskCard
                 kpiRow
+                aiSummaryCard
                 heatmapCard
                 recentVocabSection
                 quickStartBar
@@ -57,8 +59,38 @@ struct TodayView: View {
         }
         .background(LFColor.bgWindow)
         .onAppear {
-            Task { await appModel.refreshAnalytics() }
+            Task {
+                await appModel.refreshAnalytics()
+                summaryModel.generateIfNeeded(appModel: appModel)
+            }
         }
+        .task(id: summaryTriggerKey) {
+            guard appModel.isReady else { return }
+            try? await Task.sleep(for: .milliseconds(300))
+            guard !Task.isCancelled else { return }
+            summaryModel.generateIfNeeded(appModel: appModel)
+        }
+    }
+
+    private var summaryTriggerKey: String {
+        let recent = appModel.dailyPoints.suffix(7)
+            .map { "\($0.dayKey):\($0.count):\($0.againCount)" }
+            .joined(separator: ",")
+        let hardest = appModel.extendedStats.hardestWords.prefix(5)
+            .map { "\($0.word):\($0.againCount)" }
+            .joined(separator: ",")
+        return [
+            appModel.isReady ? "1" : "0",
+            "\(appModel.stats.todayReviews)",
+            "\(appModel.stats.dueReview)",
+            "\(appModel.stats.newAvailable)",
+            "\(appModel.stats.totalVocab)",
+            "\(appModel.stats.streakDays)",
+            String(format: "%.3f", appModel.stats.retentionEstimate),
+            recent,
+            hardest,
+            appModel.prefs.aiProvider
+        ].joined(separator: "|")
     }
 
     // MARK: - Header
@@ -244,6 +276,103 @@ struct TodayView: View {
                 caption: "待复习 \(appModel.stats.dueReview) · 新词 \(appModel.stats.newAvailable)"
             )
         }
+    }
+
+    // MARK: - AI Learning Summary Card
+
+    private var aiSummaryCard: some View {
+        let provider = appModel.ai.providerKind(from: appModel.prefs)
+        return VStack(alignment: .leading, spacing: LFSpacing.md) {
+            HStack(spacing: LFSpacing.sm) {
+                Image(systemName: "sparkles")
+                    .font(.system(size: 15, weight: .semibold))
+                    .foregroundStyle(LFColor.ai)
+                Text("AI 学习总结")
+                    .font(LFFont.title3(scale: scale))
+                    .foregroundStyle(LFColor.textPrimary)
+                let badgeText = provider == .embedded ? "离线 0.6B" : (provider == .ollama ? "本地" : "BYOK")
+                LFBadge(style: .custom(text: badgeText, color: LFColor.ai))
+                Spacer(minLength: LFSpacing.sm)
+                if summaryModel.isGenerating {
+                    HStack(spacing: 6) {
+                        ProgressView().controlSize(.small)
+                        Text(summaryModel.summary.isEmpty ? "正在分析学习数据…" : "生成中…")
+                            .font(LFFont.caption(scale: scale, weight: .regular))
+                            .foregroundStyle(LFColor.textSecondary)
+                    }
+                } else {
+                    Button {
+                        summaryModel.regenerate(appModel: appModel)
+                    } label: {
+                        Label(summaryModel.summary.isEmpty ? "生成总结" : "重新生成", systemImage: "arrow.clockwise")
+                    }
+                    .buttonStyle(LFButtonStyle(variant: .ghost, size: .small))
+                    .disabled(!appModel.isReady)
+                }
+            }
+
+            if summaryModel.isGenerating && summaryModel.summary.isEmpty {
+                VStack(alignment: .leading, spacing: LFSpacing.sm) {
+                    LFSkeletonBlock(width: 280, height: 13)
+                    LFSkeletonBlock(height: 13)
+                    LFSkeletonBlock(width: 210, height: 13)
+                }
+                .padding(.vertical, LFSpacing.sm)
+            } else if let error = summaryModel.error, summaryModel.summary.isEmpty {
+                LFInlineError(message: error, isWarning: true, actionTitle: "前往设置") {
+                    appModel.openSettings(category: .ai)
+                }
+            } else if summaryModel.summary.isEmpty {
+                Text(summaryEmptyHint(provider: provider))
+                    .font(LFFont.footnote(scale: scale))
+                    .foregroundStyle(LFColor.textSecondary)
+                    .lfBodyLineSpacing()
+            } else {
+                Text(summaryModel.summary)
+                    .font(LFFont.body(scale: scale))
+                    .foregroundStyle(LFColor.textPrimary)
+                    .lfBodyLineSpacing()
+                    .fixedSize(horizontal: false, vertical: true)
+                    .textSelection(.enabled)
+                    .opacity(summaryModel.isGenerating ? 0.65 : 1)
+
+                HStack(spacing: 6) {
+                    if summaryModel.usedCache {
+                        MetaChip(text: "本地缓存", tint: LFColor.textTertiary)
+                    }
+                    if let updated = summaryModel.lastUpdated {
+                        Text("更新于 \(updated.formatted(date: .omitted, time: .shortened)) · 基于本地学习统计 · AI 生成仅供参考")
+                            .font(LFFont.caption(scale: scale, weight: .regular))
+                            .foregroundStyle(LFColor.textTertiary)
+                    }
+                }
+            }
+        }
+        .padding(LFSpacing.xl)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(
+            ZStack(alignment: .topTrailing) {
+                LFColor.surface
+                RadialGradient(
+                    colors: [LFColor.tint(LFColor.ai, .subtle), .clear],
+                    center: .topTrailing,
+                    startRadius: 10,
+                    endRadius: 300
+                )
+            }
+        )
+        .clipShape(RoundedRectangle(cornerRadius: LFRadius.lg, style: .continuous))
+        .overlay(
+            RoundedRectangle(cornerRadius: LFRadius.lg, style: .continuous)
+                .stroke(LFColor.tint(LFColor.ai, .strong), lineWidth: 1)
+        )
+    }
+
+    private func summaryEmptyHint(provider: AIProviderKind) -> String {
+        if provider.isOnDeviceOffline {
+            return "正在根据你的连续学习、复习进度与错词数据生成总结…"
+        }
+        return "点击右上角「生成总结」，将把当前学习统计概要发送至 \(provider.title) 并给出学习情况分析与后续改善建议。"
     }
 
     // MARK: - Heatmap Card (20 Weeks)

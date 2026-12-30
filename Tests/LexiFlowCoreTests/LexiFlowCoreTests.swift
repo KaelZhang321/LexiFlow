@@ -672,7 +672,9 @@ final class LexiFlowCoreTests: XCTestCase {
         XCTAssertTrue(AIProviderKind.embedded.isOnDeviceOffline)
         XCTAssertTrue(AIProviderKind.openAICompatible.requiresAPIKey)
         XCTAssertFalse(AIProviderKind.ollama.requiresAPIKey)
-        XCTAssertEqual(AITaskType.allCases.count, 9)
+        XCTAssertEqual(AITaskType.allCases.count, 10)
+        XCTAssertTrue(AITaskType.learningSummary.systemPrompt.contains("改善建议"))
+        XCTAssertTrue(AITaskType.learningSummary.userMessage(input: "生词总数：1", context: "").contains("学习数据"))
         let message = AITaskType.wordExplanation.userMessage(input: "abandon", context: "四级词汇")
         XCTAssertTrue(message.contains("abandon"))
         XCTAssertTrue(message.contains("四级词汇"))
@@ -684,6 +686,26 @@ final class LexiFlowCoreTests: XCTestCase {
         XCTAssertTrue(followUpMessage.contains("上文 AI 结果"))
         XCTAssertTrue(AIQuizEngine.systemPrompt(for: .contextCloze).contains("____"))
         XCTAssertTrue(AIQuizEngine.systemPrompt(for: .usageJudgment).contains("is_correct"))
+    }
+
+    func testLearningSummaryPayloadContainsKeySignals() {
+        var stats = VocabStats()
+        stats.totalVocab = 12
+        stats.dueReview = 3
+        stats.todayReviews = 5
+        stats.streakDays = 4
+        stats.retentionEstimate = 0.9
+        stats.contextsCount = 2
+        var extended = ExtendedStats()
+        extended.cardStates = CardStateBreakdown(newCount: 1, learningCount: 2, reviewCount: 5, masteredCount: 4)
+        extended.ratingBreakdown = RatingBreakdown(again: 2, hard: 1, good: 8, easy: 3)
+        extended.hardestWords = [HardWordStat(vocabID: "1", word: "efficient", againCount: 3, lastReviewAt: nil)]
+        let points = [DailyReviewPoint(dayKey: "2026-12-30", date: Date(), count: 9, againCount: 2)]
+        let payload = LearningSummaryPayload.build(stats: stats, dailyPoints: points, extendedStats: extended)
+        XCTAssertTrue(payload.data.contains("生词总数：12"))
+        XCTAssertTrue(payload.data.contains("efficient(Again 3次)"))
+        XCTAssertTrue(payload.data.contains("2026-12-30"))
+        XCTAssertEqual(payload.fingerprint, payload.data)
     }
 
     func testAIClientCacheKeyDeterministic() {
