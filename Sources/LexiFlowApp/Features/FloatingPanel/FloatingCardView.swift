@@ -16,9 +16,9 @@ struct FloatingCardView: View {
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
     @FocusState private var manualFocused: Bool
 
-    private var scrollAreaHeight: CGFloat? {
-        guard vm.measuredContentHeight > 0 else { return nil }
-        return min(max(vm.measuredContentHeight, 44), 340)
+    private var scrollAreaHeight: CGFloat {
+        let h = vm.measuredContentHeight > 0 ? vm.measuredContentHeight : 80
+        return min(max(h, 48), 340)
     }
 
     var body: some View {
@@ -37,10 +37,9 @@ struct FloatingCardView: View {
                     )
             }
             .frame(height: scrollAreaHeight)
-            .frame(maxHeight: 340)
             .onPreferenceChange(FloatingContentHeightKey.self) { height in
                 let rounded = ceil(height)
-                if abs(vm.measuredContentHeight - rounded) > 1 {
+                if rounded > 0, abs(vm.measuredContentHeight - rounded) > 1 {
                     vm.measuredContentHeight = rounded
                 }
             }
