@@ -543,21 +543,78 @@ struct FloatingCardView: View {
                     }
                 }
             } else {
-                Text(vm.cleaned?.text ?? vm.query)
-                    .font(LFFont.body(scale: scale, serif: true))
-                    .foregroundStyle(LFColor.textSecondary)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .textSelection(.enabled)
+                let baseText = vm.cleaned?.text ?? vm.query
+                let issues = vm.translationPair == .enToZh ? vm.sentenceRevisionIssues : []
+                let revised = issues.isEmpty ? baseText : RevisionEngine.applyAll(issues: issues, to: baseText)
+
+                // 1. 原文
+                VStack(alignment: .leading, spacing: 3) {
+                    if !issues.isEmpty {
+                        Text("原文")
+                            .font(LFFont.caption(scale: scale, weight: .semibold))
+                            .foregroundStyle(LFColor.textTertiary)
+                    }
+                    Text(baseText)
+                        .font(LFFont.body(scale: scale, serif: true))
+                        .foregroundStyle(LFColor.textSecondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .textSelection(.enabled)
+                }
+
+                // 2. 正确句子（有错误时紧贴原文下方高亮展示）
+                if !issues.isEmpty, revised != baseText {
+                    VStack(alignment: .leading, spacing: 4) {
+                        HStack(spacing: LFSpacing.xs) {
+                            Image(systemName: "checkmark.circle.fill")
+                                .font(LFFont.caption(scale: scale))
+                                .foregroundStyle(LFColor.success)
+                            Text("正确句子")
+                                .font(LFFont.caption(scale: scale, weight: .semibold))
+                                .foregroundStyle(LFColor.success)
+                            Spacer(minLength: 4)
+                            Button {
+                                vm.speakEnglishTerm(revised)
+                            } label: {
+                                Image(systemName: "speaker.wave.2")
+                                    .font(LFFont.caption(scale: scale))
+                                    .foregroundStyle(LFColor.success)
+                            }
+                            .buttonStyle(.plain)
+                            .help("朗读正确句子")
+                        }
+                        Text(revised)
+                            .font(LFFont.body(scale: scale, weight: .medium))
+                            .foregroundStyle(LFColor.textPrimary)
+                            .fixedSize(horizontal: false, vertical: true)
+                            .textSelection(.enabled)
+                    }
+                    .padding(LFSpacing.sm)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .background(LFColor.tint(LFColor.success, .subtle))
+                    .clipShape(RoundedRectangle(cornerRadius: LFRadius.md, style: .continuous))
+                    .overlay(
+                        RoundedRectangle(cornerRadius: LFRadius.md, style: .continuous)
+                            .stroke(LFColor.tint(LFColor.success, .soft), lineWidth: 1)
+                    )
+                }
 
                 LFColor.borderSubtle.frame(height: 1)
 
+                // 3. 中文译文
                 if let translation = vm.translation, !translation.isEmpty {
-                    Text(translation)
-                        .font(LFFont.bodyLarge(scale: scale))
-                        .foregroundStyle(LFColor.textPrimary)
-                        .lfBodyLargeLineSpacing()
-                        .fixedSize(horizontal: false, vertical: true)
-                        .textSelection(.enabled)
+                    VStack(alignment: .leading, spacing: 3) {
+                        if !issues.isEmpty {
+                            Text("中文")
+                                .font(LFFont.caption(scale: scale, weight: .semibold))
+                                .foregroundStyle(LFColor.textTertiary)
+                        }
+                        Text(translation)
+                            .font(LFFont.bodyLarge(scale: scale))
+                            .foregroundStyle(LFColor.textPrimary)
+                            .lfBodyLargeLineSpacing()
+                            .fixedSize(horizontal: false, vertical: true)
+                            .textSelection(.enabled)
+                    }
                 } else if vm.isTranslating {
                     VStack(alignment: .leading, spacing: 6) {
                         LFSkeletonBlock(width: 260, height: 14)
@@ -565,34 +622,28 @@ struct FloatingCardView: View {
                     }
                 }
 
-                // 英文句子划词：直接展示「有几处错误 + 完整错误详情 + 替换原文按钮」，无需再点详情
-                if vm.translationPair == .enToZh, !vm.sentenceRevisionIssues.isEmpty {
-                    let issues = vm.sentenceRevisionIssues
-                    let baseText = vm.cleaned?.text ?? vm.query
-                    let revised = RevisionEngine.applyAll(issues: issues, to: baseText)
-                    VStack(alignment: .leading, spacing: 6) {
+                // 4. 一共有几个错误 + 5. 错误明细 + 6. 功能键
+                if !issues.isEmpty {
+                    VStack(alignment: .leading, spacing: LFSpacing.sm) {
                         HStack(spacing: LFSpacing.xs) {
                             Image(systemName: "exclamationmark.triangle.fill")
                                 .font(LFFont.caption(scale: scale))
                                 .foregroundStyle(LFColor.warning)
-                            Text("发现 \(issues.count) 处错误")
+                            Text("共发现 \(issues.count) 处错误")
                                 .font(LFFont.callout(scale: scale, weight: .semibold))
                                 .foregroundStyle(LFColor.textPrimary)
                             Spacer(minLength: 4)
-                            if revised != baseText {
-                                Button("替换原文") {
-                                    vm.replaceInOriginalApp(with: revised)
-                                }
-                                .buttonStyle(LFButtonStyle(variant: .primary, size: .small))
-                            }
                         }
 
-                        VStack(alignment: .leading, spacing: 6) {
-                            ForEach(issues) { issue in
-                                VStack(alignment: .leading, spacing: 2) {
-                                    HStack(spacing: 4) {
+                        VStack(alignment: .leading, spacing: 8) {
+                            ForEach(Array(issues.enumerated()), id: \.element.id) { idx, issue in
+                                VStack(alignment: .leading, spacing: 3) {
+                                    HStack(spacing: 6) {
+                                        Text("\(idx + 1).")
+                                            .font(LFFont.caption(scale: scale, weight: .semibold))
+                                            .foregroundStyle(LFColor.textTertiary)
                                         Text(issue.originalText)
-                                            .font(LFFont.footnote(scale: scale, weight: .medium))
+                                            .font(LFFont.callout(scale: scale, weight: .medium))
                                             .strikethrough(true, color: LFColor.danger)
                                             .foregroundStyle(LFColor.danger)
                                         if let rep = issue.replacements.first {
@@ -600,27 +651,56 @@ struct FloatingCardView: View {
                                                 .font(LFFont.caption(scale: scale))
                                                 .foregroundStyle(LFColor.textTertiary)
                                             Text(rep)
-                                                .font(LFFont.footnote(scale: scale, weight: .semibold))
+                                                .font(LFFont.callout(scale: scale, weight: .semibold))
                                                 .foregroundStyle(LFColor.success)
                                         }
                                         Spacer(minLength: 4)
                                         Text(issue.category.displayName)
-                                            .font(LFFont.caption(scale: scale))
-                                            .foregroundStyle(LFColor.textTertiary)
+                                            .font(LFFont.caption(scale: scale, weight: .medium))
+                                            .foregroundStyle(LFColor.accentSoftText)
+                                            .padding(.horizontal, 6)
+                                            .padding(.vertical, 1)
+                                            .background(LFColor.accentSoft)
+                                            .clipShape(Capsule())
                                     }
                                     if !issue.message.isEmpty {
                                         Text(issue.message)
-                                            .font(LFFont.caption(scale: scale))
+                                            .font(LFFont.footnote(scale: scale))
                                             .foregroundStyle(LFColor.textSecondary)
                                             .fixedSize(horizontal: false, vertical: true)
+                                            .padding(.leading, 18)
                                     }
+                                }
+                                if idx < issues.count - 1 {
+                                    LFColor.borderSubtle.frame(height: 1)
                                 }
                             }
                         }
+                        .padding(LFSpacing.sm)
+                        .background(LFColor.fill)
+                        .clipShape(RoundedRectangle(cornerRadius: LFRadius.md, style: .continuous))
+
+                        HStack(spacing: LFSpacing.sm) {
+                            if revised != baseText {
+                                Button("替换原文") {
+                                    vm.replaceInOriginalApp(with: revised)
+                                }
+                                .buttonStyle(LFButtonStyle(variant: .primary, size: .small))
+
+                                Button("复制正确句") {
+                                    NSPasteboard.general.clearContents()
+                                    NSPasteboard.general.setString(revised, forType: .string)
+                                    vm.statusMessage = "已复制正确句子"
+                                }
+                                .buttonStyle(LFButtonStyle(variant: .secondary, size: .small))
+                            }
+                            Spacer(minLength: 4)
+                            Button("在修订页打开") {
+                                vm.openRevisionInMainWindow()
+                            }
+                            .buttonStyle(LFButtonStyle(variant: .ghost, size: .small))
+                        }
                     }
-                    .padding(LFSpacing.sm)
-                    .background(LFColor.fill)
-                    .clipShape(RoundedRectangle(cornerRadius: LFRadius.md, style: .continuous))
                 }
             }
         }

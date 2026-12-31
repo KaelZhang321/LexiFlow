@@ -200,6 +200,57 @@ public enum RevisionEngine {
             }
         }
 
+        // 3. 第三人称单数主谓一致（he/she/it don't → doesn't, he/she/it are → is）
+        if let regex = try? NSRegularExpression(pattern: #"\b(he|she|it)\s+(don't|are)\b"#, options: .caseInsensitive) {
+            for m in regex.matches(in: text, range: NSRange(location: 0, length: ns.length)) {
+                let verbRange = m.range(at: 2)
+                let orig = ns.substring(with: verbRange)
+                let rep = orig.lowercased() == "don't" ? "doesn't" : "is"
+                issues.append(RevisionIssue(
+                    id: "rule-sva-\(verbRange.location)",
+                    offset: verbRange.location,
+                    length: verbRange.length,
+                    originalText: orig,
+                    category: .grammar,
+                    message: "第三人称单数主语（he / she / it）后应使用「\(rep)」。",
+                    shortMessage: "主谓一致",
+                    replacements: [rep],
+                    ruleID: "LEXIFLOW_SVA_3SG",
+                    source: .harperLocal
+                ))
+            }
+        }
+
+        // 4. 常见不可数名词误加复数 -s（informations, advices, equipments, homeworks, knowledges, furnitures）
+        let uncountableMap: [String: String] = [
+            "informations": "information",
+            "advices": "advice",
+            "equipments": "equipment",
+            "homeworks": "homework",
+            "knowledges": "knowledge",
+            "furnitures": "furniture",
+            "progresses": "progress"
+        ]
+        if let regex = try? NSRegularExpression(pattern: #"\b(informations|advices|equipments|homeworks|knowledges|furnitures|progresses)\b"#, options: .caseInsensitive) {
+            for m in regex.matches(in: text, range: NSRange(location: 0, length: ns.length)) {
+                let orig = ns.substring(with: m.range)
+                if let rep = uncountableMap[orig.lowercased()] {
+                    issues.append(RevisionIssue(
+                        id: "rule-uncountable-\(m.range.location)",
+                        offset: m.range.location,
+                        length: m.range.length,
+                        originalText: orig,
+                        category: .grammar,
+                        message: "「\(rep)」为不可数名词，通常不加复数 -s。",
+                        shortMessage: "不可数名词",
+                        replacements: [rep],
+                        ruleID: "LEXIFLOW_UNCOUNTABLE",
+                        source: .harperLocal
+                    ))
+                }
+            }
+        }
+
         return issues
     }
 }

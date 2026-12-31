@@ -177,7 +177,8 @@ final class FloatingPanelController: NSObject, NSWindowDelegate {
 
     private func refreshLayout(forcePosition: Bool = false) {
         guard panel.isVisible || forcePosition else { return }
-        let targetWidth = currentPanelWidth
+        let needsWideForRevision = viewModel.isRevisionMode || !viewModel.sentenceRevisionIssues.isEmpty
+        let targetWidth = needsWideForRevision ? max(currentPanelWidth, 430) : currentPanelWidth
         let contentH = viewModel.measuredContentHeight > 0 ? viewModel.measuredContentHeight : 80
         let height = min(max(ceil(contentH) + 39, 90), 460)
         var frame = panel.frame
