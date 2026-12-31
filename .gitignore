@@ -15,3 +15,6 @@ DictionaryBuilder/.cache/
 
 __pycache__/
 *.pyc
+
+# Harper Rust FFI build cache
+Tools/harper-ffi/target/

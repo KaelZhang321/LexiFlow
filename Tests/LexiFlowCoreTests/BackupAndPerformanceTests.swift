@@ -342,4 +342,15 @@ final class BackupAndPerformanceTests: XCTestCase {
         let all = RevisionEngine.applyAll(issues: issues, to: text)
         XCTAssertEqual(all, "She doesn't have many information.")
     }
+
+    func testHarperLocalOfflineLintAndMerge() {
+        let text = "This is an test sentence with a error."
+        let start = CFAbsoluteTimeGetCurrent()
+        let res = HarperLocalClient.check(text: text, language: "en-US")
+        let elapsedMs = (CFAbsoluteTimeGetCurrent() - start) * 1000.0
+        print(String(format: "[Harper] Offline lint found %d issues in %.2fms", res.issues.count, elapsedMs))
+        XCTAssertEqual(res.activeSources, [.harperLocal])
+        XCTAssertGreaterThanOrEqual(res.issues.count, 1)
+        XCTAssertTrue(res.issues.allSatisfy { $0.source == .harperLocal })
+    }
 }

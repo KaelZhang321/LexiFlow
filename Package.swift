@@ -14,9 +14,14 @@ let package = Package(
         .package(url: "https://github.com/mattt/llama.swift.git", revision: "9861a4eff0d3f492f878139312c1fbc2fc68678b")
     ],
     targets: [
+        .binaryTarget(
+            name: "HarperFFI",
+            path: "Libraries/HarperFFI.xcframework"
+        ),
         .target(
             name: "LexiFlowCore",
             dependencies: [
+                "HarperFFI",
                 .product(name: "FluidAudio", package: "FluidAudio"),
                 .product(name: "LlamaSwift", package: "llama.swift")
             ],

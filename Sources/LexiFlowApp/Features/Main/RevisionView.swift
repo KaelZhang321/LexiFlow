@@ -11,7 +11,9 @@ struct RevisionView: View {
     @State private var result: RevisionResult?
     @State private var ignoredIDs = Set<String>()
     @State private var isChecking = false
+    @State private var isCheckingServer = false
     @State private var errorMessage: String?
+    @State private var checkGeneration = 0
 
     private var activeIssues: [RevisionIssue] {
         (result?.issues ?? []).filter { !ignoredIDs.contains($0.id) }
@@ -127,6 +129,9 @@ struct RevisionView: View {
                 .padding(.vertical, LFSpacing.xs)
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .task(id: inputText) {
+                await runInstantHarperCheck()
+            }
 
             Rectangle().fill(LFColor.borderSubtle).frame(height: 1)
 
@@ -389,27 +394,71 @@ struct RevisionView: View {
         return output
     }
 
+    private func runInstantHarperCheck() async {
+        let text = inputText
+        guard !text.trimmed.isEmpty else {
+            result = nil
+            errorMessage = nil
+            return
+        }
+        try? await Task.sleep(nanoseconds: 120_000_000)
+        guard !Task.isCancelled, inputText == text else { return }
+        let lang = language
+        let localRes = await Task.detached(priority: .userInitiated) {
+            HarperLocalClient.check(text: text, language: lang)
+        }.value
+        guard !Task.isCancelled, inputText == text else { return }
+        // 若当前已有同一文本的 LanguageTool 结果，则不覆盖；否则立即展示本地 Harper 毫秒结果
+        if result?.originalText != text || !(result?.activeSources.contains(.languageTool) ?? false) {
+            result = localRes
+        }
+    }
+
     private func runCheck() {
         let text = inputText
         guard !text.trimmed.isEmpty else { return }
+        checkGeneration += 1
+        let gen = checkGeneration
         isChecking = true
+        isCheckingServer = true
         errorMessage = nil
         ignoredIDs.removeAll()
         let endpoint = appModel.prefs.languageToolEndpoint.trimmed.isEmpty
             ? LanguageToolClient.defaultEndpoint
             : appModel.prefs.languageToolEndpoint.trimmed
         let lang = language
+
         Task {
+            // 1. 先跑本地 Harper（<10ms 离线秒出）
+            let harperRes = await Task.detached(priority: .userInitiated) {
+                HarperLocalClient.check(text: text, language: lang)
+            }.value
+            await MainActor.run {
+                guard self.checkGeneration == gen else { return }
+                self.result = harperRes
+            }
+
+            // 2. 再异步请求服务端 LanguageTool 并与本地 Harper 去重合并
             do {
-                let res = try await LanguageToolClient.check(text: text, language: lang, endpoint: endpoint)
+                let ltRes = try await LanguageToolClient.check(text: text, language: lang, endpoint: endpoint)
+                let mergedIssues = RevisionEngine.mergeIssues([harperRes.issues, ltRes.issues])
+                let merged = RevisionResult(
+                    originalText: text,
+                    issues: mergedIssues,
+                    activeSources: [.harperLocal, .languageTool]
+                )
                 await MainActor.run {
-                    self.result = res
+                    guard self.checkGeneration == gen else { return }
+                    self.result = merged
                     self.isChecking = false
+                    self.isCheckingServer = false
                 }
             } catch {
                 await MainActor.run {
-                    self.errorMessage = error.localizedDescription
+                    guard self.checkGeneration == gen else { return }
+                    self.errorMessage = "服务端深度修订暂不可用（\(error.localizedDescription)），已保留本地 Harper 离线结果"
                     self.isChecking = false
+                    self.isCheckingServer = false
                 }
             }
         }

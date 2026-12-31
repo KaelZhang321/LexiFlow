@@ -1,4 +1,5 @@
 import Foundation
+import HarperFFI
 
 /// 修订建议分类。
 public enum RevisionCategory: String, Codable, Sendable, CaseIterable {
@@ -265,5 +266,62 @@ public enum LanguageToolClient {
         var allowed = CharacterSet.alphanumerics
         allowed.insert(charactersIn: "-._~")
         return string.addingPercentEncoding(withAllowedCharacters: allowed) ?? string
+    }
+}
+
+/// 本地离线 Harper 英文语法/拼写检查器（Rust harper-core，Apache-2.0，<10ms 零网络）。
+public enum HarperLocalClient {
+    private struct RawIssue: Decodable {
+        let offset: Int
+        let length: Int
+        let original: String
+        let kind: String
+        let message: String
+        let replacements: [String]
+    }
+
+    /// 离线检查英文文本；dialect: "en-GB" 使用英式，其余默认美式。
+    public static func check(text: String, language: String = "en-US") -> RevisionResult {
+        let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else {
+            return RevisionResult(originalText: text, issues: [], activeSources: [.harperLocal])
+        }
+        let dialectCode: Int32 = (language == "en-GB") ? 1 : 0
+        guard let rawPtr = text.withCString({ harper_lint_json($0, dialectCode) }) else {
+            return RevisionResult(originalText: text, issues: [], activeSources: [.harperLocal])
+        }
+        defer { harper_free_string(rawPtr) }
+        let jsonString = String(cString: rawPtr)
+        guard let data = jsonString.data(using: .utf8),
+              let rawItems = try? JSONDecoder().decode([RawIssue].self, from: data) else {
+            return RevisionResult(originalText: text, issues: [], activeSources: [.harperLocal])
+        }
+        let issues: [RevisionIssue] = rawItems.enumerated().map { idx, item in
+            RevisionIssue(
+                id: "hp-\(item.offset)-\(item.length)-\(idx)",
+                offset: item.offset,
+                length: item.length,
+                originalText: item.original,
+                category: mapKind(item.kind),
+                message: item.message,
+                shortMessage: item.kind,
+                replacements: item.replacements.filter { !$0.isEmpty },
+                ruleID: "harper.\(item.kind.lowercased())",
+                source: .harperLocal
+            )
+        }
+        return RevisionResult(
+            originalText: text,
+            issues: RevisionEngine.mergeIssues([issues]),
+            activeSources: [.harperLocal]
+        )
+    }
+
+    private static func mapKind(_ kind: String) -> RevisionCategory {
+        let lower = kind.lowercased()
+        if lower.contains("spell") || lower.contains("typo") { return .spelling }
+        if lower.contains("word") || lower.contains("colloc") || lower.contains("egg") { return .wordChoice }
+        if lower.contains("style") || lower.contains("readab") || lower.contains("enhanc") || lower.contains("redundan") { return .style }
+        return .grammar
     }
 }
