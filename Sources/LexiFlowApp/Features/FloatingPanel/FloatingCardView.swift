@@ -44,21 +44,18 @@ struct FloatingCardView: View {
                 }
             }
 
-            Divider().overlay(LFColor.borderSubtle)
+            LFColor.borderSubtle.frame(height: 1)
             bottomActionBar
         }
         .frame(minWidth: 280, maxWidth: .infinity)
-        .background {
-            if reduceTransparency {
-                RoundedRectangle(cornerRadius: LFRadius.xl, style: .continuous).fill(LFColor.surfaceRaised)
-            } else {
-                RoundedRectangle(cornerRadius: LFRadius.xl, style: .continuous).fill(.regularMaterial)
-            }
-        }
+        .background(
+            RoundedRectangle(cornerRadius: LFRadius.xl, style: .continuous)
+                .fill(LFColor.surfaceRaised)
+        )
         .clipShape(RoundedRectangle(cornerRadius: LFRadius.xl, style: .continuous))
         .overlay(
             RoundedRectangle(cornerRadius: LFRadius.xl, style: .continuous)
-                .stroke(LFColor.borderSubtle, lineWidth: 1)
+                .stroke(LFColor.borderDefault, lineWidth: 1)
         )
         .onExitCommand {
             NotificationCenter.default.post(name: .lexiflowClosePanel, object: nil)
@@ -559,7 +556,7 @@ struct FloatingCardView: View {
                     .fixedSize(horizontal: false, vertical: true)
                     .textSelection(.enabled)
 
-                Divider().overlay(LFColor.borderSubtle)
+                LFColor.borderSubtle.frame(height: 1)
 
                 if let translation = vm.translation, !translation.isEmpty {
                     Text(translation)
