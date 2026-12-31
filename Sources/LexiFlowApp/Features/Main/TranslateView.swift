@@ -22,7 +22,7 @@ struct TranslateView: View {
     @State private var sentenceCollocations: [WordCollocation] = []
     @State private var suggestions: [WordSuggestion] = []
     @State private var selectedSuggestionIndex: Int? = nil
-    @State private var suppressNextSuggest = false
+    @State private var suppressedSuggestText: String? = nil
     @State private var zhToEnWordGlosses: [String: String] = [:]
 
     private var documentTypes: [UTType] {
@@ -231,21 +231,21 @@ struct TranslateView: View {
             }
 
             if !suggestions.isEmpty {
-                VStack(alignment: .leading, spacing: 0) {
+                let typedPrefix = appModel.translateInput.trimmed
+                VStack(alignment: .leading, spacing: 2) {
                     ForEach(Array(suggestions.enumerated()), id: \.element.id) { idx, item in
                         let isSelected = selectedSuggestionIndex == idx
                         Button {
                             applySuggestion(item)
                         } label: {
-                            HStack(spacing: LFSpacing.sm) {
-                                Text(item.word)
-                                    .font(LFFont.callout(scale: scale, weight: isSelected ? .semibold : .medium))
-                                    .foregroundStyle(isSelected ? LFColor.accent : LFColor.textPrimary)
+                            HStack(alignment: .firstTextBaseline, spacing: LFSpacing.sm) {
+                                Text(highlightedSuggestionWord(item.word, prefix: typedPrefix, isSelected: isSelected))
+                                    .font(LFFont.callout(scale: scale))
                                     .lineLimit(1)
                                 if !item.gloss.isEmpty {
                                     Text(item.gloss)
                                         .font(LFFont.footnote(scale: scale))
-                                        .foregroundStyle(LFColor.textSecondary)
+                                        .foregroundStyle(LFColor.textTertiary)
                                         .lineLimit(1)
                                 }
                                 Spacer(minLength: 4)
@@ -256,23 +256,16 @@ struct TranslateView: View {
                                 }
                             }
                             .padding(.horizontal, LFSpacing.sm)
-                            .padding(.vertical, 6)
+                            .padding(.vertical, 5)
                             .frame(maxWidth: .infinity, alignment: .leading)
                             .background(isSelected ? LFColor.accentSoft : Color.clear)
+                            .clipShape(RoundedRectangle(cornerRadius: LFRadius.sm, style: .continuous))
                             .contentShape(Rectangle())
                         }
                         .buttonStyle(.plain)
-                        if idx < suggestions.count - 1 {
-                            Divider().overlay(LFColor.borderSubtle)
-                        }
                     }
                 }
-                .background(LFColor.surface)
-                .clipShape(RoundedRectangle(cornerRadius: LFRadius.md, style: .continuous))
-                .overlay(
-                    RoundedRectangle(cornerRadius: LFRadius.md, style: .continuous)
-                        .stroke(LFColor.borderSubtle, lineWidth: 1)
-                )
+                .padding(.top, 2)
             }
 
             // Inline Text Cleaning Banner (if triggered)
@@ -1145,8 +1138,22 @@ struct TranslateView: View {
         return Array(out.prefix(12))
     }
 
+    private func highlightedSuggestionWord(_ word: String, prefix: String, isSelected: Bool) -> AttributedString {
+        var attr = AttributedString(word)
+        attr.foregroundColor = isSelected ? LFColor.accent : LFColor.textTertiary
+        let cleanPrefix = prefix.trimmingCharacters(in: .whitespacesAndNewlines)
+        if !cleanPrefix.isEmpty,
+           word.lowercased().hasPrefix(cleanPrefix.lowercased()),
+           let endIdx = attr.index(attr.startIndex, offsetByCharacters: min(cleanPrefix.count, word.count)) as AttributedString.Index? {
+            let range = attr.startIndex..<endIdx
+            attr[range].foregroundColor = isSelected ? LFColor.accent : LFColor.textPrimary
+            attr[range].inlinePresentationIntent = .stronglyEmphasized
+        }
+        return attr
+    }
+
     private func applySuggestion(_ item: WordSuggestion) {
-        suppressNextSuggest = true
+        suppressedSuggestText = item.word.trimmed
         suggestions = []
         selectedSuggestionIndex = nil
         appModel.translateInput = item.word
@@ -1154,11 +1161,13 @@ struct TranslateView: View {
     }
 
     private func handleLiveInputChange() async {
-        let raw = appModel.translateInput
-        let trimmed = raw.trimmed
-        if suppressNextSuggest {
-            suppressNextSuggest = false
-            return
+        let trimmed = appModel.translateInput.trimmed
+        if let suppressed = suppressedSuggestText {
+            if trimmed == suppressed {
+                return
+            }
+            // 一旦用户逐字删除或继续编辑，立即解除抑制并重新动态联想
+            suppressedSuggestText = nil
         }
         selectedSuggestionIndex = nil
         guard !trimmed.isEmpty else {
