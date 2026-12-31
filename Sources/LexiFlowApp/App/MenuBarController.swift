@@ -69,6 +69,15 @@ final class MenuBarController: NSObject {
 
     private func showContextMenu() {
         let menu = NSMenu()
+        let toggleItem = NSMenuItem(
+            title: "划词翻译",
+            action: #selector(toggleSelectionLookup),
+            keyEquivalent: ""
+        )
+        toggleItem.target = self
+        toggleItem.state = appModel.prefs.doubleClickLookupEnabled ? NSControl.StateValue.on : NSControl.StateValue.off
+        menu.addItem(toggleItem)
+        menu.addItem(.separator())
         menu.addItem(withTitle: "打开 LexiFlow", action: #selector(openMain), keyEquivalent: "").target = self
         menu.addItem(withTitle: "偏好设置…", action: #selector(openSettings), keyEquivalent: "").target = self
         menu.addItem(.separator())
@@ -76,6 +85,12 @@ final class MenuBarController: NSObject {
         statusItem.menu = menu
         statusItem.button?.performClick(nil)
         statusItem.menu = nil
+    }
+
+    @objc private func toggleSelectionLookup() {
+        let next = !appModel.prefs.doubleClickLookupEnabled
+        appModel.updatePrefs { $0.doubleClickLookupEnabled = next }
+        appModel.showToast(next ? "已开启划词翻译" : "已关闭划词翻译")
     }
 
     @objc private func openMain() {

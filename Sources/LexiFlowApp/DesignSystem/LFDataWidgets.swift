@@ -549,8 +549,8 @@ enum HotKeyRegistry {
              defaultHotKey: CustomHotKey(keyCode: UInt32(kVK_ANSI_B), modifiers: UInt32(optionKey))),
         Spec(id: "screenshot", numericID: 5, title: "截图 OCR 翻译", subtitle: "框选屏幕区域识别文字并翻译",
              defaultHotKey: CustomHotKey(keyCode: UInt32(kVK_ANSI_D), modifiers: UInt32(optionKey | shiftKey))),
-        Spec(id: "doubleClick", numericID: 6, title: "切换双击取词", subtitle: "快速开启或关闭双击英文取词",
-             defaultHotKey: CustomHotKey(keyCode: UInt32(kVK_ANSI_W), modifiers: UInt32(optionKey | shiftKey)))
+        Spec(id: "doubleClick", numericID: 6, title: "开关划词翻译", subtitle: "全局快捷键快速开启或关闭划词/双击取词浮窗（可在设置中自定义）",
+             defaultHotKey: CustomHotKey(keyCode: UInt32(kVK_ANSI_T), modifiers: UInt32(optionKey)))
     ]
 
     static func effective(for id: String, prefs: AppPreferences) -> CustomHotKey {
