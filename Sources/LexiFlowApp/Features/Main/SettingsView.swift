@@ -314,7 +314,8 @@ struct SettingsView: View {
             }
 
             settingsGroup(title: "双击取词") {
-                settingRow(title: "启用双击英文取词", subtitle: "在任意应用双击英文单词即弹出浮窗；可用 ⌥⇧W 随时切换") {
+                let toggleHK = HotKeyFormatter.format(HotKeyRegistry.effective(for: "doubleClick", prefs: appModel.prefs))
+                settingRow(title: "启用双击英文取词", subtitle: "在任意应用双击英文单词即弹出浮窗；可用 \(toggleHK) 随时切换（可在「快捷键」中修改）") {
                     Toggle("", isOn: Binding(
                         get: { appModel.prefs.doubleClickLookupEnabled },
                         set: { appModel.setDoubleClickLookup(enabled: $0) }

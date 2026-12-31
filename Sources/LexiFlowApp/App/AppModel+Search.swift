@@ -170,7 +170,8 @@ extension AppModel {
             requestAccessibilityPermission()
         }
         updatePrefs { $0.doubleClickLookupEnabled = enabled }
-        showToast(enabled ? "双击取词已开启（⌥⇧W 可切换）" : "双击取词已关闭")
+        let toggleHK = HotKeyFormatter.format(HotKeyRegistry.effective(for: "doubleClick", prefs: prefs))
+        showToast(enabled ? "划词/双击取词已开启（\(toggleHK) 可切换）" : "划词/双击取词已关闭（\(toggleHK) 可重新开启）")
     }
 
     func displayName(for bundleID: String) -> String {

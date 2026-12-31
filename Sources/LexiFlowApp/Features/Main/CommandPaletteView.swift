@@ -42,7 +42,7 @@ struct CommandPaletteView: View {
                 appModel.section = .learning
                 Task { await appModel.beginReview() }
             },
-            .action(id: "toggleDoubleClick", title: appModel.prefs.doubleClickLookupEnabled ? "关闭双击取词" : "开启双击取词", subtitle: "双击英文单词弹出翻译浮窗", icon: "hand.tap", keycap: "⌥⇧W") {
+            .action(id: "toggleDoubleClick", title: appModel.prefs.doubleClickLookupEnabled ? "关闭划词/双击取词" : "开启划词/双击取词", subtitle: "划词或双击英文单词弹出翻译浮窗", icon: "hand.tap", keycap: HotKeyFormatter.format(HotKeyRegistry.effective(for: "doubleClick", prefs: appModel.prefs))) {
                 appModel.setDoubleClickLookup(enabled: !appModel.prefs.doubleClickLookupEnabled)
             },
             .action(id: "toggleTheme", title: "切换深色 / 浅色外观", subtitle: "当前：\(themeLabel)", icon: "circle.lefthalf.filled", keycap: nil) {
