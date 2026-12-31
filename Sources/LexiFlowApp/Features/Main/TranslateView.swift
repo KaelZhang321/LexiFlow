@@ -284,55 +284,6 @@ struct TranslateView: View {
             }
         }
         .lfCard(padding: LFSpacing.lg, cornerRadius: LFRadius.lg, elevation: .e0)
-        .overlay(alignment: .bottomLeading) {
-            if !suggestions.isEmpty {
-                let typedPrefix = appModel.translateInput.trimmed
-                VStack(alignment: .leading, spacing: 2) {
-                    ForEach(Array(suggestions.enumerated()), id: \.element.id) { idx, item in
-                        let isSelected = selectedSuggestionIndex == idx
-                        Button {
-                            applySuggestion(item)
-                        } label: {
-                            HStack(alignment: .firstTextBaseline, spacing: LFSpacing.sm) {
-                                Text(highlightedSuggestionWord(item.word, prefix: typedPrefix, isSelected: isSelected))
-                                    .font(LFFont.callout(scale: scale))
-                                    .lineLimit(1)
-                                if !item.gloss.isEmpty {
-                                    Text(item.gloss)
-                                        .font(LFFont.footnote(scale: scale))
-                                        .foregroundStyle(LFColor.textTertiary)
-                                        .lineLimit(1)
-                                }
-                                Spacer(minLength: 4)
-                                if isSelected {
-                                    Text("↩")
-                                        .font(LFFont.caption(scale: scale, weight: .semibold))
-                                        .foregroundStyle(LFColor.accent)
-                                }
-                            }
-                            .padding(.horizontal, LFSpacing.md)
-                            .padding(.vertical, 6)
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                            .background(isSelected ? LFColor.accentSoft : Color.clear)
-                            .clipShape(RoundedRectangle(cornerRadius: LFRadius.sm, style: .continuous))
-                            .contentShape(Rectangle())
-                        }
-                        .buttonStyle(.plain)
-                    }
-                }
-                .padding(LFSpacing.sm)
-                .background(LFColor.surface)
-                .clipShape(RoundedRectangle(cornerRadius: LFRadius.lg, style: .continuous))
-                .overlay(
-                    RoundedRectangle(cornerRadius: LFRadius.lg, style: .continuous)
-                        .stroke(LFColor.borderSubtle, lineWidth: 1)
-                )
-                .shadow(color: LFColor.borderDefault, radius: 12, x: 0, y: 6)
-                .offset(y: 6)
-                .alignmentGuide(.bottom) { d in d[.top] }
-            }
-        }
-        .zIndex(20)
     }
 
     // MARK: - Horizontal Split Handle
@@ -482,6 +433,52 @@ struct TranslateView: View {
                             .padding(.bottom, LFSpacing.lg)
                     }
                 }
+            }
+        }
+        .overlay(alignment: .topLeading) {
+            if !suggestions.isEmpty {
+                let typedPrefix = appModel.translateInput.trimmed
+                VStack(alignment: .leading, spacing: 2) {
+                    ForEach(Array(suggestions.enumerated()), id: \.element.id) { idx, item in
+                        let isSelected = selectedSuggestionIndex == idx
+                        Button {
+                            applySuggestion(item)
+                        } label: {
+                            HStack(alignment: .firstTextBaseline, spacing: LFSpacing.sm) {
+                                Text(highlightedSuggestionWord(item.word, prefix: typedPrefix, isSelected: isSelected))
+                                    .font(LFFont.callout(scale: scale))
+                                    .lineLimit(1)
+                                if !item.gloss.isEmpty {
+                                    Text(item.gloss)
+                                        .font(LFFont.footnote(scale: scale))
+                                        .foregroundStyle(LFColor.textTertiary)
+                                        .lineLimit(1)
+                                }
+                                Spacer(minLength: 4)
+                                if isSelected {
+                                    Text("↩")
+                                        .font(LFFont.caption(scale: scale, weight: .semibold))
+                                        .foregroundStyle(LFColor.accent)
+                                }
+                            }
+                            .padding(.horizontal, LFSpacing.md)
+                            .padding(.vertical, 6)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .background(isSelected ? LFColor.accentSoft : Color.clear)
+                            .clipShape(RoundedRectangle(cornerRadius: LFRadius.sm, style: .continuous))
+                            .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                    }
+                }
+                .padding(LFSpacing.sm)
+                .background(LFColor.surface)
+                .clipShape(RoundedRectangle(cornerRadius: LFRadius.lg, style: .continuous))
+                .overlay(
+                    RoundedRectangle(cornerRadius: LFRadius.lg, style: .continuous)
+                        .stroke(LFColor.borderSubtle, lineWidth: 1)
+                )
+                .shadow(color: LFColor.borderDefault, radius: 12, x: 0, y: 6)
             }
         }
     }
