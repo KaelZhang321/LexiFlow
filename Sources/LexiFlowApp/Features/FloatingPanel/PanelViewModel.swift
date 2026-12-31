@@ -39,6 +39,9 @@ final class PanelViewModel: ObservableObject {
     @Published var manualFocusToken = 0
     @Published var isAddingContext = false
     @Published var contextDraft = ""
+    @Published var youdaoWordDetail: AggregatedWordDetail?
+    @Published var youdaoChineseDetail: YoudaoChineseDetail?
+    @Published var measuredContentHeight: CGFloat = 0
 
     private unowned let appModel: AppModel
     private var currentSource: CaptureResult?
@@ -164,6 +167,9 @@ final class PanelViewModel: ObservableObject {
         isCollecting = false
         isAddingContext = false
         contextDraft = ""
+        youdaoWordDetail = nil
+        youdaoChineseDetail = nil
+        measuredContentHeight = 0
         currentSource = nil
     }
 
@@ -223,6 +229,15 @@ final class PanelViewModel: ObservableObject {
         if let entry = outcome.entry, entry.language == "en" {
             appModel.speech.speak(text: entry.word, language: "en-US", accent: "us")
         }
+        // 异步补充有道英译中结果（优先展示有道音标与释义，离线时保留本地结果）
+        let lookupKey = outcome.entry?.word ?? text
+        Task { [weak self] in
+            let yd = await OnlineDictionaryAggregator.shared.lookupYoudaoEnglish(word: lookupKey)
+            await MainActor.run {
+                guard let self, self.generation == token else { return }
+                self.youdaoWordDetail = yd
+            }
+        }
         if appModel.prefs.autoCollectAfterLookup,
            outcome.entry != nil,
            !isCollected,
@@ -267,6 +282,19 @@ final class PanelViewModel: ObservableObject {
 
         let pair = LanguagePair.detect(for: cleanedResult.text)
         translationPair = pair
+        // 中文词语/短语：并行查询有道中译英（获取拼音 + 丰富英文词义）
+        if pair == .zhToEn,
+           cleanedResult.text.count <= 12,
+           !cleanedResult.text.contains(where: { "。！？!?;；\n，,".contains($0) }) {
+            let zhQuery = cleanedResult.text
+            Task { [weak self] in
+                let ydZh = await OnlineDictionaryAggregator.shared.lookupYoudaoChinese(query: zhQuery)
+                await MainActor.run {
+                    guard let self, self.generation == token else { return }
+                    self.youdaoChineseDetail = ydZh
+                }
+            }
+        }
         let preferred = TranslationEngineMode.fromStored(appModel.prefs.translationEngine)
         do {
             let result: TranslationResult
@@ -511,6 +539,12 @@ final class PanelViewModel: ObservableObject {
     func speakWord(accent: String = "us") {
         let text = wordEntry?.word ?? displayWord
         appModel.speech.speak(text: text, language: "en", accent: accent)
+    }
+
+    func speakEnglishTerm(_ term: String, accent: String = "us") {
+        let clean = term.trimmed
+        guard !clean.isEmpty else { return }
+        appModel.speech.speak(text: clean, language: "en-US", accent: accent)
     }
 
     func speakSentence() {

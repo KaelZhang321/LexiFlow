@@ -2,6 +2,13 @@ import SwiftUI
 import AppKit
 import LexiFlowCore
 
+private struct FloatingContentHeightKey: PreferenceKey {
+    static var defaultValue: CGFloat = 0
+    static func reduce(value: inout CGFloat, nextValue: () -> CGFloat) {
+        value = max(value, nextValue())
+    }
+}
+
 struct FloatingCardView: View {
     @EnvironmentObject var vm: PanelViewModel
     @Environment(\.lfFontScale) private var scale
@@ -9,16 +16,34 @@ struct FloatingCardView: View {
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
     @FocusState private var manualFocused: Bool
 
+    private var scrollAreaHeight: CGFloat? {
+        guard vm.measuredContentHeight > 0 else { return nil }
+        return min(max(vm.measuredContentHeight, 44), 340)
+    }
+
     var body: some View {
         VStack(spacing: 0) {
             ScrollView {
                 content
                     .padding(.horizontal, 14)
-                    .padding(.top, 12)
-                    .padding(.bottom, 10)
+                    .padding(.top, 10)
+                    .padding(.bottom, 8)
                     .frame(maxWidth: .infinity, alignment: .leading)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .background(
+                        GeometryReader { geo in
+                            Color.clear.preference(key: FloatingContentHeightKey.self, value: geo.size.height)
+                        }
+                    )
             }
-            .frame(maxHeight: 280)
+            .frame(height: scrollAreaHeight)
+            .frame(maxHeight: 340)
+            .onPreferenceChange(FloatingContentHeightKey.self) { height in
+                let rounded = ceil(height)
+                if abs(vm.measuredContentHeight - rounded) > 1 {
+                    vm.measuredContentHeight = rounded
+                }
+            }
 
             Divider().overlay(LFColor.borderSubtle)
             bottomActionBar
@@ -261,10 +286,10 @@ struct FloatingCardView: View {
                 }
             }
 
-            // 第二行：英 ['...'] 🔊   美 ['...'] 🔊
+            // 第二行：英 ['...'] 🔊   美 ['...'] 🔊（优先有道音标）
             if let entry = vm.wordEntry {
-                let ukIPA = entry.phoneticUK ?? entry.phoneticUS
-                let usIPA = entry.phoneticUS ?? entry.phoneticUK
+                let ukIPA = vm.youdaoWordDetail?.phoneticUK ?? entry.phoneticUK ?? vm.youdaoWordDetail?.phoneticUS ?? entry.phoneticUS
+                let usIPA = vm.youdaoWordDetail?.phoneticUS ?? entry.phoneticUS ?? vm.youdaoWordDetail?.phoneticUK ?? entry.phoneticUK
                 HStack(spacing: LFSpacing.md) {
                     Button {
                         vm.speakWord(accent: "uk")
@@ -297,6 +322,17 @@ struct FloatingCardView: View {
                     }
                     .buttonStyle(.plain)
                     .help("美式发音")
+
+                    if vm.youdaoWordDetail != nil {
+                        Spacer(minLength: 4)
+                        Text("有道")
+                            .font(LFFont.caption(scale: scale, weight: .medium))
+                            .foregroundStyle(LFColor.accentSoftText)
+                            .padding(.horizontal, 6)
+                            .padding(.vertical, 1)
+                            .background(LFColor.accentSoft)
+                            .clipShape(Capsule())
+                    }
                 }
             }
 
@@ -307,8 +343,19 @@ struct FloatingCardView: View {
                     .foregroundStyle(LFColor.accent)
             }
 
-            // 主体：最显眼位置展示完整清晰的词义
-            if let entry = vm.wordEntry {
+            // 主体：优先展示有道词典释义，离线/加载中回退本地词典
+            if let yd = vm.youdaoWordDetail, !yd.zhDefinitions.isEmpty {
+                VStack(alignment: .leading, spacing: 4) {
+                    ForEach(Array(yd.zhDefinitions.prefix(5).enumerated()), id: \.offset) { _, sense in
+                        Text(sense.pos.isEmpty ? sense.text : "\(sense.pos) \(sense.text)")
+                            .font(LFFont.callout(scale: scale))
+                            .foregroundStyle(LFColor.textPrimary)
+                            .fixedSize(horizontal: false, vertical: true)
+                            .textSelection(.enabled)
+                    }
+                }
+                .padding(.top, 2)
+            } else if let entry = vm.wordEntry {
                 let zhGroups = DictionaryDefinitionFormatter.parseChinese(entry.definitionZH)
                 if !zhGroups.isEmpty {
                     DefinitionListView(groups: Array(zhGroups.prefix(4)), compact: true, maxSensesPerGroup: 5)
@@ -404,27 +451,130 @@ struct FloatingCardView: View {
                 }
             }
 
-            Text(vm.cleaned?.text ?? vm.query)
-                .font(LFFont.body(scale: scale, serif: true))
-                .foregroundStyle(LFColor.textSecondary)
-                .lineLimit(4)
-                .fixedSize(horizontal: false, vertical: true)
-                .textSelection(.enabled)
+            // 中文词语划词：展示原文 + 拼音 + 有道丰富英文词义（可点击发音）
+            if vm.translationPair == .zhToEn, let ydZh = vm.youdaoChineseDetail, !ydZh.isEmpty {
+                HStack(alignment: .firstTextBaseline, spacing: LFSpacing.sm) {
+                    Text(vm.cleaned?.text ?? vm.query)
+                        .font(LFFont.wordCompact(scale: scale))
+                        .foregroundStyle(LFColor.textPrimary)
+                        .lineLimit(1)
+                        .textSelection(.enabled)
+                    if let pinyin = ydZh.pinyin, !pinyin.isEmpty {
+                        Text("[\(pinyin)]")
+                            .font(LFFont.footnote(scale: scale))
+                            .foregroundStyle(LFColor.textSecondary)
+                            .lineLimit(1)
+                    }
+                    Spacer(minLength: 4)
+                    Text("有道")
+                        .font(LFFont.caption(scale: scale, weight: .medium))
+                        .foregroundStyle(LFColor.accentSoftText)
+                        .padding(.horizontal, 6)
+                        .padding(.vertical, 1)
+                        .background(LFColor.accentSoft)
+                        .clipShape(Capsule())
+                }
 
-            Divider().overlay(LFColor.borderSubtle)
+                if let translation = vm.translation, !translation.isEmpty,
+                   !ydZh.entries.contains(where: { $0.word.caseInsensitiveCompare(translation.trimmed) == .orderedSame }) {
+                    HStack(spacing: LFSpacing.xs) {
+                        Text(translation)
+                            .font(LFFont.callout(scale: scale, weight: .semibold))
+                            .foregroundStyle(LFColor.accent)
+                            .textSelection(.enabled)
+                        Button {
+                            vm.speakEnglishTerm(translation)
+                        } label: {
+                            Image(systemName: "speaker.wave.2")
+                                .font(LFFont.caption(scale: scale))
+                                .foregroundStyle(LFColor.accent)
+                        }
+                        .buttonStyle(.plain)
+                        .help("朗读 \(translation)")
+                    }
+                }
 
-            if let translation = vm.translation, !translation.isEmpty {
-                Text(translation)
-                    .font(LFFont.bodyLarge(scale: scale))
-                    .foregroundStyle(LFColor.textPrimary)
-                    .lfBodyLargeLineSpacing()
-                    .lineLimit(10)
+                if !ydZh.entries.isEmpty {
+                    VStack(alignment: .leading, spacing: 5) {
+                        ForEach(Array(ydZh.entries.prefix(5).enumerated()), id: \.offset) { _, item in
+                            VStack(alignment: .leading, spacing: 2) {
+                                HStack(spacing: LFSpacing.xs) {
+                                    if !item.pos.isEmpty {
+                                        Text(item.pos)
+                                            .font(LFFont.caption(scale: scale, weight: .medium))
+                                            .foregroundStyle(LFColor.textTertiary)
+                                    }
+                                    Text(item.word)
+                                        .font(LFFont.callout(scale: scale, weight: .semibold))
+                                        .foregroundStyle(LFColor.textPrimary)
+                                        .textSelection(.enabled)
+                                    Button {
+                                        vm.speakEnglishTerm(item.word)
+                                    } label: {
+                                        Image(systemName: "speaker.wave.2")
+                                            .font(LFFont.caption(scale: scale))
+                                            .foregroundStyle(LFColor.accent)
+                                    }
+                                    .buttonStyle(.plain)
+                                    .help("朗读 \(item.word)")
+                                }
+                                if !item.gloss.isEmpty {
+                                    Text(item.gloss)
+                                        .font(LFFont.footnote(scale: scale))
+                                        .foregroundStyle(LFColor.textSecondary)
+                                        .lineLimit(2)
+                                        .fixedSize(horizontal: false, vertical: true)
+                                }
+                            }
+                        }
+                    }
+                }
+
+                if !ydZh.webTranslations.isEmpty {
+                    HStack(spacing: LFSpacing.xs) {
+                        Text("更多:")
+                            .font(LFFont.caption(scale: scale))
+                            .foregroundStyle(LFColor.textTertiary)
+                        ForEach(ydZh.webTranslations.prefix(4), id: \.self) { term in
+                            Button {
+                                vm.speakEnglishTerm(term)
+                            } label: {
+                                Text(term)
+                                    .font(LFFont.caption(scale: scale, weight: .medium))
+                                    .foregroundStyle(LFColor.textPrimary)
+                                    .padding(.horizontal, 6)
+                                    .padding(.vertical, 2)
+                                    .background(LFColor.fill)
+                                    .clipShape(RoundedRectangle(cornerRadius: LFRadius.sm, style: .continuous))
+                            }
+                            .buttonStyle(.plain)
+                            .help("朗读 \(term)")
+                        }
+                    }
+                }
+            } else {
+                Text(vm.cleaned?.text ?? vm.query)
+                    .font(LFFont.body(scale: scale, serif: true))
+                    .foregroundStyle(LFColor.textSecondary)
+                    .lineLimit(4)
                     .fixedSize(horizontal: false, vertical: true)
                     .textSelection(.enabled)
-            } else if vm.isTranslating {
-                VStack(alignment: .leading, spacing: 6) {
-                    LFSkeletonBlock(width: 260, height: 14)
-                    LFSkeletonBlock(width: 190, height: 14)
+
+                Divider().overlay(LFColor.borderSubtle)
+
+                if let translation = vm.translation, !translation.isEmpty {
+                    Text(translation)
+                        .font(LFFont.bodyLarge(scale: scale))
+                        .foregroundStyle(LFColor.textPrimary)
+                        .lfBodyLargeLineSpacing()
+                        .lineLimit(10)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .textSelection(.enabled)
+                } else if vm.isTranslating {
+                    VStack(alignment: .leading, spacing: 6) {
+                        LFSkeletonBlock(width: 260, height: 14)
+                        LFSkeletonBlock(width: 190, height: 14)
+                    }
                 }
             }
         }

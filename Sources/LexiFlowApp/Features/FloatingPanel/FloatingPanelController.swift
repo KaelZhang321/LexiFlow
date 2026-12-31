@@ -54,8 +54,8 @@ final class FloatingPanelController: NSObject, NSWindowDelegate {
         )
         super.init()
 
-        panel.minSize = NSSize(width: 280, height: 170)
-        panel.maxSize = NSSize(width: 560, height: 520)
+        panel.minSize = NSSize(width: 280, height: 90)
+        panel.maxSize = NSSize(width: 560, height: 480)
 
         panel.contentViewController = hosting
         panel.isFloatingPanel = true
@@ -166,7 +166,7 @@ final class FloatingPanelController: NSObject, NSWindowDelegate {
         guard panel.isVisible || forcePosition else { return }
         let targetWidth = currentPanelWidth
         let fitting = hosting.sizeThatFits(in: NSSize(width: targetWidth, height: 2000))
-        let height = min(max(fitting.height, 140), 340)
+        let height = min(max(fitting.height, 90), 390)
         var frame = panel.frame
         let top = frame.maxY
         frame.size = NSSize(width: targetWidth, height: height)

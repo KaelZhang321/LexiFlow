@@ -277,4 +277,31 @@ final class BackupAndPerformanceTests: XCTestCase {
         let cached = await aggregator.cached(for: "emerge")
         XCTAssertEqual(cached?.word, "emerge")
     }
+
+    func testYoudaoChineseJSONParsing() throws {
+        let sample = """
+        {
+          "ce": {
+            "word": [{
+              "phone": "fàn wéi",
+              "trs": [
+                {"tr": [{"l": {"pos": "n.", "i": ["", {"#text": "scope"}], "#tran": "范围，领域；视野；界限"}}]},
+                {"tr": [{"l": {"pos": "n.", "i": ["", {"#text": "range"}], "#tran": "范围，界限；一系列"}}]}
+              ]
+            }]
+          },
+          "web_trans": {
+            "web-translation": [
+              {"@same": "true", "key": "范围", "trans": [{"value": "Scope"}, {"value": "extent"}, {"value": "limits"}]}
+            ]
+          }
+        }
+        """
+        let parsed = OnlineDictionaryAggregator.parseYoudaoChineseJSON(Data(sample.utf8), query: "范围")
+        XCTAssertEqual(parsed?.pinyin, "fàn wéi")
+        XCTAssertEqual(parsed?.entries.count, 2)
+        XCTAssertEqual(parsed?.entries.first?.word, "scope")
+        XCTAssertEqual(parsed?.entries.first?.pos, "n.")
+        XCTAssertEqual(parsed?.webTranslations, ["extent", "limits"])
+    }
 }

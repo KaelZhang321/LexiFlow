@@ -103,12 +103,45 @@ public struct AggregatedWordDetail: Codable, Sendable, Equatable {
     }
 }
 
+/// 有道中译英结果（含拼音 + 多条英文释义 + 网络释义）。
+public struct YoudaoChineseDetail: Codable, Sendable, Equatable {
+    public struct Entry: Codable, Sendable, Equatable, Hashable {
+        public var pos: String
+        public var word: String
+        public var gloss: String
+
+        public init(pos: String, word: String, gloss: String) {
+            self.pos = pos
+            self.word = word
+            self.gloss = gloss
+        }
+    }
+
+    public var query: String
+    public var pinyin: String?
+    public var entries: [Entry]
+    public var webTranslations: [String]
+
+    public init(query: String, pinyin: String? = nil, entries: [Entry] = [], webTranslations: [String] = []) {
+        self.query = query
+        self.pinyin = pinyin
+        self.entries = entries
+        self.webTranslations = webTranslations
+    }
+
+    public var isEmpty: Bool {
+        entries.isEmpty && webTranslations.isEmpty && (pinyin ?? "").isEmpty
+    }
+}
+
 /// 并行聚合 Free Dictionary + Datamuse + Google + 有道 + Bing，自动去重并本地持久化缓存。
 public actor OnlineDictionaryAggregator {
     public static let shared = OnlineDictionaryAggregator()
 
     private let cacheDirectory: URL
     private var memoryCache: [String: AggregatedWordDetail] = [:]
+    private var youdaoWordCache: [String: AggregatedWordDetail] = [:]
+    private var youdaoChineseCache: [String: YoudaoChineseDetail] = [:]
     private let maxMemoryCacheEntries = 200
     private let sharedSession: URLSession
 
@@ -466,6 +499,143 @@ public actor OnlineDictionaryAggregator {
             }
         }
         return chunk.zhDefs.isEmpty && chunk.collocations.isEmpty && chunk.examples.isEmpty ? nil : chunk
+    }
+
+    /// 划词弹窗专用：快速查询有道英译中（带内存缓存，不等待其它 4 个源）。
+    public func lookupYoudaoEnglish(word: String) async -> AggregatedWordDetail? {
+        let key = word.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        guard !key.isEmpty else { return nil }
+        if let cached = youdaoWordCache[key] { return cached }
+        if let agg = memoryCache[key], agg.activeSources.contains("有道") {
+            let ydDefs = agg.zhDefinitions.filter { $0.source == "有道" }
+            if !ydDefs.isEmpty {
+                let detail = AggregatedWordDetail(
+                    word: key,
+                    phoneticUS: agg.phoneticUS,
+                    phoneticUK: agg.phoneticUK,
+                    primaryTranslationZH: ydDefs.first?.text ?? agg.primaryTranslationZH,
+                    zhDefinitions: ydDefs,
+                    activeSources: ["有道"]
+                )
+                youdaoWordCache[key] = detail
+                return detail
+            }
+        }
+        guard let chunk = await Self.fetchYoudao(word: key, session: sharedSession) else { return nil }
+        let detail = AggregatedWordDetail(
+            word: key,
+            phoneticUS: chunk.phoneticUS,
+            phoneticUK: chunk.phoneticUK,
+            primaryTranslationZH: chunk.primaryZH,
+            zhDefinitions: chunk.zhDefs,
+            collocations: chunk.collocations,
+            examples: chunk.examples,
+            cognates: chunk.cognates,
+            activeSources: ["有道"]
+        )
+        if youdaoWordCache.count >= maxMemoryCacheEntries {
+            youdaoWordCache.removeAll(keepingCapacity: true)
+        }
+        youdaoWordCache[key] = detail
+        return detail
+    }
+
+    /// 划词弹窗专用：查询有道中译英（返回拼音 + 多条英文词义 + 网络释义）。
+    public func lookupYoudaoChinese(query: String) async -> YoudaoChineseDetail? {
+        let trimmed = query.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { return nil }
+        if let cached = youdaoChineseCache[trimmed] { return cached }
+        guard let q = trimmed.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed),
+              let url = URL(string: "https://dict.youdao.com/jsonapi?q=\(q)") else { return nil }
+        var req = URLRequest(url: url)
+        req.setValue("Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)", forHTTPHeaderField: "User-Agent")
+        guard let (data, resp) = try? await sharedSession.data(for: req),
+              let http = resp as? HTTPURLResponse, (200..<300).contains(http.statusCode),
+              let parsed = Self.parseYoudaoChineseJSON(data, query: trimmed) else { return nil }
+        if youdaoChineseCache.count >= maxMemoryCacheEntries {
+            youdaoChineseCache.removeAll(keepingCapacity: true)
+        }
+        youdaoChineseCache[trimmed] = parsed
+        return parsed
+    }
+
+    /// 解析有道 jsonapi 的中译英 JSON（纯函数，便于单元测试）。
+    public static func parseYoudaoChineseJSON(_ data: Data, query: String) -> YoudaoChineseDetail? {
+        guard let root = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else { return nil }
+        var pinyin: String?
+        var entries: [YoudaoChineseDetail.Entry] = []
+        var seenWords = Set<String>()
+
+        if let ce = root["ce"] as? [String: Any],
+           let words = ce["word"] as? [[String: Any]],
+           let first = words.first {
+            if let phone = first["phone"] as? String, !phone.isEmpty {
+                pinyin = phone
+            }
+            if let trs = first["trs"] as? [[String: Any]] {
+                for tr in trs {
+                    guard let inner = tr["tr"] as? [[String: Any]],
+                          let l = inner.first?["l"] as? [String: Any] else { continue }
+                    let pos = (l["pos"] as? String) ?? ""
+                    var engWord = ""
+                    if let iArr = l["i"] as? [Any] {
+                        for elem in iArr {
+                            if let dict = elem as? [String: Any], let txt = dict["#text"] as? String, !txt.trimmingCharacters(in: .whitespaces).isEmpty {
+                                engWord = txt.trimmingCharacters(in: .whitespaces)
+                                break
+                            } else if let str = elem as? String, !str.trimmingCharacters(in: .whitespaces).isEmpty {
+                                engWord = str.trimmingCharacters(in: .whitespaces)
+                                break
+                            }
+                        }
+                    }
+                    guard !engWord.isEmpty else { continue }
+                    let key = engWord.lowercased()
+                    guard !seenWords.contains(key) else { continue }
+                    seenWords.insert(key)
+
+                    var gloss = ""
+                    if let rawTran = l["#tran"] as? String, !rawTran.isEmpty {
+                        let parts = rawTran.split(whereSeparator: { $0 == "；" || $0 == ";" }).prefix(2)
+                        gloss = parts.joined(separator: "；").trimmingCharacters(in: .whitespacesAndNewlines)
+                    }
+                    entries.append(.init(pos: pos, word: engWord, gloss: gloss))
+                }
+            }
+        }
+
+        if pinyin == nil,
+           let simple = root["simple"] as? [String: Any],
+           let words = simple["word"] as? [[String: Any]],
+           let phone = words.first?["phone"] as? String, !phone.isEmpty {
+            pinyin = phone
+        }
+
+        var webTrans: [String] = []
+        if let web = root["web_trans"] as? [String: Any],
+           let list = web["web-translation"] as? [[String: Any]] {
+            let exact = list.first { ($0["@same"] as? String) == "true" || ($0["key"] as? String) == query }
+            if let transArr = exact?["trans"] as? [[String: Any]] {
+                for item in transArr {
+                    guard let val = item["value"] as? String else { continue }
+                    let cleaned = val.trimmingCharacters(in: .whitespacesAndNewlines)
+                    guard !cleaned.isEmpty else { continue }
+                    let key = cleaned.lowercased()
+                    guard !seenWords.contains(key) else { continue }
+                    seenWords.insert(key)
+                    webTrans.append(cleaned)
+                    if webTrans.count >= 6 { break }
+                }
+            }
+        }
+
+        let detail = YoudaoChineseDetail(
+            query: query,
+            pinyin: pinyin,
+            entries: Array(entries.prefix(6)),
+            webTranslations: webTrans
+        )
+        return detail.isEmpty ? nil : detail
     }
 
     // MARK: - 5. Bing 词典建议接口
