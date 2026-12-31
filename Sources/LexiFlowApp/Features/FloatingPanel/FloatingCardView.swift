@@ -447,22 +447,35 @@ struct FloatingCardView: View {
                 }
             }
 
-            // 中文词语划词：展示原文 + 拼音 + 有道丰富英文词义（可点击发音）
-            if vm.translationPair == .zhToEn, let ydZh = vm.youdaoChineseDetail, !ydZh.isEmpty {
+            // 中文词语划词：展示原文 + 拼音 + 有道/Google 合并后的丰富英文词义（可点击发音）
+            let mergedZhEntries: [YoudaoChineseDetail.Entry] = {
+                var list: [YoudaoChineseDetail.Entry] = []
+                var seen = Set<String>()
+                for item in (vm.youdaoChineseDetail?.entries ?? []) + vm.zhExtraEntries {
+                    let key = item.word.lowercased()
+                    guard !seen.contains(key) else { continue }
+                    seen.insert(key)
+                    list.append(item)
+                    if list.count >= 10 { break }
+                }
+                return list
+            }()
+            if vm.translationPair == .zhToEn, (!mergedZhEntries.isEmpty || !(vm.youdaoChineseDetail?.isEmpty ?? true)) {
+                let ydZh = vm.youdaoChineseDetail
                 HStack(alignment: .firstTextBaseline, spacing: LFSpacing.sm) {
                     Text(vm.cleaned?.text ?? vm.query)
                         .font(LFFont.wordCompact(scale: scale))
                         .foregroundStyle(LFColor.textPrimary)
                         .lineLimit(1)
                         .textSelection(.enabled)
-                    if let pinyin = ydZh.pinyin, !pinyin.isEmpty {
+                    if let pinyin = ydZh?.pinyin, !pinyin.isEmpty {
                         Text("[\(pinyin)]")
                             .font(LFFont.footnote(scale: scale))
                             .foregroundStyle(LFColor.textSecondary)
                             .lineLimit(1)
                     }
                     Spacer(minLength: 4)
-                    Text("有道")
+                    Text(ydZh != nil ? "有道" : "Google")
                         .font(LFFont.caption(scale: scale, weight: .medium))
                         .foregroundStyle(LFColor.accentSoftText)
                         .padding(.horizontal, 6)
@@ -472,7 +485,7 @@ struct FloatingCardView: View {
                 }
 
                 if let translation = vm.translation, !translation.isEmpty,
-                   !ydZh.entries.contains(where: { $0.word.caseInsensitiveCompare(translation.trimmed) == .orderedSame }) {
+                   !mergedZhEntries.contains(where: { $0.word.caseInsensitiveCompare(translation.trimmed) == .orderedSame }) {
                     HStack(spacing: LFSpacing.xs) {
                         Text(translation)
                             .font(LFFont.callout(scale: scale, weight: .semibold))
@@ -490,9 +503,9 @@ struct FloatingCardView: View {
                     }
                 }
 
-                if !ydZh.entries.isEmpty {
+                if !mergedZhEntries.isEmpty {
                     VStack(alignment: .leading, spacing: 5) {
-                        ForEach(Array(ydZh.entries.prefix(5).enumerated()), id: \.offset) { _, item in
+                        ForEach(Array(mergedZhEntries.enumerated()), id: \.offset) { _, item in
                             VStack(alignment: .leading, spacing: 2) {
                                 HStack(spacing: LFSpacing.xs) {
                                     if !item.pos.isEmpty {
@@ -526,12 +539,12 @@ struct FloatingCardView: View {
                     }
                 }
 
-                if !ydZh.webTranslations.isEmpty {
+                if let webTrans = ydZh?.webTranslations, !webTrans.isEmpty {
                     HStack(spacing: LFSpacing.xs) {
                         Text("更多:")
                             .font(LFFont.caption(scale: scale))
                             .foregroundStyle(LFColor.textTertiary)
-                        ForEach(ydZh.webTranslations.prefix(4), id: \.self) { term in
+                        ForEach(webTrans.prefix(4), id: \.self) { term in
                             Button {
                                 vm.speakEnglishTerm(term)
                             } label: {

@@ -41,6 +41,7 @@ final class PanelViewModel: ObservableObject {
     @Published var contextDraft = ""
     @Published var youdaoWordDetail: AggregatedWordDetail?
     @Published var youdaoChineseDetail: YoudaoChineseDetail?
+    @Published var zhExtraEntries: [YoudaoChineseDetail.Entry] = []
     @Published var measuredContentHeight: CGFloat = 0
 
     private unowned let appModel: AppModel
@@ -169,6 +170,7 @@ final class PanelViewModel: ObservableObject {
         contextDraft = ""
         youdaoWordDetail = nil
         youdaoChineseDetail = nil
+        zhExtraEntries = []
         measuredContentHeight = 0
         currentSource = nil
     }
@@ -343,6 +345,17 @@ final class PanelViewModel: ObservableObject {
             }
             guard token == generation else { return }
             translation = result.text
+            if pair == .zhToEn, !result.alternatives.isEmpty {
+                let rawAlts = result.alternatives
+                Task { [weak self] in
+                    guard let self else { return }
+                    let parsed = await self.buildZhExtraEntries(from: rawAlts)
+                    await MainActor.run {
+                        guard self.generation == token else { return }
+                        self.zhExtraEntries = parsed
+                    }
+                }
+            }
             if cleanedResult.wasCleaned {
                 statusMessage = cleanedResult.summary
             }
@@ -545,6 +558,53 @@ final class PanelViewModel: ObservableObject {
         let clean = term.trimmed
         guard !clean.isEmpty else { return }
         appModel.speech.speak(text: clean, language: "en-US", accent: accent)
+    }
+
+    /// 将 Google 中译英返回的多条候选词解析并补充本地词典简要中文释义，丰富划词浮窗展示。
+    private func buildZhExtraEntries(from alternatives: [String]) async -> [YoudaoChineseDetail.Entry] {
+        var terms: [(pos: String, word: String)] = []
+        var seen = Set<String>()
+        for alt in alternatives {
+            let parts = alt.split(separator: ":", maxSplits: 1).map { String($0).trimmed }
+            let pos = parts.count == 2 ? Self.shortPOS(parts[0]) : ""
+            let body = parts.count == 2 ? parts[1] : alt
+            for raw in body.split(whereSeparator: { $0 == "," || $0 == "，" || $0 == ";" || $0 == "；" }) {
+                let w = String(raw).trimmed
+                guard !w.isEmpty, w.count <= 32 else { continue }
+                let key = w.lowercased()
+                guard !seen.contains(key) else { continue }
+                seen.insert(key)
+                terms.append((pos, w))
+                if terms.count >= 12 { break }
+            }
+            if terms.count >= 12 { break }
+        }
+        guard !terms.isEmpty else { return [] }
+        var out: [YoudaoChineseDetail.Entry] = []
+        let store = appModel.dictionaryStore
+        for item in terms {
+            var gloss = ""
+            if let store, let entry = await store.lookup(item.word).entry, let zh = entry.definitionZH {
+                gloss = zh.replacingOccurrences(of: "\n", with: "；")
+                    .split(whereSeparator: { $0 == "；" || $0 == ";" })
+                    .prefix(2)
+                    .joined(separator: "；")
+                    .trimmed
+            }
+            out.append(.init(pos: item.pos, word: item.word, gloss: gloss))
+        }
+        return out
+    }
+
+    private static func shortPOS(_ raw: String) -> String {
+        switch raw.lowercased() {
+        case "noun": return "n."
+        case "verb": return "v."
+        case "adjective": return "adj."
+        case "adverb": return "adv."
+        case "preposition": return "prep."
+        default: return raw
+        }
     }
 
     func speakSentence() {
