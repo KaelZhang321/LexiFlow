@@ -5,7 +5,7 @@ import AppKit
 import LexiFlowCore
 
 enum AppSection: String, CaseIterable, Identifiable, Hashable {
-    case today, translate, dictionary, vocabulary, learning, statistics, savedSentences, settings
+    case today, translate, revision, dictionary, vocabulary, learning, statistics, savedSentences, settings
 
     var id: String { rawValue }
 
@@ -13,6 +13,7 @@ enum AppSection: String, CaseIterable, Identifiable, Hashable {
         switch self {
         case .today: return "今日"
         case .translate: return "翻译"
+        case .revision: return "修订"
         case .dictionary: return "词典"
         case .vocabulary: return "生词本"
         case .learning: return "学习"
@@ -26,6 +27,7 @@ enum AppSection: String, CaseIterable, Identifiable, Hashable {
         switch self {
         case .today: return "sun.max"
         case .translate: return "character.book.closed"
+        case .revision: return "checkmark.bubble"
         case .dictionary: return "text.book.closed"
         case .vocabulary: return "star"
         case .learning: return "graduationcap"
@@ -39,6 +41,7 @@ enum AppSection: String, CaseIterable, Identifiable, Hashable {
         switch self {
         case .today: return "sun.max.fill"
         case .translate: return "character.book.closed.fill"
+        case .revision: return "checkmark.bubble.fill"
         case .dictionary: return "text.book.closed.fill"
         case .vocabulary: return "star.fill"
         case .learning: return "graduationcap.fill"

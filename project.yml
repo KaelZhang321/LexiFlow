@@ -46,7 +46,7 @@ targets:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.lexiflow.app
         PRODUCT_NAME: LexiFlow
-        MARKETING_VERSION: "2.4.9"
+        MARKETING_VERSION: "2.5.0"
         CURRENT_PROJECT_VERSION: "1"
         CODE_SIGN_STYLE: Manual
         CODE_SIGN_IDENTITY: "-"

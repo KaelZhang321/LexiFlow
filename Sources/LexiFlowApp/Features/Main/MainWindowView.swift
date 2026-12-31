@@ -17,7 +17,7 @@ struct MainWindowView: View {
     @State private var suggestionIndex = 0
     @State private var windowWidth: CGFloat = LFSpacing.mainIdealWidth
 
-    private let primarySections: [AppSection] = [.translate, .today, .dictionary, .vocabulary, .learning, .statistics]
+    private let primarySections: [AppSection] = [.translate, .revision, .today, .dictionary, .vocabulary, .learning, .statistics]
 
     private var isFocusMode: Bool {
         appModel.section == .learning && (appModel.isReviewFocusActive || appModel.isAIQuizFocusActive)
@@ -374,6 +374,7 @@ struct MainWindowView: View {
         switch section {
         case .today: return "今日 ⌘0"
         case .translate: return "翻译 ⌘1"
+        case .revision: return "修订"
         case .dictionary: return "词典 ⌘2"
         case .vocabulary: return "生词本 ⌘3"
         case .learning: return "学习 ⌘4"
@@ -656,6 +657,8 @@ struct MainWindowView: View {
             TodayView()
         case .translate:
             TranslateView()
+        case .revision:
+            RevisionView()
         case .vocabulary:
             VocabularyView()
         case .learning:

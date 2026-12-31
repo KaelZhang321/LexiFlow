@@ -304,4 +304,42 @@ final class BackupAndPerformanceTests: XCTestCase {
         XCTAssertEqual(parsed?.entries.first?.pos, "n.")
         XCTAssertEqual(parsed?.webTranslations, ["extent", "limits"])
     }
+
+    func testLanguageToolParsingAndRevisionEngineApply() throws {
+        let text = "She don't have many informations."
+        let sample = """
+        {
+          "matches": [
+            {
+              "message": "The verb 'don't' does not agree with 'She'.",
+              "shortMessage": "Grammar",
+              "offset": 4,
+              "length": 5,
+              "replacements": [{"value": "doesn't"}],
+              "rule": {"id": "HE_VERB_AGR", "issueType": "grammar", "category": {"id": "GRAMMAR"}}
+            },
+            {
+              "message": "'information' is an uncountable noun.",
+              "shortMessage": "Uncountable noun",
+              "offset": 20,
+              "length": 12,
+              "replacements": [{"value": "information"}],
+              "rule": {"id": "UNCOUNTABLE_NOUN", "issueType": "misspelling", "category": {"id": "TYPOS"}}
+            }
+          ]
+        }
+        """
+        let issues = try LanguageToolClient.parseResponse(Data(sample.utf8), originalText: text)
+        XCTAssertEqual(issues.count, 2)
+        XCTAssertEqual(issues[0].originalText, "don't")
+        XCTAssertEqual(issues[0].category, .grammar)
+        XCTAssertEqual(issues[1].originalText, "informations")
+        XCTAssertEqual(issues[1].category, .spelling)
+
+        let single = RevisionEngine.apply(issue: issues[0], replacement: "doesn't", to: text)
+        XCTAssertEqual(single, "She doesn't have many informations.")
+
+        let all = RevisionEngine.applyAll(issues: issues, to: text)
+        XCTAssertEqual(all, "She doesn't have many information.")
+    }
 }

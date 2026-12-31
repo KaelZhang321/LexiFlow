@@ -265,6 +265,17 @@ struct SettingsView: View {
                     .frame(width: 220)
                 }
             }
+
+            settingsGroup(title: "修订引擎（LanguageTool）") {
+                settingRow(title: "LanguageTool 服务地址", subtitle: "默认使用官方公开接口，也可填写自建 Docker 地址（如 http://localhost:8010）") {
+                    TextField("https://api.languagetool.org", text: Binding(
+                        get: { appModel.prefs.languageToolEndpoint },
+                        set: { value in appModel.updatePrefs { $0.languageToolEndpoint = value } }
+                    ))
+                    .textFieldStyle(.roundedBorder)
+                    .frame(width: 240)
+                }
+            }
         }
     }
 
