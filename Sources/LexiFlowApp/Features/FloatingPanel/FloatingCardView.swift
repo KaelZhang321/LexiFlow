@@ -449,11 +449,13 @@ struct FloatingCardView: View {
                 }
             }
 
-            // 中文词语划词：展示原文 + 拼音 + 有道/Google 合并后的丰富英文词义（可点击发音）
-            let mergedZhEntries: [YoudaoChineseDetail.Entry] = {
+            // 中文词语划词：展示原文 + 拼音 + Google 中译英结果（离线/失败时回退有道）
+            let googleEntries = vm.zhExtraEntries
+            let displayZhEntries: [YoudaoChineseDetail.Entry] = {
+                let primary = !googleEntries.isEmpty ? googleEntries : (vm.youdaoChineseDetail?.entries ?? [])
                 var list: [YoudaoChineseDetail.Entry] = []
                 var seen = Set<String>()
-                for item in (vm.youdaoChineseDetail?.entries ?? []) + vm.zhExtraEntries {
+                for item in primary {
                     let key = item.word.lowercased()
                     guard !seen.contains(key) else { continue }
                     seen.insert(key)
@@ -462,7 +464,7 @@ struct FloatingCardView: View {
                 }
                 return list
             }()
-            if vm.translationPair == .zhToEn, (!mergedZhEntries.isEmpty || !(vm.youdaoChineseDetail?.isEmpty ?? true)) {
+            if vm.translationPair == .zhToEn, (!displayZhEntries.isEmpty || !(vm.youdaoChineseDetail?.isEmpty ?? true)) {
                 let ydZh = vm.youdaoChineseDetail
                 HStack(alignment: .firstTextBaseline, spacing: LFSpacing.sm) {
                     Text(vm.cleaned?.text ?? vm.query)
@@ -477,7 +479,7 @@ struct FloatingCardView: View {
                             .lineLimit(1)
                     }
                     Spacer(minLength: 4)
-                    Text(ydZh != nil ? "有道" : "Google")
+                    Text(!googleEntries.isEmpty ? "Google" : "有道")
                         .font(LFFont.caption(scale: scale, weight: .medium))
                         .foregroundStyle(LFColor.accentSoftText)
                         .padding(.horizontal, 6)
@@ -487,7 +489,7 @@ struct FloatingCardView: View {
                 }
 
                 if let translation = vm.translation, !translation.isEmpty,
-                   !mergedZhEntries.contains(where: { $0.word.caseInsensitiveCompare(translation.trimmed) == .orderedSame }) {
+                   !displayZhEntries.contains(where: { $0.word.caseInsensitiveCompare(translation.trimmed) == .orderedSame }) {
                     HStack(spacing: LFSpacing.xs) {
                         Text(translation)
                             .font(LFFont.callout(scale: scale, weight: .semibold))
@@ -505,9 +507,9 @@ struct FloatingCardView: View {
                     }
                 }
 
-                if !mergedZhEntries.isEmpty {
+                if !displayZhEntries.isEmpty {
                     VStack(alignment: .leading, spacing: 5) {
-                        ForEach(Array(mergedZhEntries.enumerated()), id: \.offset) { _, item in
+                        ForEach(Array(displayZhEntries.enumerated()), id: \.offset) { _, item in
                             VStack(alignment: .leading, spacing: 2) {
                                 HStack(spacing: LFSpacing.xs) {
                                     if !item.pos.isEmpty {
@@ -537,29 +539,6 @@ struct FloatingCardView: View {
                                         .fixedSize(horizontal: false, vertical: true)
                                 }
                             }
-                        }
-                    }
-                }
-
-                if let webTrans = ydZh?.webTranslations, !webTrans.isEmpty {
-                    HStack(spacing: LFSpacing.xs) {
-                        Text("更多:")
-                            .font(LFFont.caption(scale: scale))
-                            .foregroundStyle(LFColor.textTertiary)
-                        ForEach(webTrans.prefix(4), id: \.self) { term in
-                            Button {
-                                vm.speakEnglishTerm(term)
-                            } label: {
-                                Text(term)
-                                    .font(LFFont.caption(scale: scale, weight: .medium))
-                                    .foregroundStyle(LFColor.textPrimary)
-                                    .padding(.horizontal, 6)
-                                    .padding(.vertical, 2)
-                                    .background(LFColor.fill)
-                                    .clipShape(RoundedRectangle(cornerRadius: LFRadius.sm, style: .continuous))
-                            }
-                            .buttonStyle(.plain)
-                            .help("朗读 \(term)")
                         }
                     }
                 }
