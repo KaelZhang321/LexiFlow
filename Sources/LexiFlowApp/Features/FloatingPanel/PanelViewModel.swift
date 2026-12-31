@@ -389,9 +389,12 @@ final class PanelViewModel: ObservableObject {
 
         let pair = LanguagePair.detect(for: cleanedResult.text)
         translationPair = pair
-        // 英文句子划词：顺手用本地 Harper (<10ms 离线) 检查拼写与语法
+        // 英文句子划词：先秒出本地 Harper + 时态规则 (<10ms 离线)，再异步融合 LanguageTool 深度检查
         if pair == .enToZh {
             let enText = cleanedResult.text
+            let endpoint = appModel.prefs.languageToolEndpoint.trimmed.isEmpty
+                ? LanguageToolClient.defaultEndpoint
+                : appModel.prefs.languageToolEndpoint.trimmed
             Task { [weak self] in
                 let harperRes = await Task.detached(priority: .userInitiated) {
                     HarperLocalClient.check(text: enText, language: "en-US")
@@ -399,6 +402,13 @@ final class PanelViewModel: ObservableObject {
                 await MainActor.run {
                     guard let self, self.generation == token else { return }
                     self.sentenceRevisionIssues = harperRes.issues
+                }
+                if let ltRes = try? await LanguageToolClient.check(text: enText, language: "en-US", endpoint: endpoint) {
+                    let merged = RevisionEngine.mergeIssues([harperRes.issues, ltRes.issues])
+                    await MainActor.run {
+                        guard let self, self.generation == token else { return }
+                        self.sentenceRevisionIssues = merged
+                    }
                 }
             }
         }

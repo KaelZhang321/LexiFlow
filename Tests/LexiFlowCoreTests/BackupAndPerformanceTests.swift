@@ -352,5 +352,11 @@ final class BackupAndPerformanceTests: XCTestCase {
         XCTAssertEqual(res.activeSources, [.harperLocal])
         XCTAssertGreaterThanOrEqual(res.issues.count, 1)
         XCTAssertTrue(res.issues.allSatisfy { $0.source == .harperLocal })
+
+        // 验证 "i am happy last year" 离线识别大小写 + 过去时态一致
+        let tenseText = "i am happy last year"
+        let tenseRes = HarperLocalClient.check(text: tenseText, language: "en-US")
+        let fixed = RevisionEngine.applyAll(issues: tenseRes.issues, to: tenseText)
+        XCTAssertEqual(fixed, "I was happy last year")
     }
 }

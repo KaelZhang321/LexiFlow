@@ -144,6 +144,64 @@ public enum RevisionEngine {
         }
         return current as String
     }
+
+    /// 针对常见中式英语/时态错误的离线快速规则补充（<1ms），弥补通用拼写引擎对时态呼应的盲区。
+    public static func localGrammarSupplement(text: String) -> [RevisionIssue] {
+        let ns = text as NSString
+        guard ns.length > 0 else { return [] }
+        let lower = text.lowercased()
+        var issues: [RevisionIssue] = []
+
+        // 1. 句中独立小写 "i" → "I"
+        if let regex = try? NSRegularExpression(pattern: #"\bi\b"#) {
+            for m in regex.matches(in: text, range: NSRange(location: 0, length: ns.length)) {
+                let word = ns.substring(with: m.range)
+                if word == "i" {
+                    issues.append(RevisionIssue(
+                        id: "rule-cap-i-\(m.range.location)",
+                        offset: m.range.location,
+                        length: m.range.length,
+                        originalText: word,
+                        category: .spelling,
+                        message: "第一人称代词“I”在英文中始终需要大写。",
+                        shortMessage: "大小写",
+                        replacements: ["I"],
+                        ruleID: "LEXIFLOW_CAP_I",
+                        source: .harperLocal
+                    ))
+                }
+            }
+        }
+
+        // 2. 一般过去时时间标志 + 现在时 be 动词（如 "I am happy last year" → "was"）
+        let pastMarkers = ["yesterday", "last year", "last month", "last week", "last night", "days ago", "weeks ago", "months ago", "years ago"]
+        if pastMarkers.contains(where: { lower.contains($0) }) {
+            if let regex = try? NSRegularExpression(pattern: #"\b(am|is|are)\b"#, options: .caseInsensitive) {
+                for m in regex.matches(in: text, range: NSRange(location: 0, length: ns.length)) {
+                    let orig = ns.substring(with: m.range)
+                    let rep: String
+                    switch orig.lowercased() {
+                    case "am", "is": rep = orig.first?.isUppercase == true ? "Was" : "was"
+                    default: rep = orig.first?.isUppercase == true ? "Were" : "were"
+                    }
+                    issues.append(RevisionIssue(
+                        id: "rule-past-be-\(m.range.location)",
+                        offset: m.range.location,
+                        length: m.range.length,
+                        originalText: orig,
+                        category: .grammar,
+                        message: "句中包含过去时间状语（如 last year / yesterday），be 动词应使用过去式「\(rep)」。",
+                        shortMessage: "时态一致",
+                        replacements: [rep],
+                        ruleID: "LEXIFLOW_PAST_TENSE_BE",
+                        source: .harperLocal
+                    ))
+                }
+            }
+        }
+
+        return issues
+    }
 }
 
 /// LanguageTool HTTP 客户端（支持官方公共 API 与自建 Docker 服务 `POST /v2/check`）。
@@ -310,9 +368,10 @@ public enum HarperLocalClient {
                 source: .harperLocal
             )
         }
+        let supplement = RevisionEngine.localGrammarSupplement(text: text)
         return RevisionResult(
             originalText: text,
-            issues: RevisionEngine.mergeIssues([issues]),
+            issues: RevisionEngine.mergeIssues([issues, supplement]),
             activeSources: [.harperLocal]
         )
     }

@@ -179,7 +179,7 @@ final class FloatingPanelController: NSObject, NSWindowDelegate {
         guard panel.isVisible || forcePosition else { return }
         let targetWidth = currentPanelWidth
         let contentH = viewModel.measuredContentHeight > 0 ? viewModel.measuredContentHeight : 80
-        let height = min(max(ceil(contentH) + 39, 90), 380)
+        let height = min(max(ceil(contentH) + 39, 90), 460)
         var frame = panel.frame
         let top = frame.maxY
         frame.size = NSSize(width: targetWidth, height: height)

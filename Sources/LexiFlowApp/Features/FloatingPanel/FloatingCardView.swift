@@ -18,7 +18,7 @@ struct FloatingCardView: View {
 
     private var scrollAreaHeight: CGFloat {
         let h = vm.measuredContentHeight > 0 ? vm.measuredContentHeight : 80
-        return min(max(h, 48), 340)
+        return min(max(h, 48), 420)
     }
 
     var body: some View {
@@ -546,7 +546,6 @@ struct FloatingCardView: View {
                 Text(vm.cleaned?.text ?? vm.query)
                     .font(LFFont.body(scale: scale, serif: true))
                     .foregroundStyle(LFColor.textSecondary)
-                    .lineLimit(4)
                     .fixedSize(horizontal: false, vertical: true)
                     .textSelection(.enabled)
 
@@ -557,7 +556,6 @@ struct FloatingCardView: View {
                         .font(LFFont.bodyLarge(scale: scale))
                         .foregroundStyle(LFColor.textPrimary)
                         .lfBodyLargeLineSpacing()
-                        .lineLimit(10)
                         .fixedSize(horizontal: false, vertical: true)
                         .textSelection(.enabled)
                 } else if vm.isTranslating {
@@ -567,24 +565,20 @@ struct FloatingCardView: View {
                     }
                 }
 
-                // 英文句子划词：本地 Harper 发现拼写/语法问题时展示紧凑修订条（无问题时不占空间）
+                // 英文句子划词：直接展示「有几处错误 + 完整错误详情 + 替换原文按钮」，无需再点详情
                 if vm.translationPair == .enToZh, !vm.sentenceRevisionIssues.isEmpty {
                     let issues = vm.sentenceRevisionIssues
                     let baseText = vm.cleaned?.text ?? vm.query
                     let revised = RevisionEngine.applyAll(issues: issues, to: baseText)
-                    VStack(alignment: .leading, spacing: 4) {
+                    VStack(alignment: .leading, spacing: 6) {
                         HStack(spacing: LFSpacing.xs) {
-                            Image(systemName: "checkmark.bubble.fill")
+                            Image(systemName: "exclamationmark.triangle.fill")
                                 .font(LFFont.caption(scale: scale))
                                 .foregroundStyle(LFColor.warning)
-                            Text("发现 \(issues.count) 处拼写/语法建议")
-                                .font(LFFont.caption(scale: scale, weight: .semibold))
+                            Text("发现 \(issues.count) 处错误")
+                                .font(LFFont.callout(scale: scale, weight: .semibold))
                                 .foregroundStyle(LFColor.textPrimary)
                             Spacer(minLength: 4)
-                            Button("详情") {
-                                vm.switchToRevisionMode()
-                            }
-                            .buttonStyle(LFButtonStyle(variant: .ghost, size: .small))
                             if revised != baseText {
                                 Button("替换原文") {
                                     vm.replaceInOriginalApp(with: revised)
@@ -592,18 +586,35 @@ struct FloatingCardView: View {
                                 .buttonStyle(LFButtonStyle(variant: .primary, size: .small))
                             }
                         }
-                        if let first = issues.first, let rep = first.replacements.first {
-                            HStack(spacing: 4) {
-                                Text(first.originalText)
-                                    .font(LFFont.footnote(scale: scale))
-                                    .strikethrough(true, color: LFColor.danger)
-                                    .foregroundStyle(LFColor.danger)
-                                Text("→")
-                                    .font(LFFont.caption(scale: scale))
-                                    .foregroundStyle(LFColor.textTertiary)
-                                Text(rep)
-                                    .font(LFFont.footnote(scale: scale, weight: .semibold))
-                                    .foregroundStyle(LFColor.success)
+
+                        VStack(alignment: .leading, spacing: 6) {
+                            ForEach(issues) { issue in
+                                VStack(alignment: .leading, spacing: 2) {
+                                    HStack(spacing: 4) {
+                                        Text(issue.originalText)
+                                            .font(LFFont.footnote(scale: scale, weight: .medium))
+                                            .strikethrough(true, color: LFColor.danger)
+                                            .foregroundStyle(LFColor.danger)
+                                        if let rep = issue.replacements.first {
+                                            Text("→")
+                                                .font(LFFont.caption(scale: scale))
+                                                .foregroundStyle(LFColor.textTertiary)
+                                            Text(rep)
+                                                .font(LFFont.footnote(scale: scale, weight: .semibold))
+                                                .foregroundStyle(LFColor.success)
+                                        }
+                                        Spacer(minLength: 4)
+                                        Text(issue.category.displayName)
+                                            .font(LFFont.caption(scale: scale))
+                                            .foregroundStyle(LFColor.textTertiary)
+                                    }
+                                    if !issue.message.isEmpty {
+                                        Text(issue.message)
+                                            .font(LFFont.caption(scale: scale))
+                                            .foregroundStyle(LFColor.textSecondary)
+                                            .fixedSize(horizontal: false, vertical: true)
+                                    }
+                                }
                             }
                         }
                     }
