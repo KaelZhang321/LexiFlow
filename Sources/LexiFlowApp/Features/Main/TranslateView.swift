@@ -23,6 +23,7 @@ struct TranslateView: View {
     @State private var suggestions: [WordSuggestion] = []
     @State private var selectedSuggestionIndex: Int? = nil
     @State private var suppressNextSuggest = false
+    @State private var zhToEnWordGlosses: [String: String] = [:]
 
     private var documentTypes: [UTType] {
         var types: [UTType] = [.pdf, .plainText]
@@ -740,6 +741,9 @@ struct TranslateView: View {
                 }
                 .lfCard(padding: LFSpacing.xl, cornerRadius: LFRadius.lg, elevation: .e0)
             } else if let res = appModel.googleResult {
+                let isShortZhToEn = appModel.translatePair == .zhToEn && appModel.translateInput.trimmed.count <= 12
+                let candidates = isShortZhToEn ? extractZhToEnCandidates(from: res) : []
+
                 VStack(alignment: .leading, spacing: LFSpacing.md) {
                     HStack {
                         Text("出自：Google 免费翻译")
@@ -749,21 +753,85 @@ struct TranslateView: View {
                             .padding(.vertical, 2)
                             .background(LFColor.accentSoft)
                             .clipShape(RoundedRectangle(cornerRadius: LFRadius.xs, style: .continuous))
-                        if let ipa = res.phonetic, !ipa.isEmpty {
-                            Text("/\(ipa)/")
-                                .font(LFFont.footnote(scale: scale))
-                                .foregroundStyle(LFColor.textTertiary)
-                        }
                         Spacer()
                     }
-                    Text(res.text)
-                        .font(LFFont.bodyLarge(scale: scale))
-                        .foregroundStyle(LFColor.textPrimary)
-                        .lfBodyLargeLineSpacing()
-                        .textSelection(.enabled)
-                        .frame(maxWidth: .infinity, alignment: .leading)
 
-                    if !res.alternatives.isEmpty {
+                    // 主译词/译文 + 发音与复制
+                    HStack(alignment: .center, spacing: LFSpacing.sm) {
+                        Text(res.text)
+                            .font(isShortZhToEn ? LFFont.wordMedium(scale: scale) : LFFont.bodyLarge(scale: scale))
+                            .foregroundStyle(LFColor.textPrimary)
+                            .textSelection(.enabled)
+                        Spacer(minLength: 4)
+                        if appModel.translatePair == .zhToEn {
+                            Button {
+                                appModel.speech.speak(text: res.text, language: "en-GB", accent: "uk")
+                            } label: {
+                                Label("英", systemImage: "speaker.wave.2")
+                            }
+                            .buttonStyle(LFButtonStyle(variant: .secondary, size: .small))
+                            .help("英式发音")
+
+                            Button {
+                                appModel.speech.speak(text: res.text, language: "en-US", accent: "us")
+                            } label: {
+                                Label("美", systemImage: "speaker.wave.2")
+                            }
+                            .buttonStyle(LFButtonStyle(variant: .secondary, size: .small))
+                            .help("美式发音")
+                        }
+                        LFIconButton(systemImage: "doc.on.doc", tooltip: "复制译文", size: 26, iconSize: 12) {
+                            NSPasteboard.general.clearContents()
+                            NSPasteboard.general.setString(res.text, forType: .string)
+                            appModel.showToast("已复制译文")
+                        }
+                    }
+
+                    // 中译英简明释义列表（每个英文单词可点击播放发音 + 点击查详情 + 展示中文释义）
+                    if isShortZhToEn, !candidates.isEmpty {
+                        Divider().overlay(LFColor.borderSubtle)
+                        LFSectionHeader(title: "简明释义", count: candidates.count)
+                        VStack(alignment: .leading, spacing: LFSpacing.md) {
+                            ForEach(candidates, id: \.self) { word in
+                                VStack(alignment: .leading, spacing: 3) {
+                                    HStack(spacing: LFSpacing.xs) {
+                                        Button {
+                                            appModel.lookupRelatedWord(word)
+                                        } label: {
+                                            Text(word)
+                                                .font(LFFont.callout(scale: scale, weight: .semibold))
+                                                .foregroundStyle(LFColor.accent)
+                                        }
+                                        .buttonStyle(.plain)
+                                        .help("查看「\(word)」详细释义")
+
+                                        Button {
+                                            appModel.speech.speak(text: word, language: "en-US", accent: "us")
+                                        } label: {
+                                            Image(systemName: "speaker.wave.2")
+                                                .font(LFFont.caption(scale: scale))
+                                                .foregroundStyle(LFColor.textSecondary)
+                                                .padding(4)
+                                                .background(LFColor.fill)
+                                                .clipShape(Circle())
+                                        }
+                                        .buttonStyle(.plain)
+                                        .help("播放「\(word)」美式发音")
+
+                                        Spacer(minLength: 0)
+                                    }
+
+                                    if let gloss = zhToEnWordGlosses[word.normalizedWordKey], !gloss.isEmpty {
+                                        Text(gloss)
+                                            .font(LFFont.footnote(scale: scale))
+                                            .foregroundStyle(LFColor.textSecondary)
+                                            .lineLimit(2)
+                                            .textSelection(.enabled)
+                                    }
+                                }
+                            }
+                        }
+                    } else if !res.alternatives.isEmpty {
                         Divider().overlay(LFColor.borderSubtle)
                         VStack(alignment: .leading, spacing: 4) {
                             ForEach(res.alternatives, id: \.self) { alt in
@@ -776,6 +844,10 @@ struct TranslateView: View {
                     }
                 }
                 .lfCard(padding: LFSpacing.xl, cornerRadius: LFRadius.lg, elevation: .e0)
+                .task(id: res.text) {
+                    guard isShortZhToEn, !candidates.isEmpty, let dict = appModel.dictionaryStore else { return }
+                    zhToEnWordGlosses = await dict.glosses(for: candidates)
+                }
 
                 if !res.googleDefinitions.isEmpty {
                     VStack(alignment: .leading, spacing: LFSpacing.sm) {
@@ -1052,6 +1124,25 @@ struct TranslateView: View {
             )
         }
         .lfCard(padding: LFSpacing.xl, cornerRadius: LFRadius.lg, elevation: .e0)
+    }
+
+    private func extractZhToEnCandidates(from res: TranslationResult) -> [String] {
+        var seen = Set<String>()
+        var out: [String] = []
+        let primary = res.text.trimmingCharacters(in: .whitespacesAndNewlines)
+        if !primary.isEmpty, seen.insert(primary.lowercased()).inserted {
+            out.append(primary)
+        }
+        for alt in res.alternatives {
+            let body = alt.split(separator: ":", maxSplits: 1).last.map(String.init) ?? alt
+            for piece in body.components(separatedBy: CharacterSet(charactersIn: "、,;，")) {
+                let w = piece.trimmingCharacters(in: .whitespacesAndNewlines)
+                if !w.isEmpty, w.count <= 32, seen.insert(w.lowercased()).inserted {
+                    out.append(w)
+                }
+            }
+        }
+        return Array(out.prefix(12))
     }
 
     private func applySuggestion(_ item: WordSuggestion) {
