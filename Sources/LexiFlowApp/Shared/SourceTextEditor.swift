@@ -3,6 +3,9 @@ import AppKit
 
 final class SubmitTextView: NSTextView {
     var onSubmit: (() -> Void)?
+    var onMoveDown: (() -> Bool)?
+    var onMoveUp: (() -> Bool)?
+    var onEscape: (() -> Bool)?
 
     override func insertNewline(_ sender: Any?) {
         if hasMarkedText() || NSEvent.modifierFlags.contains(.shift) {
@@ -15,11 +18,29 @@ final class SubmitTextView: NSTextView {
     override func insertNewlineIgnoringFieldEditor(_ sender: Any?) {
         onSubmit?()
     }
+
+    override func moveDown(_ sender: Any?) {
+        if !hasMarkedText(), onMoveDown?() == true { return }
+        super.moveDown(sender)
+    }
+
+    override func moveUp(_ sender: Any?) {
+        if !hasMarkedText(), onMoveUp?() == true { return }
+        super.moveUp(sender)
+    }
+
+    override func cancelOperation(_ sender: Any?) {
+        if onEscape?() == true { return }
+        super.cancelOperation(sender)
+    }
 }
 
 struct SourceTextEditor: NSViewRepresentable {
     @Binding var text: String
     var onSubmit: () -> Void
+    var onMoveDown: (() -> Bool)? = nil
+    var onMoveUp: (() -> Bool)? = nil
+    var onEscape: (() -> Bool)? = nil
 
     func makeCoordinator() -> Coordinator { Coordinator(self) }
 
@@ -46,6 +67,9 @@ struct SourceTextEditor: NSViewRepresentable {
         textView.textContainer?.widthTracksTextView = true
         textView.textContainer?.containerSize = NSSize(width: 0, height: CGFloat.greatestFiniteMagnitude)
         textView.onSubmit = onSubmit
+        textView.onMoveDown = onMoveDown
+        textView.onMoveUp = onMoveUp
+        textView.onEscape = onEscape
         textView.string = text
         textView.setAccessibilityLabel("原文输入框")
         scrollView.documentView = textView
@@ -56,6 +80,9 @@ struct SourceTextEditor: NSViewRepresentable {
         guard let textView = scrollView.documentView as? SubmitTextView else { return }
         context.coordinator.parent = self
         textView.onSubmit = onSubmit
+        textView.onMoveDown = onMoveDown
+        textView.onMoveUp = onMoveUp
+        textView.onEscape = onEscape
         if textView.string != text {
             let selected = textView.selectedRange()
             textView.string = text

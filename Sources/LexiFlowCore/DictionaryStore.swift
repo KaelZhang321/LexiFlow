@@ -1,6 +1,17 @@
 import Foundation
 import CoreServices
 
+public struct WordSuggestion: Sendable, Equatable, Identifiable {
+    public var id: String { word }
+    public var word: String
+    public var gloss: String
+
+    public init(word: String, gloss: String) {
+        self.word = word
+        self.gloss = gloss
+    }
+}
+
 /// 只读本地词典查询（内置词库 + 可选扩展）。所有 SQLite / 系统词典调用都在 actor 内串行执行，不占用主线程。
 public actor DictionaryStore {
     private let connection: SQLiteConnection
@@ -557,6 +568,39 @@ public actor DictionaryStore {
             glossCache.setObject("" as NSString, forKey: word as NSString)
         }
         return result
+    }
+
+    /// 毫秒级前缀联想（用于翻译输入框打字实时匹配）。
+    public func suggest(prefix rawPrefix: String, limit: Int = 7) -> [WordSuggestion] {
+        let key = rawPrefix.trimmed.normalizedWordKey
+        guard !key.isEmpty, key.count <= 28, !key.contains(" "), !key.contains("\n") else { return [] }
+        let escaped = escapeLike(key) + "%"
+        let sql = """
+            SELECT word, COALESCE(definition_zh, '') AS definition_zh
+            FROM dictionary_entries
+            WHERE normalized_word LIKE ? ESCAPE '\\'
+            ORDER BY CASE WHEN normalized_word = ? THEN 0 ELSE 1 END,
+                     oxford_3000 DESC,
+                     COALESCE(frq_rank, 999999) ASC,
+                     length(word) ASC
+            LIMIT ?
+            """
+        guard let rows = try? connection.query(sql, bind: [.text(escaped), .text(key), .integer(Int64(limit))]) else {
+            return []
+        }
+        var seen = Set<String>()
+        var out: [WordSuggestion] = []
+        for row in rows {
+            guard let word = row.string("word"), !word.isEmpty else { continue }
+            let lower = word.lowercased()
+            guard seen.insert(lower).inserted else { continue }
+            let rawZH = row.string("definition_zh") ?? ""
+            let firstSense = (DictionaryDefinitionFormatter.parseChinese(rawZH).first?.senses.first
+                              ?? rawZH.replacingOccurrences(of: "\n", with: "；")).trimmed
+            let compact = firstSense.count > 26 ? String(firstSense.prefix(26)) + "…" : firstSense
+            out.append(WordSuggestion(word: word, gloss: compact))
+        }
+        return out
     }
 
     private func escapeLike(_ input: String) -> String {

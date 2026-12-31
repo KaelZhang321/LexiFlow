@@ -20,6 +20,9 @@ struct TranslateView: View {
     @State private var hoveredPairIdx: Int?
     @State private var dailyShowcaseEntry: WordEntry?
     @State private var sentenceCollocations: [WordCollocation] = []
+    @State private var suggestions: [WordSuggestion] = []
+    @State private var selectedSuggestionIndex: Int? = nil
+    @State private var suppressNextSuggest = false
 
     private var documentTypes: [UTType] {
         var types: [UTType] = [.pdf, .plainText]
@@ -162,9 +165,42 @@ struct TranslateView: View {
                         .padding(.leading, 8)
                         .allowsHitTesting(false)
                 }
-                SourceTextEditor(text: $appModel.translateInput) {
-                    appModel.translateCurrent()
-                }
+                SourceTextEditor(
+                    text: $appModel.translateInput,
+                    onSubmit: {
+                        if let idx = selectedSuggestionIndex, idx < suggestions.count {
+                            applySuggestion(suggestions[idx])
+                        } else {
+                            suggestions = []
+                            selectedSuggestionIndex = nil
+                            appModel.translateCurrent()
+                        }
+                    },
+                    onMoveDown: {
+                        guard !suggestions.isEmpty else { return false }
+                        if let cur = selectedSuggestionIndex {
+                            selectedSuggestionIndex = (cur + 1) % suggestions.count
+                        } else {
+                            selectedSuggestionIndex = 0
+                        }
+                        return true
+                    },
+                    onMoveUp: {
+                        guard !suggestions.isEmpty else { return false }
+                        if let cur = selectedSuggestionIndex {
+                            selectedSuggestionIndex = (cur - 1 + suggestions.count) % suggestions.count
+                        } else {
+                            selectedSuggestionIndex = suggestions.count - 1
+                        }
+                        return true
+                    },
+                    onEscape: {
+                        guard !suggestions.isEmpty else { return false }
+                        suggestions = []
+                        selectedSuggestionIndex = nil
+                        return true
+                    }
+                )
                 .accessibilityLabel("原文输入框")
 
                 if isDropTargeted {
@@ -188,6 +224,54 @@ struct TranslateView: View {
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .onDrop(of: [.fileURL], isTargeted: $isDropTargeted) { providers in
                 handleFileDrop(providers)
+            }
+            .task(id: appModel.translateInput) {
+                await handleLiveInputChange()
+            }
+
+            if !suggestions.isEmpty {
+                VStack(alignment: .leading, spacing: 0) {
+                    ForEach(Array(suggestions.enumerated()), id: \.element.id) { idx, item in
+                        let isSelected = selectedSuggestionIndex == idx
+                        Button {
+                            applySuggestion(item)
+                        } label: {
+                            HStack(spacing: LFSpacing.sm) {
+                                Text(item.word)
+                                    .font(LFFont.callout(scale: scale, weight: isSelected ? .semibold : .medium))
+                                    .foregroundStyle(isSelected ? LFColor.accent : LFColor.textPrimary)
+                                    .lineLimit(1)
+                                if !item.gloss.isEmpty {
+                                    Text(item.gloss)
+                                        .font(LFFont.footnote(scale: scale))
+                                        .foregroundStyle(LFColor.textSecondary)
+                                        .lineLimit(1)
+                                }
+                                Spacer(minLength: 4)
+                                if isSelected {
+                                    Text("↩")
+                                        .font(LFFont.caption(scale: scale, weight: .semibold))
+                                        .foregroundStyle(LFColor.accent)
+                                }
+                            }
+                            .padding(.horizontal, LFSpacing.sm)
+                            .padding(.vertical, 6)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .background(isSelected ? LFColor.accentSoft : Color.clear)
+                            .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                        if idx < suggestions.count - 1 {
+                            Divider().overlay(LFColor.borderSubtle)
+                        }
+                    }
+                }
+                .background(LFColor.surface)
+                .clipShape(RoundedRectangle(cornerRadius: LFRadius.md, style: .continuous))
+                .overlay(
+                    RoundedRectangle(cornerRadius: LFRadius.md, style: .continuous)
+                        .stroke(LFColor.borderSubtle, lineWidth: 1)
+                )
             }
 
             // Inline Text Cleaning Banner (if triggered)
@@ -968,6 +1052,47 @@ struct TranslateView: View {
             )
         }
         .lfCard(padding: LFSpacing.xl, cornerRadius: LFRadius.lg, elevation: .e0)
+    }
+
+    private func applySuggestion(_ item: WordSuggestion) {
+        suppressNextSuggest = true
+        suggestions = []
+        selectedSuggestionIndex = nil
+        appModel.translateInput = item.word
+        appModel.translateCurrent()
+    }
+
+    private func handleLiveInputChange() async {
+        let raw = appModel.translateInput
+        let trimmed = raw.trimmed
+        if suppressNextSuggest {
+            suppressNextSuggest = false
+            return
+        }
+        selectedSuggestionIndex = nil
+        guard !trimmed.isEmpty else {
+            suggestions = []
+            return
+        }
+
+        // 1. 单词前缀时立刻弹出本地词典联想（毫秒级）
+        let isPrefixLike = trimmed.count <= 28 && !trimmed.contains(" ") && !trimmed.contains("\n")
+            && trimmed.unicodeScalars.allSatisfy { $0.isASCII && ($0.properties.isAlphabetic || $0 == "-" || $0 == "'") }
+        if isPrefixLike, let dict = appModel.dictionaryStore {
+            let list = await dict.suggest(prefix: trimmed, limit: 6)
+            if !Task.isCancelled {
+                suggestions = list
+            }
+        } else {
+            suggestions = []
+        }
+
+        // 2. 若未用方向键选择候选词，短防抖后立刻自动反映翻译/查词结果
+        try? await Task.sleep(nanoseconds: 260_000_000)
+        guard !Task.isCancelled, selectedSuggestionIndex == nil, appModel.translateInput.trimmed == trimmed else {
+            return
+        }
+        appModel.translateCurrent()
     }
 
     private func loadDailyShowcase() async {
