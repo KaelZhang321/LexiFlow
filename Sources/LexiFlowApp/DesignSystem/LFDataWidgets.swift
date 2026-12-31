@@ -187,19 +187,19 @@ struct LFRelationGrid: View {
                 ForEach(words, id: \.self) { word in
                     let meaning = (glosses[word] ?? glosses[word.lowercased()] ?? "").trimmed
                     let isHovered = hoveredWord == word && onSelect != nil
-                    let chipView = HStack(alignment: .firstTextBaseline, spacing: 6) {
+                    let chipView = VStack(alignment: .leading, spacing: 3) {
                         Text(word)
                             .font(LFFont.callout(scale: scale, weight: .semibold))
                             .foregroundStyle(tint)
-                            .fixedSize(horizontal: false, vertical: true)
-                            .layoutPriority(1)
+                            .lineLimit(1)
+                            .truncationMode(.tail)
                         if !meaning.isEmpty {
                             Text(meaning)
                                 .font(LFFont.footnote(scale: scale))
                                 .foregroundStyle(LFColor.textSecondary)
-                                .fixedSize(horizontal: false, vertical: true)
+                                .lineLimit(1)
+                                .truncationMode(.tail)
                         }
-                        Spacer(minLength: 0)
                     }
                     .padding(.horizontal, 10)
                     .padding(.vertical, LFSpacing.sm)
