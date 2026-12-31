@@ -21,6 +21,7 @@ struct TranslateView: View {
     @State private var dailyShowcaseEntry: WordEntry?
     @State private var sentenceCollocations: [WordCollocation] = []
     @State private var suggestions: [WordSuggestion] = []
+    @State private var lastUserEditedText: String?
     @State private var selectedSuggestionIndex: Int? = nil
     @State private var suppressedSuggestText: String? = nil
     @State private var zhToEnWordGlosses: [String: String] = [:]
@@ -200,6 +201,9 @@ struct TranslateView: View {
                         suggestions = []
                         selectedSuggestionIndex = nil
                         return true
+                    },
+                    onUserEdit: { edited in
+                        lastUserEditedText = edited
                     }
                 )
                 .accessibilityLabel("原文输入框")
@@ -1162,6 +1166,7 @@ struct TranslateView: View {
 
     private func applySuggestion(_ item: WordSuggestion) {
         suppressedSuggestText = item.word.trimmed
+        lastUserEditedText = nil
         suggestions = []
         selectedSuggestionIndex = nil
         appModel.translateInput = item.word
@@ -1169,6 +1174,12 @@ struct TranslateView: View {
     }
 
     private func handleLiveInputChange() async {
+        // 仅在用户在输入框主动增删字符时展示联想选词；从划词浮窗「详细」、关联词或历史记录跳转进来时不弹出
+        guard lastUserEditedText == appModel.translateInput else {
+            suggestions = []
+            selectedSuggestionIndex = nil
+            return
+        }
         let trimmed = appModel.translateInput.trimmed
         if let suppressed = suppressedSuggestText {
             if trimmed == suppressed {

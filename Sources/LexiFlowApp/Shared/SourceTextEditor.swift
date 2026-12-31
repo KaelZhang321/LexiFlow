@@ -41,6 +41,7 @@ struct SourceTextEditor: NSViewRepresentable {
     var onMoveDown: (() -> Bool)? = nil
     var onMoveUp: (() -> Bool)? = nil
     var onEscape: (() -> Bool)? = nil
+    var onUserEdit: ((String) -> Void)? = nil
 
     func makeCoordinator() -> Coordinator { Coordinator(self) }
 
@@ -99,6 +100,7 @@ struct SourceTextEditor: NSViewRepresentable {
         func textDidChange(_ notification: Notification) {
             guard let textView = notification.object as? NSTextView else { return }
             if parent.text != textView.string {
+                parent.onUserEdit?(textView.string)
                 parent.text = textView.string
             }
         }
