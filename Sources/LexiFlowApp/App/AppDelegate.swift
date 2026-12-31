@@ -93,6 +93,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                     self?.triggerScreenshotTranslation()
                 case "doubleClick":
                     self?.toggleDoubleClickLookup()
+                case "revision":
+                    self?.triggerInPlaceRevision()
                 default:
                     break
                 }
@@ -131,11 +133,31 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let model = AppModel.shared
         guard model.isReady, model.userStore != nil else { return }
         let allowClipboard = model.prefs.clipboardFallbackEnabled
+        let targetApp = NSWorkspace.shared.frontmostApplication
         Task { @MainActor in
             let result = await model.selectionCapture.captureSelection(allowClipboardFallback: allowClipboard)
             switch result {
             case .success(let capture):
-                self.floatingPanel?.show(capture: capture)
+                self.floatingPanel?.show(capture: capture, targetApp: targetApp)
+            case .failure(let error):
+                self.floatingPanel?.show(capture: nil)
+                self.floatingPanel?.viewModel.errorMessage = Self.message(for: error)
+                self.floatingPanel?.showManual()
+                self.floatingPanel?.viewModel.errorMessage = Self.message(for: error)
+            }
+        }
+    }
+
+    private func triggerInPlaceRevision() {
+        let model = AppModel.shared
+        guard model.isReady, model.userStore != nil else { return }
+        let allowClipboard = model.prefs.clipboardFallbackEnabled
+        let targetApp = NSWorkspace.shared.frontmostApplication
+        Task { @MainActor in
+            let result = await model.selectionCapture.captureSelection(allowClipboardFallback: allowClipboard)
+            switch result {
+            case .success(let capture):
+                self.floatingPanel?.showRevision(capture: capture, targetApp: targetApp)
             case .failure(let error):
                 self.floatingPanel?.show(capture: nil)
                 self.floatingPanel?.viewModel.errorMessage = Self.message(for: error)

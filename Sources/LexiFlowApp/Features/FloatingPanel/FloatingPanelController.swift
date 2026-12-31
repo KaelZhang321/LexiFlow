@@ -131,8 +131,8 @@ final class FloatingPanelController: NSObject, NSWindowDelegate {
 
     var isVisible: Bool { panel.isVisible }
 
-    func show(capture: CaptureResult?) {
-        viewModel.show(capture: capture)
+    func show(capture: CaptureResult?, targetApp: NSRunningApplication? = nil) {
+        viewModel.show(capture: capture, targetApp: targetApp)
         refreshLayout(forcePosition: true)
         panel.alphaValue = 0
         panel.orderFrontRegardless()
@@ -143,6 +143,19 @@ final class FloatingPanelController: NSObject, NSWindowDelegate {
         }
         if viewModel.isManual {
             panel.makeKey()
+        }
+        installOutsideClickMonitor()
+    }
+
+    func showRevision(capture: CaptureResult, targetApp: NSRunningApplication?) {
+        viewModel.showRevision(capture: capture, targetApp: targetApp)
+        refreshLayout(forcePosition: true)
+        panel.alphaValue = 0
+        panel.orderFrontRegardless()
+        NSAnimationContext.runAnimationGroup { context in
+            context.duration = 0.16
+            context.timingFunction = CAMediaTimingFunction(name: .easeOut)
+            panel.animator().alphaValue = 1
         }
         installOutsideClickMonitor()
     }

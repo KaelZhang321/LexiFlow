@@ -140,6 +140,8 @@ struct FloatingCardView: View {
     private var content: some View {
         if vm.isManual {
             manualView
+        } else if vm.isRevisionMode {
+            revisionSection
         } else if vm.isLoading && !vm.canShowWordSection && vm.translation == nil {
             loadingSkeleton
         } else {
@@ -585,8 +587,190 @@ struct FloatingCardView: View {
                         LFSkeletonBlock(width: 190, height: 14)
                     }
                 }
+
+                // 英文句子划词：本地 Harper 发现拼写/语法问题时展示紧凑修订条（无问题时不占空间）
+                if vm.translationPair == .enToZh, !vm.sentenceRevisionIssues.isEmpty {
+                    let issues = vm.sentenceRevisionIssues
+                    let baseText = vm.cleaned?.text ?? vm.query
+                    let revised = RevisionEngine.applyAll(issues: issues, to: baseText)
+                    VStack(alignment: .leading, spacing: 4) {
+                        HStack(spacing: LFSpacing.xs) {
+                            Image(systemName: "checkmark.bubble.fill")
+                                .font(LFFont.caption(scale: scale))
+                                .foregroundStyle(LFColor.warning)
+                            Text("发现 \(issues.count) 处拼写/语法建议")
+                                .font(LFFont.caption(scale: scale, weight: .semibold))
+                                .foregroundStyle(LFColor.textPrimary)
+                            Spacer(minLength: 4)
+                            Button("详情") {
+                                vm.switchToRevisionMode()
+                            }
+                            .buttonStyle(LFButtonStyle(variant: .ghost, size: .small))
+                            if revised != baseText {
+                                Button("替换原文") {
+                                    vm.replaceInOriginalApp(with: revised)
+                                }
+                                .buttonStyle(LFButtonStyle(variant: .primary, size: .small))
+                            }
+                        }
+                        if let first = issues.first, let rep = first.replacements.first {
+                            HStack(spacing: 4) {
+                                Text(first.originalText)
+                                    .font(LFFont.footnote(scale: scale))
+                                    .strikethrough(true, color: LFColor.danger)
+                                    .foregroundStyle(LFColor.danger)
+                                Text("→")
+                                    .font(LFFont.caption(scale: scale))
+                                    .foregroundStyle(LFColor.textTertiary)
+                                Text(rep)
+                                    .font(LFFont.footnote(scale: scale, weight: .semibold))
+                                    .foregroundStyle(LFColor.success)
+                            }
+                        }
+                    }
+                    .padding(LFSpacing.sm)
+                    .background(LFColor.fill)
+                    .clipShape(RoundedRectangle(cornerRadius: LFRadius.md, style: .continuous))
+                }
             }
         }
+    }
+
+    // MARK: - In-Place Revision Section (⌥R)
+
+    private var revisionSection: some View {
+        let baseText = vm.revisionResult?.originalText ?? vm.query.trimmed
+        let issues = vm.revisionResult?.issues ?? []
+        let revised = RevisionEngine.applyAll(issues: issues, to: baseText)
+
+        return VStack(alignment: .leading, spacing: LFSpacing.sm) {
+            HStack(spacing: LFSpacing.xs) {
+                Image(systemName: "checkmark.bubble.fill")
+                    .font(LFFont.callout(scale: scale))
+                    .foregroundStyle(LFColor.accent)
+                Text("原地修订")
+                    .font(LFFont.callout(scale: scale, weight: .semibold))
+                    .foregroundStyle(LFColor.textPrimary)
+                if vm.isCheckingRevision {
+                    ProgressView().controlSize(.mini)
+                }
+                Spacer(minLength: 4)
+                if let sources = vm.revisionResult?.activeSources {
+                    ForEach(sources, id: \.self) { src in
+                        Text(src.displayName)
+                            .font(LFFont.caption(scale: scale, weight: .medium))
+                            .foregroundStyle(LFColor.accentSoftText)
+                            .padding(.horizontal, 6)
+                            .padding(.vertical, 1)
+                            .background(LFColor.accentSoft)
+                            .clipShape(Capsule())
+                    }
+                }
+                LFIconButton(
+                    systemImage: "xmark",
+                    tooltip: "关闭浮窗 Esc",
+                    tint: LFColor.textTertiary,
+                    size: 22,
+                    iconSize: 10
+                ) {
+                    NotificationCenter.default.post(name: .lexiflowClosePanel, object: nil)
+                }
+            }
+
+            if issues.isEmpty && !vm.isCheckingRevision {
+                HStack(spacing: LFSpacing.xs) {
+                    Image(systemName: "checkmark.circle.fill")
+                        .foregroundStyle(LFColor.success)
+                    Text("未发现拼写或语法问题，表达流畅。")
+                        .font(LFFont.callout(scale: scale))
+                        .foregroundStyle(LFColor.textPrimary)
+                }
+                .padding(.vertical, 4)
+            } else {
+                Text(buildCompactRevisionDiff(text: baseText, issues: issues))
+                    .font(LFFont.body(scale: scale))
+                    .fixedSize(horizontal: false, vertical: true)
+                    .textSelection(.enabled)
+
+                VStack(alignment: .leading, spacing: 4) {
+                    ForEach(issues.prefix(3)) { issue in
+                        HStack(spacing: 4) {
+                            Text(issue.originalText)
+                                .font(LFFont.footnote(scale: scale))
+                                .strikethrough(true, color: LFColor.danger)
+                                .foregroundStyle(LFColor.danger)
+                            if let rep = issue.replacements.first {
+                                Text("→")
+                                    .font(LFFont.caption(scale: scale))
+                                    .foregroundStyle(LFColor.textTertiary)
+                                Text(rep)
+                                    .font(LFFont.footnote(scale: scale, weight: .semibold))
+                                    .foregroundStyle(LFColor.success)
+                            }
+                            Spacer(minLength: 4)
+                            Text(issue.category.displayName)
+                                .font(LFFont.caption(scale: scale))
+                                .foregroundStyle(LFColor.textTertiary)
+                        }
+                    }
+                }
+                .padding(LFSpacing.sm)
+                .background(LFColor.fill)
+                .clipShape(RoundedRectangle(cornerRadius: LFRadius.md, style: .continuous))
+
+                HStack(spacing: LFSpacing.sm) {
+                    if revised != baseText {
+                        Button("替换原文") {
+                            vm.replaceInOriginalApp(with: revised)
+                        }
+                        .buttonStyle(LFButtonStyle(variant: .primary, size: .small))
+                    }
+                    Button("复制修订稿") {
+                        NSPasteboard.general.clearContents()
+                        NSPasteboard.general.setString(revised, forType: .string)
+                        vm.statusMessage = "已复制修订稿"
+                    }
+                    .buttonStyle(LFButtonStyle(variant: .secondary, size: .small))
+                    Spacer()
+                    Button("在主窗口展开") {
+                        vm.openRevisionInMainWindow()
+                    }
+                    .buttonStyle(LFButtonStyle(variant: .ghost, size: .small))
+                }
+            }
+        }
+    }
+
+    private func buildCompactRevisionDiff(text: String, issues: [RevisionIssue]) -> AttributedString {
+        let ns = text as NSString
+        var out = AttributedString()
+        var cursor = 0
+        for issue in issues {
+            guard issue.offset >= cursor, issue.offset + issue.length <= ns.length else { continue }
+            if issue.offset > cursor {
+                var plain = AttributedString(ns.substring(with: NSRange(location: cursor, length: issue.offset - cursor)))
+                plain.foregroundColor = LFColor.textPrimary
+                out.append(plain)
+            }
+            var removed = AttributedString(issue.originalText)
+            removed.foregroundColor = LFColor.danger
+            removed.strikethroughStyle = .single
+            out.append(removed)
+            if let rep = issue.replacements.first, !rep.isEmpty {
+                out.append(AttributedString(" "))
+                var added = AttributedString(rep)
+                added.foregroundColor = LFColor.success
+                added.inlinePresentationIntent = .stronglyEmphasized
+                out.append(added)
+            }
+            cursor = issue.offset + issue.length
+        }
+        if cursor < ns.length {
+            var tail = AttributedString(ns.substring(from: cursor))
+            tail.foregroundColor = LFColor.textPrimary
+            out.append(tail)
+        }
+        return out
     }
 
     // MARK: - Post-Collect Strip & Fixed Bottom Bar (44pt)

@@ -42,10 +42,15 @@ final class PanelViewModel: ObservableObject {
     @Published var youdaoWordDetail: AggregatedWordDetail?
     @Published var youdaoChineseDetail: YoudaoChineseDetail?
     @Published var zhExtraEntries: [YoudaoChineseDetail.Entry] = []
+    @Published var isRevisionMode = false
+    @Published var revisionResult: RevisionResult?
+    @Published var isCheckingRevision = false
+    @Published var sentenceRevisionIssues: [RevisionIssue] = []
     @Published var measuredContentHeight: CGFloat = 0
 
     private unowned let appModel: AppModel
     private var currentSource: CaptureResult?
+    private var targetApplication: NSRunningApplication?
     private var lastCollectedVocabID: String?
     private var generation = 0
 
@@ -88,8 +93,9 @@ final class PanelViewModel: ObservableObject {
 
     // MARK: Lifecycle
 
-    func show(capture: CaptureResult?) {
+    func show(capture: CaptureResult?, targetApp: NSRunningApplication? = nil) {
         resetState()
+        targetApplication = targetApp ?? NSWorkspace.shared.frontmostApplication
         guard let capture else {
             isManual = true
             manualFocusToken += 1
@@ -147,6 +153,100 @@ final class PanelViewModel: ObservableObject {
         }
     }
 
+    func showRevision(capture: CaptureResult, targetApp: NSRunningApplication?) {
+        resetState()
+        targetApplication = targetApp
+        currentSource = capture
+        sourceLabel = capture.appName
+        query = capture.text
+        isRevisionMode = true
+        let text = capture.text.trimmed
+        guard !text.isEmpty else {
+            errorMessage = "没有读到选中文本"
+            return
+        }
+        runInPlaceRevision(text)
+    }
+
+    func switchToRevisionMode() {
+        let text = (cleaned?.text ?? query).trimmed
+        guard !text.isEmpty else { return }
+        isRevisionMode = true
+        isSentenceMode = false
+        runInPlaceRevision(text)
+    }
+
+    private func runInPlaceRevision(_ text: String) {
+        generation += 1
+        let token = generation
+        isCheckingRevision = true
+        errorMessage = nil
+        let endpoint = appModel.prefs.languageToolEndpoint.trimmed.isEmpty
+            ? LanguageToolClient.defaultEndpoint
+            : appModel.prefs.languageToolEndpoint.trimmed
+
+        Task { [weak self] in
+            // 1. 本地 Harper 毫秒级离线检查
+            let harperRes = await Task.detached(priority: .userInitiated) {
+                HarperLocalClient.check(text: text, language: "en-US")
+            }.value
+            await MainActor.run {
+                guard let self, self.generation == token else { return }
+                self.revisionResult = harperRes
+            }
+            // 2. 异步融合服务端 LanguageTool
+            if let ltRes = try? await LanguageToolClient.check(text: text, language: "en-US", endpoint: endpoint) {
+                let merged = RevisionResult(
+                    originalText: text,
+                    issues: RevisionEngine.mergeIssues([harperRes.issues, ltRes.issues]),
+                    activeSources: [.harperLocal, .languageTool]
+                )
+                await MainActor.run {
+                    guard let self, self.generation == token else { return }
+                    self.revisionResult = merged
+                    self.isCheckingRevision = false
+                }
+            } else {
+                await MainActor.run {
+                    guard let self, self.generation == token else { return }
+                    self.isCheckingRevision = false
+                }
+            }
+        }
+    }
+
+    func replaceInOriginalApp(with newText: String) {
+        let pb = NSPasteboard.general
+        let previousString = pb.string(forType: .string)
+        pb.clearContents()
+        pb.setString(newText, forType: .string)
+
+        NotificationCenter.default.post(name: .lexiflowClosePanel, object: nil)
+        if let app = targetApplication, app.bundleIdentifier != Bundle.main.bundleIdentifier {
+            app.activate(options: [])
+        }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.08) {
+            let src = CGEventSource(stateID: .hidSystemState)
+            let vDown = CGEvent(keyboardEventSource: src, virtualKey: 9, keyDown: true)
+            vDown?.flags = .maskCommand
+            let vUp = CGEvent(keyboardEventSource: src, virtualKey: 9, keyDown: false)
+            vUp?.flags = .maskCommand
+            vDown?.post(tap: .cghidEventTap)
+            vUp?.post(tap: .cghidEventTap)
+        }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) {
+            if let previousString {
+                pb.clearContents()
+                pb.setString(previousString, forType: .string)
+            }
+        }
+    }
+
+    func openRevisionInMainWindow() {
+        NotificationCenter.default.post(name: .lexiflowClosePanel, object: nil)
+        appModel.openMainWindow(section: .revision)
+    }
+
     private func resetState() {
         generation += 1
         query = ""
@@ -171,8 +271,13 @@ final class PanelViewModel: ObservableObject {
         youdaoWordDetail = nil
         youdaoChineseDetail = nil
         zhExtraEntries = []
+        isRevisionMode = false
+        revisionResult = nil
+        isCheckingRevision = false
+        sentenceRevisionIssues = []
         measuredContentHeight = 0
         currentSource = nil
+        targetApplication = nil
     }
 
     // MARK: Word path
@@ -284,6 +389,19 @@ final class PanelViewModel: ObservableObject {
 
         let pair = LanguagePair.detect(for: cleanedResult.text)
         translationPair = pair
+        // 英文句子划词：顺手用本地 Harper (<10ms 离线) 检查拼写与语法
+        if pair == .enToZh {
+            let enText = cleanedResult.text
+            Task { [weak self] in
+                let harperRes = await Task.detached(priority: .userInitiated) {
+                    HarperLocalClient.check(text: enText, language: "en-US")
+                }.value
+                await MainActor.run {
+                    guard let self, self.generation == token else { return }
+                    self.sentenceRevisionIssues = harperRes.issues
+                }
+            }
+        }
         // 中文词语/短语：并行查询有道中译英（获取拼音 + 丰富英文词义）
         if pair == .zhToEn,
            cleanedResult.text.count <= 12,

@@ -22,6 +22,7 @@ struct TranslateView: View {
     @State private var sentenceCollocations: [WordCollocation] = []
     @State private var suggestions: [WordSuggestion] = []
     @State private var lastUserEditedText: String?
+    @State private var inputHarperIssues: [RevisionIssue] = []
     @State private var selectedSuggestionIndex: Int? = nil
     @State private var suppressedSuggestText: String? = nil
     @State private var zhToEnWordGlosses: [String: String] = [:]
@@ -232,6 +233,64 @@ struct TranslateView: View {
             }
             .task(id: appModel.translateInput) {
                 await handleLiveInputChange()
+            }
+            .task(id: appModel.translateInput) {
+                await runInputHarperSpellCheck()
+            }
+
+            // 离线拼写/语法实时提示条（本地 Harper <10ms，有错才显示）
+            if !inputHarperIssues.isEmpty {
+                HStack(spacing: LFSpacing.xs) {
+                    Image(systemName: "checkmark.bubble.fill")
+                        .font(LFFont.caption(scale: scale))
+                        .foregroundStyle(LFColor.warning)
+                    Text("拼写/语法：")
+                        .font(LFFont.caption(scale: scale, weight: .semibold))
+                        .foregroundStyle(LFColor.textSecondary)
+                    ScrollView(.horizontal, showsIndicators: false) {
+                        HStack(spacing: LFSpacing.xs) {
+                            ForEach(inputHarperIssues.prefix(4)) { issue in
+                                if let rep = issue.replacements.first {
+                                    Button {
+                                        lastUserEditedText = nil
+                                        appModel.translateInput = RevisionEngine.apply(issue: issue, replacement: rep, to: appModel.translateInput)
+                                        appModel.translateCurrent()
+                                    } label: {
+                                        HStack(spacing: 3) {
+                                            Text(issue.originalText)
+                                                .strikethrough(true, color: LFColor.danger)
+                                                .foregroundStyle(LFColor.danger)
+                                            Text("→")
+                                                .foregroundStyle(LFColor.textTertiary)
+                                            Text(rep)
+                                                .fontWeight(.semibold)
+                                                .foregroundStyle(LFColor.success)
+                                        }
+                                        .font(LFFont.caption(scale: scale))
+                                        .padding(.horizontal, 6)
+                                        .padding(.vertical, 2)
+                                        .background(LFColor.surface)
+                                        .clipShape(RoundedRectangle(cornerRadius: LFRadius.sm, style: .continuous))
+                                    }
+                                    .buttonStyle(.plain)
+                                    .help(issue.message)
+                                }
+                            }
+                        }
+                    }
+                    if inputHarperIssues.filter({ !$0.replacements.isEmpty }).count > 1 {
+                        Button("一键修正") {
+                            lastUserEditedText = nil
+                            appModel.translateInput = RevisionEngine.applyAll(issues: inputHarperIssues, to: appModel.translateInput)
+                            appModel.translateCurrent()
+                        }
+                        .buttonStyle(LFButtonStyle(variant: .ghost, size: .small))
+                    }
+                }
+                .padding(.horizontal, LFSpacing.md)
+                .padding(.vertical, 5)
+                .background(LFColor.tint(LFColor.warning, .subtle))
+                .clipShape(RoundedRectangle(cornerRadius: LFRadius.sm, style: .continuous))
             }
 
             // Inline Text Cleaning Banner (if triggered)
@@ -1171,6 +1230,22 @@ struct TranslateView: View {
         selectedSuggestionIndex = nil
         appModel.translateInput = item.word
         appModel.translateCurrent()
+    }
+
+    private func runInputHarperSpellCheck() async {
+        let raw = appModel.translateInput
+        let trimmed = raw.trimmed
+        guard trimmed.count >= 2, LanguagePair.detect(for: trimmed) == .enToZh else {
+            inputHarperIssues = []
+            return
+        }
+        try? await Task.sleep(nanoseconds: 160_000_000)
+        guard !Task.isCancelled, appModel.translateInput == raw else { return }
+        let res = await Task.detached(priority: .utility) {
+            HarperLocalClient.check(text: raw, language: "en-US")
+        }.value
+        guard !Task.isCancelled, appModel.translateInput == raw else { return }
+        inputHarperIssues = res.issues.filter { !$0.replacements.isEmpty }
     }
 
     private func handleLiveInputChange() async {
